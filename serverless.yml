@@ -1,0 +1,83 @@
+service: AIfred
+frameworkVersion: "3"
+useDotenv: true
+
+provider:
+  name: aws
+  runtime: nodejs20.x
+  memorySize: 1024 # optional, in MB, default is 1024
+  timeout: 29 # optional, in seconds, default is 6
+  environment:
+    OFFERS_QUEUE_URL: ${construct:queue.queueUrl}
+    DYNAMO_TABLE_NAME: ${env:DYNAMO_TABLE_NAME}
+  iam:
+    role:
+      statements:
+        - Effect: 'Allow'
+          Action:
+            - "dynamodb:PutItem"
+          Resource:
+            - "arn:aws:dynamodb:${aws:region}:${aws:accountId}:table/${env:DYNAMO_TABLE_NAME}"
+
+plugins:
+  - serverless-dotenv-plugin
+  - serverless-lift
+
+package:
+  patterns:
+    - "!node_modules/serverless**"
+    - "!node_modules@aws-sdk/**"
+    - "!node_modules/aws-cdk-lib/**"
+    - "!node_modules/@aws-cdk/**"
+    - "!node_modules/serverless-lift/**"
+    - "!.serverless/**"
+    - "!.idea/**"
+
+constructs:
+  queue:
+    type: queue
+    #        alarm: "example@email.com"
+    batchSize: 1 # Lambda will receive 1 messages at a time
+    maxRetries: 3
+    maxConcurrency: 10 # The maximum number of concurrent function instances that the SQS event source can invoke is 10
+    maxBatchingWindow: 0 # SQS will wait 5 seconds (so that it can batch any messages together) before delivering to lambda
+    delay: 0 # You can postpone the delivery of messages by a given amount of seconds using the delay option.
+    worker:
+      handler: ./src/worker/worker.worker
+      memorySize: 1024
+      timeout: 30
+
+functions:
+  authorizerFunc:
+    handler: authorizer.handler
+  api:
+    handler: handler.handler
+    events:
+      - httpApi:
+          path: /{proxy+}
+          method: get
+
+resources: # CloudFormation template syntax
+  Resources:
+    AppData:
+      Type: AWS::DynamoDB::Table
+      Properties:
+        TableName: ${env:DYNAMO_TABLE_NAME}-${ENV_NAME}
+        AttributeDefinitions:
+          - AttributeName: entityType
+            AttributeType: S
+          - AttributeName: id
+            AttributeType: S
+        KeySchema:
+          - AttributeName: entityType
+            KeyType: HASH
+          - AttributeName: id
+            KeyType: RANGE
+        BillingMode: PAY_PER_REQUEST
+        GlobalSecondaryIndexes:
+          - IndexName: OrganizationUsersIndex
+            KeySchema:
+              - AttributeName: orgID
+                KeyType: HASH
+            Projection:
+              ProjectionType: ALL

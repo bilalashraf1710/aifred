@@ -1,0 +1,60 @@
+# AIfred
+
+## Install AWS CLI
+
+https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html
+
+## Configure AWS locally
+
+### Setup the config file
+Update or create the file config
+
+On linux: ~/.aws/config
+
+On Windows C:\Users\USERNAME\.aws\config
+
+Add this to the file:
+
+```text
+[profile alfred-prod]
+region = us-east-1
+sso_start_url = https://ish-consulting.awsapps.com/start
+sso_region = us-east-1
+sso_account_id = 654654402662
+sso_role_name = AdministratorAccess
+
+[profile alfred-dev]
+region = us-east-1
+sso_start_url = https://ish-consulting.awsapps.com/start
+sso_region = us-east-1
+sso_account_id = 767397732506
+sso_role_name = AdministratorAccess
+```
+
+The `sso_account_id` is the aws account target 
+
+This add two profiles: alfred-dev and alfred-prod
+
+
+### Login to the CLI
+
+On the bash, do this: `AWS_PROFILE=alfred-dev aws sso login`
+
+Should trigger the browser, continue on the browser
+
+## Use the right profile in the node script
+
+In the file `.env.example` you have two env var related to the CLI `AWS_PROFILE and AWS_REGION` 
+If you did login properly, this is all you need to work with AWS online with AdministratorAccess.
+
+So copy the file `.env.example` to `.env`
+
+
+## Start the local server
+
+Remember to do yarn install
+
+This command start the local server in watch mode, so you edit a file it will reload the server 
+
+`node --watch localServer.js`
+
