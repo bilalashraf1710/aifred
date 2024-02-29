@@ -1,4 +1,4 @@
-const { putCommand } = require("../utils/dynamo")
+const { putItem } = require("../utils/dynamo")
 const { deleteMessage } = require("../utils/sqs")
 const { v4: uuidv4 } = require("uuid")
 
@@ -19,7 +19,7 @@ async function worker(event) {
       "CreatedAt": new Date().toISOString(),
     }
     await Promise.all([
-      putCommand(process.env.DYNAMO_TABLE_NAME, item),
+      putItem(process.env.DYNAMO_TABLE_NAME, item),
       deleteMessage(process.env.OFFERS_QUEUE_URL, record.receiptHandle),
     ])
     console.log("Saved to DB.")

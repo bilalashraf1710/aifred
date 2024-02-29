@@ -7,9 +7,6 @@ const {
   DeleteCommand,
 } = require("@aws-sdk/lib-dynamodb")
 
-process.env.AWS_REGION = "us-east-1"
-process.env.AWS_PROFILE = "alfred"
-
 const client = new DynamoDBClient({})
 // Configure marshalling for the document client
 const marshallOptions = {
@@ -50,6 +47,20 @@ async function query(TableName = "", Key = {}) {
   }
   return docClient.send(new QueryCommand(params))
 }
+async function query(TableName="", Key={}) {
+  const command = new QueryCommand({
+    TableName: TableName,
+    KeyConditionExpression:
+      "entityType = :entityType AND id = :id",
+    ExpressionAttributeValues: {
+      ":entityType": "USER",
+      ":id": "u#12345",
+    },
+    //ConsistentRead: true,
+  });
+
+  return docClient.send(command);
+}
 
 // await getItem("tableName", {
 //   Id: "44c63b85-b72c-427b-93b7-87c1f970dee2",
@@ -81,4 +92,4 @@ async function deleteItem(TableName = "", Key = {}) {
   return await client.send(new DeleteCommand(params))
 }
 
-module.exports = { putItem, getItem, scanTable, deleteItem }
+module.exports = { putItem, getItem, scanTable, deleteItem, query}

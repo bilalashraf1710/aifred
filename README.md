@@ -16,14 +16,14 @@ On Windows C:\Users\USERNAME\.aws\config
 Add this to the file:
 
 ```text
-[profile alfred-prod]
+[profile aifred-prod]
 region = us-east-1
 sso_start_url = https://ish-consulting.awsapps.com/start
 sso_region = us-east-1
 sso_account_id = 654654402662
 sso_role_name = AdministratorAccess
 
-[profile alfred-dev]
+[profile aifred-dev]
 region = us-east-1
 sso_start_url = https://ish-consulting.awsapps.com/start
 sso_region = us-east-1
@@ -38,7 +38,11 @@ This add two profiles: alfred-dev and alfred-prod
 
 ### Login to the CLI
 
-On the bash, do this: `AWS_PROFILE=alfred-dev aws sso login`
+You can read more here: https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-envvars.html#envvars-set
+
+To specify the AWS profile: `setx AWS_PROFILE aifred-dev`
+
+To authenticate to AWS: `aws sso login`
 
 Should trigger the browser, continue on the browser
 

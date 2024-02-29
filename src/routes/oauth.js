@@ -1,7 +1,30 @@
+const { putItem, getItem, deleteItem, query} = require("../utils/dynamo")
 const oauthRouter = express.Router()
 
 oauthRouter.use("/hello", async function(req, res) {
-  res.send("Hello, " + req.requestContext.http.sourceIp)
+  console.log(`Hello`)
+  users=await query(process.env.DYNAMO_TABLE_NAME, "")
+  console.log(users)
+
+  /*user=await getItem(process.env.DYNAMO_TABLE_NAME, {
+    "entityType": "USER",
+    "id": "u#12345"})
+  console.log(user)*/
+
+  await putItem(process.env.DYNAMO_TABLE_NAME, {
+    "entityType": "USER",
+    "id": "u#12345",
+    "orgId": "org-xyz",
+    "orgName": "Acme Corporation",
+    "userData": {
+      "name": "Jane Smith",
+      "email": "jane.smith@example.com",
+      "signUpDate": "2023-12-27"
+    }
+  })
+
+  const ipAddress=""//req.requestContext.http.sourceIp
+  res.send("Hello, [" + ipAddress + "] :)")
 })
 
 module.exports = oauthRouter
