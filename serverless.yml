@@ -20,7 +20,7 @@ provider:
             - "dynamodb:PutObject"
             - "dynamodb:Query"
           Resource:
-            - "arn:aws:dynamodb:${aws:region}:${aws:accountId}:table/${env:DYNAMO_TABLE_NAME}-${env:ENV_NAME}"
+            - "arn:aws:dynamodb:${aws:region}:${aws:accountId}:table/${env:DYNAMO_TABLE_NAME}"
 
 plugins:
   - serverless-dotenv-plugin
@@ -65,7 +65,7 @@ resources: # CloudFormation template syntax
     AppData:
       Type: AWS::DynamoDB::Table
       Properties:
-        TableName: "${env:DYNAMO_TABLE_NAME}-${env:ENV_NAME}"
+        TableName: "${env:DYNAMO_TABLE_NAME}"
         AttributeDefinitions:
           - AttributeName: entityType
             AttributeType: S
