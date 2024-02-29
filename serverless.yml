@@ -18,6 +18,7 @@ provider:
           Action:
             - "dynamodb:GetObject"
             - "dynamodb:PutObject"
+            - "dynamodb:Query"
           Resource:
             - "arn:aws:dynamodb:${aws:region}:${aws:accountId}:table/${env:DYNAMO_TABLE_NAME}-${env:ENV_NAME}"
 
