@@ -17,7 +17,7 @@ provider:
         - Effect: 'Allow'
           Action:
             - "dynamodb:GetObject"
-            - "dynamodb:PutObject"
+            - "dynamodb:PutItem"
             - "dynamodb:Query"
           Resource:
             - "arn:aws:dynamodb:${aws:region}:${aws:accountId}:table/${env:DYNAMO_TABLE_NAME}"
