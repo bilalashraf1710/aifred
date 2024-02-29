@@ -17,6 +17,7 @@ provider:
         - Effect: 'Allow'
           Action:
             - "dynamodb:GetObject"
+            - "dynamodb:PutObject"
             - "dynamodb:PutItem"
             - "dynamodb:Query"
           Resource:
