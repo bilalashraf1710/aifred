@@ -1,0 +1,40 @@
+{
+  "version": "2.0",
+  "routeKey": "ANY /{proxy+}",
+  "rawPath": "/oauth/hello",
+  "rawQueryString": "",
+  "headers": {
+    "accept": "*/*",
+    "content-length": "0",
+    "host": "api.aws-dev.aifred.bot",
+    "user-agent": "curl/8.4.0",
+    "x-amzn-trace-id": "Root=1-65ddf439-498122aa6f9fd6045fec8b68",
+    "x-forwarded-for": "81.56.186.133",
+    "x-forwarded-port": "443",
+    "x-forwarded-proto": "https"
+  },
+  "requestContext": {
+    "accountId": "767397732506",
+    "apiId": "0ci7ez6qke",
+    "domainName": "api.aws-dev.aifred.bot",
+    "domainPrefix": "api",
+    "http": {
+      "method": "GET",
+      "path": "/oauth/hello",
+      "protocol": "HTTP/1.1",
+      "sourceIp": "81.56.186.133",
+      "userAgent": "curl/8.4.0"
+    },
+    "requestId": "TzMZFj-UoAMEPKA=",
+    "routeKey": "ANY /{proxy+}",
+    "stage": "$default",
+    "time": "27/Feb/2024:14:39:53 +0000",
+    "timeEpoch": 1709044793886,
+    "authorizer": {}
+  },
+  "pathParameters": {
+    "proxy": "oauth/hello"
+  },
+  "isBase64Encoded": false,
+  "body": ""
+}

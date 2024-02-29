@@ -5,6 +5,7 @@ useDotenv: true
 provider:
   name: aws
   runtime: nodejs20.x
+  region: us-east-1
   memorySize: 1024 # optional, in MB, default is 1024
   timeout: 29 # optional, in seconds, default is 6
   environment:
@@ -54,19 +55,21 @@ functions:
     handler: handler.handler
     events:
       - httpApi:
+          method: any
           path: /{proxy+}
-          method: get
 
 resources: # CloudFormation template syntax
   Resources:
     AppData:
       Type: AWS::DynamoDB::Table
       Properties:
-        TableName: ${env:DYNAMO_TABLE_NAME}-${ENV_NAME}
+        TableName: "${env:DYNAMO_TABLE_NAME}-${env:ENV_NAME}"
         AttributeDefinitions:
           - AttributeName: entityType
             AttributeType: S
           - AttributeName: id
+            AttributeType: S
+          - AttributeName: orgID
             AttributeType: S
         KeySchema:
           - AttributeName: entityType

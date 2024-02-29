@@ -1,7 +1,7 @@
 const oauthRouter = express.Router()
 
 oauthRouter.use("/hello", async function(req, res) {
-  res.send("Hello! oauth/hello")
+  res.send("Hello, " + req.requestContext.http.sourceIp)
 })
 
 module.exports = oauthRouter
