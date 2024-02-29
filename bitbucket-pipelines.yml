@@ -5,7 +5,7 @@ definitions:
     - step: &sls-deploy
         name: Install dependency and deploy to AWS
         script:
-          - yarn install --production
+          - yarn install
           - npx serverless deploy --stage ${ENV_NAME}
 
 pipelines:
