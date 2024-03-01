@@ -23,7 +23,10 @@ oauthRouter.use("/hello", async function(req, res) {
     }
   })
 
-  const ipAddress=""//req.requestContext.http.sourceIp
+  let ipAddress = ""
+  if (req.requestContext && req.requestContext.http && req.requestContext.http.sourceIp) {
+    ipAddress=req.requestContext.http.sourceIp
+  }
   res.send("Hello 2024-02-28, [" + ipAddress + "] :)")
 })
 
