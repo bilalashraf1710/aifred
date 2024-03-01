@@ -16,7 +16,10 @@ provider:
       statements:
         - Effect: 'Allow'
           Action:
+            - "dynamodb:GetObject"
+            - "dynamodb:PutObject"
             - "dynamodb:PutItem"
+            - "dynamodb:Query"
           Resource:
             - "arn:aws:dynamodb:${aws:region}:${aws:accountId}:table/${env:DYNAMO_TABLE_NAME}"
 
@@ -63,7 +66,7 @@ resources: # CloudFormation template syntax
     AppData:
       Type: AWS::DynamoDB::Table
       Properties:
-        TableName: "${env:DYNAMO_TABLE_NAME}-${env:ENV_NAME}"
+        TableName: "${env:DYNAMO_TABLE_NAME}"
         AttributeDefinitions:
           - AttributeName: entityType
             AttributeType: S

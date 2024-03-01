@@ -1,0 +1,27 @@
+image: node:20
+
+definitions:
+  steps:
+    - step: &sls-deploy
+        name: Install dependency and deploy to AWS
+        script:
+          - yarn install
+          - npx serverless deploy --stage ${ENV_NAME}
+
+pipelines:
+  branches:
+    staging:
+      - step:
+          <<: *sls-deploy
+          deployment: Staging
+          name: Deploy to Staging
+    main:
+      - step:
+          <<: *sls-deploy
+          deployment: Main
+          name: Deploy to Main (Development)
+    production:
+      - step:
+          <<: *sls-deploy
+          deployment: Production
+          name: Deploy to Production
