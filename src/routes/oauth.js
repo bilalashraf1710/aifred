@@ -24,7 +24,7 @@ oauthRouter.use("/hello", async function(req, res) {
   })
 
   const ipAddress=""//req.requestContext.http.sourceIp
-  res.send("Hello, [" + ipAddress + "] :)")
+  res.send("Hello 2024-02-28, [" + ipAddress + "] :)")
 })
 
 module.exports = oauthRouter
