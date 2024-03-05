@@ -14,7 +14,7 @@ provider:
   iam:
     role:
       statements:
-        - Effect: 'Allow'
+        - Effect: "Allow"
           Action:
             - "dynamodb:GetObject"
             - "dynamodb:PutObject"
@@ -36,6 +36,7 @@ package:
     - "!node_modules/serverless-lift/**"
     - "!.serverless/**"
     - "!.idea/**"
+    - "!.vscode/**"
 
 constructs:
   queue:
@@ -52,14 +53,12 @@ constructs:
       timeout: 30
 
 functions:
-  authorizerFunc:
-    handler: authorizer.handler
-  api:
+  slack:
     handler: handler.handler
     events:
-      - httpApi:
-          method: any
-          path: /{proxy+}
+      - http:
+          method: post
+          path: slack/events
 
 resources: # CloudFormation template syntax
   Resources:

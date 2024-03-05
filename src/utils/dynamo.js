@@ -1,11 +1,5 @@
 const { DynamoDBClient, GetItemCommand } = require("@aws-sdk/client-dynamodb")
-const {
-  DynamoDBDocumentClient,
-  PutCommand,
-  QueryCommand,
-  ScanCommand,
-  DeleteCommand,
-} = require("@aws-sdk/lib-dynamodb")
+const { DynamoDBDocumentClient, PutCommand, QueryCommand, ScanCommand, DeleteCommand } = require("@aws-sdk/lib-dynamodb")
 
 const client = new DynamoDBClient({})
 // Configure marshalling for the document client
@@ -34,32 +28,21 @@ async function putItem(TableName = "", Item = {}) {
 }
 
 // await query("TableName", {
-//   name: "id",
-//   value: "shsjjs",
+//   entityType: "USER",
+//   id: "u#12345",
 // })
 async function query(TableName = "", Key = {}) {
-  const params = {
-    TableName,
-    KeyConditionExpression: `${Key.name} = :partitionKey`,
-    ExpressionAttributeValues: {
-      ":partitionKey": Key.value,
-    },
-  }
-  return docClient.send(new QueryCommand(params))
-}
-async function query(TableName="", Key={}) {
   const command = new QueryCommand({
     TableName: TableName,
-    KeyConditionExpression:
-      "entityType = :entityType AND id = :id",
+    KeyConditionExpression: "entityType = :entityType AND id = :id",
     ExpressionAttributeValues: {
-      ":entityType": "USER",
-      ":id": "u#12345",
+      ":entityType": Key.entityType,
+      ":id": Key.id,
     },
     //ConsistentRead: true,
-  });
+  })
 
-  return docClient.send(command);
+  return docClient.send(command)
 }
 
 // await getItem("tableName", {
@@ -92,4 +75,4 @@ async function deleteItem(TableName = "", Key = {}) {
   return await client.send(new DeleteCommand(params))
 }
 
-module.exports = { putItem, getItem, scanTable, deleteItem, query}
+module.exports = { putItem, getItem, scanTable, deleteItem, query }
