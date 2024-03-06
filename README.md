@@ -62,7 +62,7 @@ Remember to do yarn install
 Fill in Slack bot .env values from the General settings of the Slack App.
 For local connection to Slack, we use [https://ngrok.com/](ngrok) - after registering, create a free static domain and set it up in .env file and as an OAuth Redirect URL in Slack app settings (DOMAIN/slack/oauth_redirect).
 
-To use local file storage instead of DynamoDB, change `ENV_NAME` in .env to `dev-local`.
+To use local file storage instead of DynamoDB, set `USE_LOCAL_FILE_INSTALLATION_STORE` environment variable in .env.
 
 This command start the local server in watch mode, so you edit a file it will reload the server
 

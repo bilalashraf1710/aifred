@@ -1,5 +1,15 @@
-const { DynamoDBClient, GetItemCommand } = require("@aws-sdk/client-dynamodb")
-const { DynamoDBDocumentClient, PutCommand, QueryCommand, ScanCommand, DeleteCommand } = require("@aws-sdk/lib-dynamodb")
+const { DynamoDBClient, GetItemCommand, GetItemCommandOutput } = require("@aws-sdk/client-dynamodb")
+const {
+  DynamoDBDocumentClient,
+  PutCommand,
+  PutCommandOutput,
+  QueryCommand,
+  QueryCommandOutput,
+  ScanCommand,
+  ScanCommandOutput,
+  DeleteCommand,
+  DeleteCommandOutput,
+} = require("@aws-sdk/lib-dynamodb")
 
 const client = new DynamoDBClient({})
 // Configure marshalling for the document client
@@ -14,11 +24,21 @@ const unmarshallOptions = {
 const translateConfig = { marshallOptions, unmarshallOptions }
 const docClient = DynamoDBDocumentClient.from(client, translateConfig)
 
-// await putItem("TableName", {
-//   id: "djsds",
-//   name: "pippo",
-// })
-
+/**
+ * @description Put item into DynamoDB table
+ * @param {string} TableName
+ * @param {Record<string, NativeAttributeValue>} Item
+ * @returns {Promise<PutCommandOutput>}
+ * @example
+ * await putItem("TableName", {
+ *    entityType: "USER",
+ *    id: "U06M832AP7G",
+ *    userToken: {
+ *      token: "****",
+ *      scopes: ["chat:write"]
+ *    }
+ * })
+ */
 async function putItem(TableName = "", Item = {}) {
   const params = {
     TableName,
@@ -27,10 +47,19 @@ async function putItem(TableName = "", Item = {}) {
   return docClient.send(new PutCommand(params))
 }
 
-// await query("TableName", {
-//   entityType: "USER",
-//   id: "u#12345",
-// })
+/**
+ * @description Query items from DynamoDB table by entity type and id
+ * @param {string} TableName
+ * @param {object} Key
+ * @param {string} Key.entityType
+ * @param {string} Key.id
+ * @returns {Promise<QueryCommandOutput>}
+ * @example
+ * await query("TableName", {
+ *    entityType: "USER",
+ *    id: "U06M832AP7G"
+ * })
+ */
 async function query(TableName = "", Key = {}) {
   const command = new QueryCommand({
     TableName: TableName,
@@ -45,9 +74,19 @@ async function query(TableName = "", Key = {}) {
   return docClient.send(command)
 }
 
-// await getItem("tableName", {
-//   Id: "44c63b85-b72c-427b-93b7-87c1f970dee2",
-// })
+/**
+ * @description Get item from DynamoDB table by primary key
+ * @param {string} TableName
+ * @param {object} Key
+ * @param {string} Key.entityType
+ * @param {string} Key.id
+ * @returns {Promise<GetItemCommandOutput>}
+ * @example
+ * await getItem("TableName", {
+ *    entityType: "USER",
+ *    id: "U06M832AP7G"
+ * })
+ */
 async function getItem(TableName = "", Key = {}) {
   const params = {
     TableName,
@@ -56,7 +95,13 @@ async function getItem(TableName = "", Key = {}) {
   return docClient.send(new GetItemCommand(params))
 }
 
-// await scanTable("tableName")
+/**
+ * @description Scan DynamoDB table
+ * @param {string} TableName
+ * @returns {Promise<ScanCommandOutput>}
+ * @example
+ * await scanTable("TableName")
+ */
 async function scanTable(TableName = "") {
   const params = {
     TableName,
@@ -64,9 +109,19 @@ async function scanTable(TableName = "") {
   return await client.send(new ScanCommand(params))
 }
 
-// await deleteItem("tableName", {
-//   Id: "44c63b85-b72c-427b-93b7-87c1f970dee2",
-// })
+/**
+ * @description Delete item from DynamoDB table by primary key
+ * @param {string} TableName
+ * @param {object} Key
+ * @param {string} Key.entityType
+ * @param {string} Key.id
+ * @returns {Promise<DeleteCommandOutput>}
+ * @example
+ * await deleteItem("TableName", {
+ *    entityType: "USER",
+ *    id: "U06M832AP7G"
+ * })
+ */
 async function deleteItem(TableName = "", Key = {}) {
   const params = {
     TableName,

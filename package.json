@@ -13,6 +13,7 @@
     "@ngrok/ngrok": "^1.1.0",
     "dotenv": "^16.4.5",
     "prettier": "^3.2.5",
+    "serverless-better-credentials": "^2.0.0",
     "serverless-dotenv-plugin": "^6.0.0",
     "serverless-lift": "^1.28.1"
   }
