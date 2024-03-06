@@ -36,6 +36,8 @@ The `sso_account_id` is the aws account target
 
 This add two profiles: alfred-dev and alfred-prod
 
+If you're getting `ForbiddenAccess` errors, you might not have access to the `AdministratorAccess` role - change it to `PowerUserAccess`.
+
 ### Login to the CLI
 
 You can read more here: https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-envvars.html#envvars-set
@@ -58,7 +60,9 @@ So copy the file `.env.example` to `.env`
 Remember to do yarn install
 
 Fill in Slack bot .env values from the General settings of the Slack App.
-For local connection to Slack, we use [https://ngrok.com/](ngrok) - after registering, create a free static domain and set it up in.env file and as an OAuth Redirect URL in Slack app settings (DOMAIN/slack/oauth_redirect).
+For local connection to Slack, we use [https://ngrok.com/](ngrok) - after registering, create a free static domain and set it up in .env file and as an OAuth Redirect URL in Slack app settings (DOMAIN/slack/oauth_redirect).
+
+To use local file storage instead of DynamoDB, change `ENV_NAME` in .env to `dev-local`.
 
 This command start the local server in watch mode, so you edit a file it will reload the server
 
