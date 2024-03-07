@@ -7,6 +7,7 @@ https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html
 ## Configure AWS locally
 
 ### Setup the config file
+
 Update or create the file config
 
 On linux: ~/.aws/config
@@ -31,10 +32,11 @@ sso_account_id = 767397732506
 sso_role_name = AdministratorAccess
 ```
 
-The `sso_account_id` is the aws account target 
+The `sso_account_id` is the aws account target
 
 This add two profiles: alfred-dev and alfred-prod
 
+If you're getting `ForbiddenAccess` errors, you might not have access to the `AdministratorAccess` role - change it to `PowerUserAccess`.
 
 ### Login to the CLI
 
@@ -48,17 +50,20 @@ Should trigger the browser, continue on the browser
 
 ## Use the right profile in the node script
 
-In the file `.env.example` you have two env var related to the CLI `AWS_PROFILE and AWS_REGION` 
+In the file `.env.example` you have two env var related to the CLI `AWS_PROFILE and AWS_REGION`
 If you did login properly, this is all you need to work with AWS online with AdministratorAccess.
 
 So copy the file `.env.example` to `.env`
-
 
 ## Start the local server
 
 Remember to do yarn install
 
-This command start the local server in watch mode, so you edit a file it will reload the server 
+Fill in Slack bot .env values from the General settings of the Slack App.
+For local connection to Slack, we use [https://ngrok.com/](ngrok) - after registering, create a free static domain and set it up in .env file and as an OAuth Redirect URL in Slack app settings (DOMAIN/slack/oauth_redirect).
+
+To use local file storage instead of DynamoDB, set `USE_LOCAL_FILE_INSTALLATION_STORE` environment variable in .env.
+
+This command start the local server in watch mode, so you edit a file it will reload the server
 
 `node --watch localServer.js`
-

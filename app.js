@@ -1,26 +1,27 @@
-global.express = require("express")
+const { App, ExpressReceiver, LogLevel } = require("@slack/bolt")
+const { DynamoDBInstallationStore } = require("./src/middleware/installationStore")
+const { FileInstallationStore } = require("@slack/oauth")
 
-const bodyParser = require("body-parser")
-const protectedRouter = require("./src/routes/protected/protectedRouter")
-const oauthRouter = require("./src/routes/oauth")
-
-const app = express()
-
-
-app.use(bodyParser.json())
-app.use(bodyParser.urlencoded({ extended: true }))
-
-app.use(async function(req, res, next) {
-  res.header("Access-Control-Allow-Origin", "*")
-  res.header("Access-Control-Allow-Headers", "*")
-
-    next()
+const receiver = new ExpressReceiver({
+  signingSecret: process.env.SLACK_SIGNING_SECRET,
+  clientId: process.env.SLACK_CLIENT_ID,
+  clientSecret: process.env.SLACK_CLIENT_SECRET,
+  stateSecret: process.env.SLACK_STATE_SECRET,
+  scopes: ["channels:history", "chat:write", "commands"],
+  installerOptions: {
+    userScopes: ["chat:write"],
+  },
+  installationStore: process.env.USE_LOCAL_FILE_INSTALLATION_STORE ? new FileInstallationStore() : new DynamoDBInstallationStore(),
 })
 
-// Use the imported router
-app.use("/protected", protectedRouter)
-app.use("/oauth", oauthRouter)
+const app = new App({
+  receiver,
+  logLevel: LogLevel[process.env.LOG_LEVEL] || LogLevel.WARN,
+  signingSecret: process.env.SLACK_SIGNING_SECRET,
+  processBeforeResponse: true, // Required to avoid latency issues with AWS Lambda
+})
 
+// TODO: Event/Action/Message listeners go here, using middleware
 
 // Export the app object. When executing the application local this does nothing. However,
 // to port it to AWS Lambda we will create a wrapper around that will load the app from

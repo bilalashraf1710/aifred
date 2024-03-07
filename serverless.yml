@@ -9,12 +9,17 @@ provider:
   memorySize: 1024 # optional, in MB, default is 1024
   timeout: 29 # optional, in seconds, default is 6
   environment:
+    # USE_LOCAL_FILE_INSTALLATION_STORE skipped to avoid setting it by mistake on AWS
     OFFERS_QUEUE_URL: ${construct:queue.queueUrl}
     DYNAMO_TABLE_NAME: ${env:DYNAMO_TABLE_NAME}
+    SLACK_CLIENT_ID: ${env:SLACK_CLIENT_ID}
+    SLACK_CLIENT_SECRET: ${env:SLACK_CLIENT_SECRET}
+    SLACK_SIGNING_SECRET: ${env:SLACK_SIGNING_SECRET}
+    SLACK_STATE_SECRET: ${env:SLACK_STATE_SECRET}
   iam:
     role:
       statements:
-        - Effect: 'Allow'
+        - Effect: "Allow"
           Action:
             - "dynamodb:GetObject"
             - "dynamodb:PutObject"
@@ -24,6 +29,7 @@ provider:
             - "arn:aws:dynamodb:${aws:region}:${aws:accountId}:table/${env:DYNAMO_TABLE_NAME}"
 
 plugins:
+  - serverless-better-credentials
   - serverless-dotenv-plugin
   - serverless-lift
 
@@ -36,6 +42,7 @@ package:
     - "!node_modules/serverless-lift/**"
     - "!.serverless/**"
     - "!.idea/**"
+    - "!.vscode/**"
 
 constructs:
   queue:
@@ -53,13 +60,20 @@ constructs:
 
 functions:
   authorizerFunc:
-    handler: authorizer.handler
+    handler: handler.handler
+    events:
+      - httpApi:
+          method: get
+          path: slack/install
+      - httpApi:
+          method: get
+          path: slack/oauth_redirect
   api:
     handler: handler.handler
     events:
       - httpApi:
-          method: any
-          path: /{proxy+}
+          method: post
+          path: slack/events
 
 resources: # CloudFormation template syntax
   Resources:
