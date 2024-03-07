@@ -64,16 +64,16 @@ functions:
     events:
       - httpApi:
           method: get
-          path: slack/install
+          path: /slack/install
       - httpApi:
           method: get
-          path: slack/oauth_redirect
+          path: /slack/oauth_redirect
   api:
     handler: handler.handler
     events:
       - httpApi:
           method: post
-          path: slack/events
+          path: /slack/events
 
 resources: # CloudFormation template syntax
   Resources:
