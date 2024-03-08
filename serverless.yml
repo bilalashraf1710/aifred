@@ -9,7 +9,6 @@ provider:
   memorySize: 1024 # optional, in MB, default is 1024
   timeout: 29 # optional, in seconds, default is 6
   environment:
-    # USE_LOCAL_FILE_INSTALLATION_STORE skipped to avoid setting it by mistake on AWS
     OFFERS_QUEUE_URL: ${construct:queue.queueUrl}
     DYNAMO_TABLE_NAME: ${env:DYNAMO_TABLE_NAME}
     SLACK_CLIENT_ID: ${env:SLACK_CLIENT_ID}
