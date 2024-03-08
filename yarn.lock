@@ -5374,6 +5374,11 @@ serverless-dotenv-plugin@^6.0.0:
     dotenv "^16.0.3"
     dotenv-expand "^10.0.0"
 
+serverless-http@^3.2.0:
+  version "3.2.0"
+  resolved "https://registry.npmjs.org/serverless-http/-/serverless-http-3.2.0.tgz"
+  integrity sha512-QvSyZXljRLIGqwcJ4xsKJXwkZnAVkse1OajepxfjkBXV0BMvRS5R546Z4kCBI8IygDzkQY0foNPC/rnipaE9pQ==
+
 serverless-lift@^1.28.1:
   version "1.28.1"
   resolved "https://registry.npmjs.org/serverless-lift/-/serverless-lift-1.28.1.tgz"

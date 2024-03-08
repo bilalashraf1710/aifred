@@ -5,7 +5,8 @@
     "@aws-sdk/credential-provider-node": "^3.525.0",
     "@aws-sdk/lib-dynamodb": "^3.518.0",
     "@slack/bolt": "^3.17.1",
-    "aws-sdk": "^2.1572.0"
+    "aws-sdk": "^2.1572.0",
+    "serverless-http": "^3.2.0"
   },
   "devDependencies": {
     "@ngrok/ngrok": "^1.1.0",
