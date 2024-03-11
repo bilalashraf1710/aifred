@@ -1,4 +1,7 @@
 {
+  "scripts": {
+    "postinstall": "patch-package"
+  },
   "dependencies": {
     "@aws-sdk/client-cloudwatch-logs": "^3.525.0",
     "@aws-sdk/client-dynamodb": "^3.518.0",
@@ -15,16 +18,17 @@
     "@ngrok/ngrok": "^1.1.0",
     "@serverless/utils": "^6.15.0",
     "dotenv": "^16.4.5",
+    "patch-package": "^8.0.0",
+    "postinstall-postinstall": "^2.1.0",
     "prettier": "^3.2.5",
     "serverless": "^3.38.0",
     "serverless-better-credentials": "^2.0.0",
     "serverless-dotenv-plugin": "^6.0.0",
-    "serverless-lift": "^1.28.1"
+    "serverless-lift": "^1.28.1",
+    "serverless-offline": "^13.3.3",
+    "serverless-offline-sqs": "^8.0.0"
   },
   "resolutions": {
-    "@langchain/core": "0.1.41"
-  },
-  "overrides": {
-    "@langchain/core": "0.1.41"
+    "@langchain/core": "0.1.44"
   }
 }

@@ -48,6 +48,14 @@ To authenticate to AWS: `aws sso login`
 
 Should trigger the browser, continue on the browser
 
+### Install ElasticMQ
+
+https://github.com/softwaremill/elasticmq
+
+This tool is used for emulating Amazon SQS queues locally.
+
+Download from [this link](https://s3-eu-west-1.amazonaws.com/softwaremill-public/elasticmq-server-1.4.2.jar), then copy it into repository root folder.
+
 ## Use the right profile in the node script
 
 In the file `.env.example` you have two env var related to the CLI `AWS_PROFILE and AWS_REGION`

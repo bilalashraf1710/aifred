@@ -5,14 +5,27 @@ const {
   SendMessageCommand,
   SendMessageCommandOutput,
 } = require("@aws-sdk/client-sqs")
+const { MessageType } = require("../worker/worker")
 
-const client = new SQSClient({})
+const isOffline = process.env.IS_OFFLINE === "true"
+const options = isOffline
+  ? {
+      credentials: {
+        accessKeyId: "doesnt_matter",
+        secretAccessKey: "doesnt_matter",
+      },
+      endpoint: "http://localhost:9324",
+    }
+  : {}
+const QUEUE_URL = isOffline ? "http://localhost:9324/000000000000/queue" : process.env.QUEUE_URL
+
+const client = new SQSClient(options)
 
 /**
  * @description Sends a message through SQS queue
  * @param {string} QueueUrl
  * @param {string} MessageBody
- * @param {string} MessageType
+ * @param {MessageType} MessageType
  * @returns {SendMessageCommandOutput}
  */
 async function sendMessage(QueueUrl = "", MessageBody = "", MessageType = "") {
@@ -43,4 +56,4 @@ async function deleteMessage(QueueUrl = "", ReceiptHandle = "") {
   return await client.send(new DeleteMessageCommand(deleteParams))
 }
 
-module.exports = { sendMessage, deleteMessage }
+module.exports = { QUEUE_URL, sendMessage, deleteMessage }
