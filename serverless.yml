@@ -104,7 +104,7 @@ resources: # CloudFormation template syntax
     EventLogGroup:
       Type: AWS::Logs::LogGroup
       Properties:
-        LogGroupName: ${env:CW_LOG_GROUP_EVENT_NAME}
+        LogGroupName: ${env:AWS_CW_LOG_GROUP_EVENT_NAME}
         RetentionInDays: 60  # set retention in days. Adjust as needed
     NewUsersLogStream:
       Type: AWS::Logs::LogStream
