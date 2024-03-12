@@ -44,7 +44,7 @@ async function putItem(TableName = "", Item = {}) {
     TableName,
     Item,
   }
-  return docClient.send(new PutCommand(params))
+  return await docClient.send(new PutCommand(params))
 }
 
 /**
@@ -71,7 +71,7 @@ async function query(TableName = "", Key = {}) {
     //ConsistentRead: true,
   })
 
-  return docClient.send(command)
+  return await docClient.send(command)
 }
 
 /**
@@ -92,7 +92,7 @@ async function getItem(TableName = "", Key = {}) {
     TableName,
     Key,
   }
-  return docClient.send(new GetItemCommand(params))
+  return await docClient.send(new GetItemCommand(params))
 }
 
 /**

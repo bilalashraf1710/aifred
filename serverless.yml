@@ -9,7 +9,7 @@ provider:
   memorySize: 1024 # optional, in MB, default is 1024
   timeout: 29 # optional, in seconds, default is 6
   environment:
-    OFFERS_QUEUE_URL: ${construct:queue.queueUrl}
+    QUEUE_URL: ${construct:queue.queueUrl}
     DYNAMO_TABLE_NAME: ${env:DYNAMO_TABLE_NAME}
     SLACK_CLIENT_ID: ${env:SLACK_CLIENT_ID}
     SLACK_CLIENT_SECRET: ${env:SLACK_CLIENT_SECRET}
@@ -31,6 +31,8 @@ plugins:
   - serverless-better-credentials
   - serverless-dotenv-plugin
   - serverless-lift
+  - serverless-offline-sqs # this must come before serverless-offline
+  - serverless-offline
 
 package:
   patterns:
@@ -42,6 +44,7 @@ package:
     - "!.serverless/**"
     - "!.idea/**"
     - "!.vscode/**"
+    - "!elasticmq*"
 
 constructs:
   queue:
@@ -105,7 +108,7 @@ resources: # CloudFormation template syntax
       Type: AWS::Logs::LogGroup
       Properties:
         LogGroupName: ${env:AWS_CW_LOG_GROUP_EVENT_NAME}
-        RetentionInDays: 60  # set retention in days. Adjust as needed
+        RetentionInDays: 60 # set retention in days. Adjust as needed
     NewUsersLogStream:
       Type: AWS::Logs::LogStream
       Properties:
@@ -121,3 +124,14 @@ resources: # CloudFormation template syntax
       Properties:
         LogGroupName: !Ref EventLogGroup
         LogStreamName: commands
+
+custom:
+  serverless-offline-sqs:
+    queueName: queue # We need to patch the serverless-offline-sqs for this to work
+    autoCreate: true
+    apiVersion: "2012-11-05"
+    endpoint: http://0.0.0.0:9324
+    region: us-east-1
+    accessKeyId: doesnt_matter
+    secretAccessKey: doesnt_matter
+    skipCacheInvalidation: false

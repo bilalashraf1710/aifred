@@ -1,0 +1,18 @@
+diff --git a/node_modules/serverless-offline-sqs/src/sqs.js b/node_modules/serverless-offline-sqs/src/sqs.js
+index 82e8aab..9e1a78e 100644
+--- a/node_modules/serverless-offline-sqs/src/sqs.js
++++ b/node_modules/serverless-offline-sqs/src/sqs.js
+@@ -49,6 +49,13 @@ class SQS {
+   }
+ 
+   _create(functionKey, rawSqsEventDefinition) {
++    // these 4 lines were added to the _create function
++    const {queueName} = this.options;
++    if (queueName) {
++      rawSqsEventDefinition.queueName = queueName;
++    }
++    // ...
++
+     const sqsEvent = new SQSEventDefinition(
+       rawSqsEventDefinition,
+       this.options.region,
