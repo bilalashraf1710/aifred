@@ -1,6 +1,7 @@
 const { App, ExpressReceiver, LogLevel } = require("@slack/bolt")
 const { DynamoDBInstallationStore } = require("./src/middleware/installationStore")
 const { FileInstallationStore } = require("@slack/oauth")
+const isOffline = process.env.IS_OFFLINE === "true"
 
 const receiver = new ExpressReceiver({
   signingSecret: process.env.SLACK_SIGNING_SECRET,
@@ -11,7 +12,7 @@ const receiver = new ExpressReceiver({
   installerOptions: {
     userScopes: ["chat:write"],
   },
-  installationStore: process.env.USE_LOCAL_FILE_INSTALLATION_STORE ? new FileInstallationStore() : new DynamoDBInstallationStore(),
+  installationStore: isOffline ? new FileInstallationStore() : new DynamoDBInstallationStore(),
 })
 
 const app = new App({
