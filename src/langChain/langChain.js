@@ -9,27 +9,61 @@ const { TargetRephraser } = require("./targetRephraser")
 const { MessageElement: ConvHistoryMessage } = require("@slack/web-api/dist/response/ConversationsHistoryResponse")
 const { MessageElement: ConvRepliesMessage } = require("@slack/web-api/dist/response/ConversationsRepliesResponse")
 
-/**
- * ------------------------------------------------------------
- * OpenAI - ChatPGT 3.5
- * NOTE: API not available on free plan?
- * ------------------------------------------------------------
- */
-const modelAgainstTarget = new OpenAI({
-  modelName: "gpt-3.5-turbo",
-  temperature: 0.2,
-})
+// TODO: check why there is such a big time discrepancy between local LLMs and OpenAI
 
 /**
  * ------------------------------------------------------------
- * OpenAI - ChatPGT 4
- * NOTE: model not available on free plan
+ * OpenAI - ChatGPT 3.5
+ * ~ doesn't need any additional resources on AWS, but there is
+ *   a cost per token ($0.0002 - $0.0003 for typical 200-400
+ *   token prompts)
+ * ? pretty fast compared to tests of local LLMs - prompts take
+ *   ~1-2 seconds
+ *   ? Time to first token: N/A
+ *   ? Prompt tokens: ~200 for simple prompts,
+ *     ~400 for longer responses
+ * + good quality of responses:
+ *   + TLDR - looks good
+ *   ~ Elaborate - it elaborates mainly on the target message,
+ *     not including much information from additional context
+ *   ~ Explain to grandma - looks ok, a bit dry in style
+ *   + Translate to ... - tested with Polish, looks good
+ *   ~ Summarize - it summarizes target message, not including
+ *     much information from additional context
+ *   + Action item - looks good
  * ------------------------------------------------------------
  */
 // const modelAgainstTarget = new OpenAI({
-//   modelName: "gpt-4",
+//   modelName: "gpt-3.5-turbo",
+//   openAIApiKey: process.env.OPENAI_API_KEY,
 //   temperature: 0.2,
 // })
+
+/**
+ * ------------------------------------------------------------
+ * OpenAI - ChatGPT 4
+ * ~ doesn't need any additional resources on AWS, but there is
+ *   a cost per token ($0.009 - $0.018 for typical 200-400
+ *   token prompts)
+ * ? still fast compared to tests of local LLMs, but not as fast
+ *   as gpt-3.5-turbo - prompts take ~2.5-5s
+ *   ? Time to first token: N/A
+ *   ? Prompt tokens: ~200 for simple prompts,
+ *     ~400 for longer responses
+ * + very good quality of responses:
+ *   + TLDR - looks good
+ *   + Elaborate - looks good
+ *   + Explain to grandma - looks good
+ *   + Translate to ... - tested with Polish, looks good
+ *   + Summarize - looks good
+ *   + Action item - looks good
+ * ------------------------------------------------------------
+ */
+const modelAgainstTarget = new OpenAI({
+  modelName: "gpt-4",
+  openAIApiKey: process.env.OPENAI_API_KEY,
+  temperature: 0.2,
+})
 
 /**
  * ------------------------------------------------------------
@@ -150,7 +184,7 @@ const modelAgainstTarget = new OpenAI({
 const invokeAgainstTarget = async (userPrompt, targetMessage, additionalContext) => {
   let context = []
   if (additionalContext.length > 0) {
-    // We have some additional context, so process it in a way
+    // We have some additional context, so process it in a way that LangChain understands
     const loader = new SlackMessageDocumentLoader(additionalContext)
     context = await loader.loadAndSplit()
   }
