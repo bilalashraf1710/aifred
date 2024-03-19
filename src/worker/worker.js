@@ -1,4 +1,4 @@
-import { AskAIfred } from "./ask"
+import { AskAIfred } from "./ask/ask"
 
 async function worker(event) {
   console.log("Worker handler")
