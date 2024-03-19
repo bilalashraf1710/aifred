@@ -91,7 +91,7 @@ const AskAIfred = async ({ context, client, logger, channel, threadTS, targetTS,
   let aifredResponse = ""
   try {
     const selectedPrompt = prompt
-      ? { prompt, limit: Number(process.env.ASK_AIFRED_MESSAGES_LIMIT_CUSTOM || "1") }
+      ? { prompt, limit: Number(process.env.ASK_AIFRED_MESSAGES_LIMIT_CUSTOM || "6") }
       : BuiltInPrompts[builtInPrompt]
 
     /**
@@ -102,7 +102,6 @@ const AskAIfred = async ({ context, client, logger, channel, threadTS, targetTS,
       const response = await client.conversations.replies({
         channel,
         ts: threadTS,
-        oldest: threadTS,
         latest: targetTS,
         limit: selectedPrompt.limit,
         inclusive: true,

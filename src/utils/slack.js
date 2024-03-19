@@ -6,7 +6,7 @@
 const slackTimestampRegExp = /\d+\.\d{6}/
 
 /**
- *
+ * @description Offset Slack timestamp by given amount (in seconds).
  * @param {SlackTimestamp} ts
  * @param {Number} offset in seconds
  * @returns {SlackTimestamp}
@@ -20,8 +20,16 @@ const offsetSlackTimestamp = (ts, offset) => {
 }
 
 /**
+ * @description Get the current timestamp in Slack format.
+ * @returns {SlackTimestamp}
+ */
+const getCurrentSlackTimestamp = () => {
+  return (Date.now() / 1000.0).toFixed(6).toString()
+}
+
+/**
  * @type {SlackTimestamp}
  */
 let SlackTimestamp
 
-module.exports = { SlackTimestamp, offsetSlackTimestamp }
+module.exports = { SlackTimestamp, offsetSlackTimestamp, getCurrentSlackTimestamp }
