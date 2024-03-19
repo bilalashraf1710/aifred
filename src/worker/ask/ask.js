@@ -5,6 +5,14 @@ const { MessageElement: ConvRepliesMessage } = require("@slack/web-api/dist/resp
 const { SlackTimestamp } = require("../../utils/slack")
 const { invokeAgainstTarget } = require("../../langChain/langChain")
 
+const requireText = require("require-text")
+const tldrPrompt = requireText("./tldrPrompt.txt", require)
+const elaboratePrompt = requireText("./elaboratePrompt.txt", require)
+const explainToGrandmaPrompt = requireText("./explainToGrandmaPrompt.txt", require)
+const translateITPrompt = requireText("./translateITPrompt.txt", require)
+const summarizePrompt = requireText("./summarizePrompt.txt", require)
+const actionItemPrompt = requireText("./actionItemPrompt.txt", require)
+
 /**
  * @description "Enum" containing supported Built-in prompts for Ask AIfred command.
  */
@@ -13,42 +21,42 @@ const BuiltInPrompts = Object.freeze({
    * Short summary
    */
   TLDR: {
-    prompt: "Summarize the conversation in one sentence",
+    prompt: tldrPrompt,
     limit: Number(process.env.ASK_AIFRED_MESSAGES_LIMIT_TLDR || "6"),
   },
   /**
    * Detailed explanation
    */
   Elaborate: {
-    prompt: "Explain in more detail what this message is about",
+    prompt: elaboratePrompt,
     limit: Number(process.env.ASK_AIFRED_MESSAGES_LIMIT_ELABORATE || "6"),
   },
   /**
    * Simplify concept
    */
   ExplainToGrandma: {
-    prompt: "Explain this to me like I'm your grandma",
+    prompt: explainToGrandmaPrompt,
     limit: Number(process.env.ASK_AIFRED_MESSAGES_LIMIT_EXPLAIN_TO_GRANDMA || "1"),
   },
   /**
    * Convert to Italian language
    */
   TranslateIT: {
-    prompt: "Translate to Italian",
+    prompt: translateITPrompt,
     limit: Number(process.env.ASK_AIFRED_MESSAGES_LIMIT_TRANSLATE_IT || "1"),
   },
   /**
    * Brief overview
    */
   Summarize: {
-    prompt: "Summarize the message in the context of the whole conversation",
+    prompt: summarizePrompt,
     limit: Number(process.env.ASK_AIFRED_MESSAGES_LIMIT_SUMMARIZE || "6"),
   },
   /**
    * Define tasks and assignees
    */
   ActionItem: {
-    prompt: "Create action item list with tasks and assignees",
+    prompt: actionItemPrompt,
     limit: Number(process.env.ASK_AIFRED_MESSAGES_LIMIT_ACTION_ITEM || "6"),
   },
 })
@@ -83,7 +91,7 @@ let AskAIfredMessageBody
 
 /**
  * @description Handles queries done via "Ask AIfred" shortcut/command.
- * - If in thread context: fetches whole thread history up to the target message for context, then runs the prompt against target message.
+ * - If in thread context: fetches N replies before the target threaded message for context, then runs the prompt against target message.
  * - If not in thread context: fetches N messages before the target message for context, then runs the prompt against target message.
  * @param {AskAIfredMessageBody} messageBody
  */
@@ -150,10 +158,12 @@ const AskAIfred = async ({ context, client, logger, channel, threadTS, targetTS,
     logger.error(`Ask AIfred - Unexpected error ${err}`)
     aifredResponse = "Oops! There was an unexpected error in processing your request. Please try again later!"
   }
+  // TODO: show Yes/No/Close buttons and handle them - UI logic should be in a separate module, it'd be better to have a handler function in there
+  // to handle Ask AIfred response instead of implementing it here.
   await client.chat.postEphemeral({
     channel,
     user: context.userId,
-    text: "No messages found!",
+    text: aifredResponse,
     thread_ts: threadTS,
   })
 }
