@@ -33,11 +33,11 @@ const { MessageElement: ConvRepliesMessage } = require("@slack/web-api/dist/resp
  *   + Action item - looks good
  * ------------------------------------------------------------
  */
-// const modelAgainstTarget = new OpenAI({
-//   modelName: "gpt-3.5-turbo",
-//   openAIApiKey: process.env.OPENAI_API_KEY,
-//   temperature: 0.2,
-// })
+const modelAgainstTarget = new OpenAI({
+  modelName: "gpt-3.5-turbo",
+  openAIApiKey: process.env.OPENAI_API_KEY,
+  temperature: 0.2,
+})
 
 /**
  * ------------------------------------------------------------
@@ -59,11 +59,11 @@ const { MessageElement: ConvRepliesMessage } = require("@slack/web-api/dist/resp
  *   + Action item - looks good
  * ------------------------------------------------------------
  */
-const modelAgainstTarget = new OpenAI({
-  modelName: "gpt-4",
-  openAIApiKey: process.env.OPENAI_API_KEY,
-  temperature: 0.2,
-})
+// const modelAgainstTarget = new OpenAI({
+//   modelName: "gpt-4",
+//   openAIApiKey: process.env.OPENAI_API_KEY,
+//   temperature: 0.2,
+// })
 
 /**
  * ------------------------------------------------------------
