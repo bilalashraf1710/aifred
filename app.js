@@ -1,6 +1,9 @@
 const { App, ExpressReceiver, LogLevel } = require("@slack/bolt")
 const { DynamoDBInstallationStore } = require("./src/middleware/installationStore")
 const { FileInstallationStore } = require("@slack/oauth")
+
+const { askAIfredCommand, askAIfredShortcut, askAIfredView } = require("./src/controllers/ask")
+
 const isOffline = process.env.IS_OFFLINE === "true"
 
 const receiver = new ExpressReceiver({
@@ -9,9 +12,7 @@ const receiver = new ExpressReceiver({
   clientSecret: process.env.SLACK_CLIENT_SECRET,
   stateSecret: process.env.SLACK_STATE_SECRET,
   scopes: ["channels:history", "chat:write", "commands"],
-  installerOptions: {
-    userScopes: ["chat:write"],
-  },
+  installerOptions: { userScopes: ["chat:write"] },
   installationStore: isOffline ? new FileInstallationStore() : new DynamoDBInstallationStore(),
 })
 
@@ -22,6 +23,9 @@ const app = new App({
   processBeforeResponse: true, // Required to avoid latency issues with AWS Lambda
 })
 
-// TODO: Event/Action/Message listeners go here, using middleware
+// ask
+app.command("/aifred_ask", askAIfredCommand)
+app.shortcut("aifred_ask", askAIfredShortcut)
+app.view("aifred_ask_modal", askAIfredView)
 
 module.exports = app

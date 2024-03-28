@@ -1,4 +1,4 @@
-import { AskAIfred } from "./ask/ask"
+const { AskAIfred } = require("../services/ask")
 
 async function worker(event) {
   console.log("Worker handler")

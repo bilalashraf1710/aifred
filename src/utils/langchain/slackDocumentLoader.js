@@ -13,17 +13,10 @@ const { MessageElement: ConvRepliesMessage } = require("@slack/web-api/dist/resp
  * and their bot id (if message was posted by bot user).
  * @example
  * ```javascript
- * const loader = new SlackMessageDocumentLoader([{
- *  user: "U0000002",
- *  type: "message",
- *  text: "Hello!",
- *  ts: "1709729337.225719"
- * }, {
- *  user: "U0000001",
- *  type: "message",
- *  text: "Hi!",
- *  ts: "1709729337.225719"
- * }]);
+ * const loader = new SlackMessageDocumentLoader([
+ *  { user: "U0000002", type: "message", text: "Hello!", ts: "1709729337.225719" },
+ *  { user: "U0000001", type: "message", text: "Hi!", ts: "1709729337.225719" }
+ * ]);
  * const docs = await loader.load();
  * ```
  */

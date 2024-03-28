@@ -4,7 +4,8 @@ const ngrok = require("@ngrok/ngrok")
 const { spawn } = require("child_process")
 
 ;(async () => {
-  const serverless_offline_process = spawn("npx.cmd", ["serverless", "offline"])
+  const command = /^win/.test(process.platform) ? "npx.cmd" : "npx"
+  const serverless_offline_process = spawn(command, ["serverless", "offline"])
   serverless_offline_process.stdout.pipe(process.stdout)
 
   console.log("⚡️ Bolt app is running!")

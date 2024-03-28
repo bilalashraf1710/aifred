@@ -16,7 +16,7 @@ provider:
     SLACK_SIGNING_SECRET: ${env:SLACK_SIGNING_SECRET}
     SLACK_STATE_SECRET: ${env:SLACK_STATE_SECRET}
     OPENAI_API_KEY: ${env:OPENAI_API_KEY}
-    TARGET_REPHRASER_MODEL: ${env:TARGET_REPHRASER_MODEL}
+    LLM_MODEL: ${env:LLM_MODEL}
     ASK_AIFRED_MESSAGES_LIMIT_TLDR: ${env:ASK_AIFRED_MESSAGES_LIMIT_TLDR}
     ASK_AIFRED_MESSAGES_LIMIT_ELABORATE: ${env:ASK_AIFRED_MESSAGES_LIMIT_ELABORATE}
     ASK_AIFRED_MESSAGES_LIMIT_EXPLAIN_TO_GRANDMA: ${env:ASK_AIFRED_MESSAGES_LIMIT_EXPLAIN_TO_GRANDMA}
@@ -33,7 +33,7 @@ provider:
             - "dynamodb:PutItem"
             - "dynamodb:Query"
           Resource:
-            - "arn:aws:dynamodb:${aws:region}:${aws:accountId}:table/${env:DYNAMO_TABLE_NAME}"
+            - "arn:aws:dynamodb:${env:AWS_REGION}:${env:AWS_ACCOUNT_ID}:table/${env:DYNAMO_TABLE_NAME}"
 
 plugins:
   - serverless-better-credentials

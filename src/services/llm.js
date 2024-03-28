@@ -5,15 +5,14 @@ const { ChatPromptTemplate } = require("@langchain/core/prompts")
 const { RunnableSequence } = require("@langchain/core/runnables")
 
 const requireText = require("require-text")
-const targetRephraserPrompt = requireText("./targetRephraserPrompt.txt", require)
+const rephrasePrompt = requireText("../assets/prompts/initial/rephrasePrompt.txt", require)
 
 /**
  * @description LLM agent that rephrases target text with given user instructions
  * and additional context.
  */
-class TargetRephraser {
+class LLM {
   /**
-   *
    * @param {BaseLanguageModel<string, any>} model
    */
   constructor(model) {
@@ -23,12 +22,12 @@ class TargetRephraser {
   /**
    * @returns {Promise<RunnableSequence<Record<string, unknown>, Exclude<string, Error>>>}
    */
-  async _getTargetRephraserChain() {
+  async _getDocumentChain() {
     return (
-      this.targetRephraserChain ||
-      (this.targetRephraserChain = await createStuffDocumentsChain({
+      this.documentChain ||
+      (this.documentChain = await createStuffDocumentsChain({
         llm: this.model,
-        prompt: ChatPromptTemplate.fromTemplate(targetRephraserPrompt),
+        prompt: ChatPromptTemplate.fromTemplate(rephrasePrompt),
       }))
     )
   }
@@ -36,20 +35,16 @@ class TargetRephraser {
   /**
    * Rephrases target text with given user instructions
    * and additional context.
-   * @param {string} input user instructions
    * @param {string} target target message to rephrase
    * @param {Document[]} context additional context
+   * @param {string | undefined} input user instructions
    * @returns {Promise<string>} rephrased message
    */
-  async rephraseTarget(input, target, context) {
-    const chain = await this._getTargetRephraserChain()
-    const response = await chain.invoke({
-      input,
-      target,
-      context,
-    })
+  async process(target, context, input) {
+    const chain = await this._getDocumentChain()
+    const response = await chain.invoke({ target, context, input })
     return response.replace("[END]", "").trimEnd()
   }
 }
 
-module.exports = { TargetRephraser }
+module.exports = { LLM }
