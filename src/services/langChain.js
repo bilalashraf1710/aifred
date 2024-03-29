@@ -1,6 +1,7 @@
 const { LLM } = require("./llm")
 const { getModel } = require("../utils/langchain/models")
 const { SlackMessageDocumentLoader } = require("../utils/langchain/slackDocumentLoader")
+const { MessageType } = require("../worker/worker")
 
 const { MessageElement: ConvHistoryMessage } = require("@slack/web-api/dist/response/ConversationsHistoryResponse")
 const { MessageElement: ConvRepliesMessage } = require("@slack/web-api/dist/response/ConversationsRepliesResponse")
@@ -9,10 +10,11 @@ const { MessageElement: ConvRepliesMessage } = require("@slack/web-api/dist/resp
  *
  * @param {ConvHistoryMessage & ConvRepliesMessage} targetMessage
  * @param {(ConvHistoryMessage & ConvRepliesMessage)[]} additionalContext
- * @param {string?} userPrompt
+ * @param {MessageType?} messageType
+ * @param {string | undefined} userPrompt
  * @returns {Promise<string>}
  */
-const invokeAgainstTarget = async (targetMessage, additionalContext, userPrompt) => {
+const invokeAgainstTarget = async (targetMessage, additionalContext, messageType, userPrompt) => {
   let context = []
   if (additionalContext.length > 0) {
     // We have some additional context, so process it in a way that LangChain understands
@@ -20,7 +22,7 @@ const invokeAgainstTarget = async (targetMessage, additionalContext, userPrompt)
     context = await loader.loadAndSplit()
   }
 
-  const llm = new LLM(getModel(process.env.LLM_MODEL || "gpt-3.5-turbo"))
+  const llm = new LLM(getModel(process.env.LLM_MODEL || "gpt-3.5-turbo"), messageType)
   return await llm.process(targetMessage.text, context, userPrompt)
 }
 

@@ -27,6 +27,7 @@ async function worker(event) {
  */
 const MessageTypes = Object.freeze({
   AskAIFred: "AskAIfred",
+  ChatWithAIFred: "ChatWithAIFred",
 })
 
 /**

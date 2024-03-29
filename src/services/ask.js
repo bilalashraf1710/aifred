@@ -73,7 +73,7 @@ async function AskAIfred({ context, client, logger, channel, threadTS, targetTS,
 
     if (messageHistory.length > 0) {
       const targetMessage = messageHistory.pop()
-      aiFredResponse = await invokeAgainstTarget(targetMessage, messageHistory, selectedPrompt.prompt)
+      aiFredResponse = await invokeAgainstTarget(targetMessage, messageHistory, "AskAIFred", selectedPrompt.prompt)
       logger.info(
         `Ask AIfred - successfully processed prompt: "${selectedPrompt.prompt}" and got response:
         ${aiFredResponse}`

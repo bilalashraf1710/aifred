@@ -3,6 +3,7 @@ const { DynamoDBInstallationStore } = require("./src/middleware/installationStor
 const { FileInstallationStore } = require("@slack/oauth")
 
 const { askAIfredCommand, askAIfredShortcut, askAIfredView } = require("./src/controllers/ask")
+const { chatWithAIfred } = require("./src/controllers/chat")
 
 const isOffline = process.env.IS_OFFLINE === "true"
 
@@ -11,7 +12,7 @@ const receiver = new ExpressReceiver({
   clientId: process.env.SLACK_CLIENT_ID,
   clientSecret: process.env.SLACK_CLIENT_SECRET,
   stateSecret: process.env.SLACK_STATE_SECRET,
-  scopes: ["channels:history", "chat:write", "commands"],
+  scopes: ["channels:history", "im:history", "chat:write", "commands"],
   installerOptions: { userScopes: ["chat:write"] },
   installationStore: isOffline ? new FileInstallationStore() : new DynamoDBInstallationStore(),
 })
@@ -22,6 +23,10 @@ const app = new App({
   signingSecret: process.env.SLACK_SIGNING_SECRET,
   processBeforeResponse: true, // Required to avoid latency issues with AWS Lambda
 })
+
+// chat
+app.message("", chatWithAIfred)
+app.event("app_mention", chatWithAIfred)
 
 // ask
 app.command("/aifred_ask", askAIfredCommand)
