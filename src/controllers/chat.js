@@ -1,6 +1,14 @@
-const { SlackEventMiddlewareArgs, AllMiddlewareArgs, StringIndexed } = require("@slack/bolt")
+const {
+  AllMiddlewareArgs,
+  SlackEventMiddlewareArgs,
+  SlackShortcutMiddlewareArgs,
+  SlackViewMiddlewareArgs,
+  StringIndexed,
+} = require("@slack/bolt")
 const { invokeAgainstTarget } = require("../services/langChain")
 const { getRandomWaitingMessage } = require("../utils/message")
+const { AIfredChatModal } = require("../utils/blocks/aifredChatBlock")
+const { chatAIfred } = require("../services/chat")
 
 /**
  * @param {SlackEventMiddlewareArgs<"message"> & AllMiddlewareArgs<StringIndexed>} message
@@ -9,33 +17,40 @@ async function chatWithAIfred({ event, client, say }) {
   const { text, channel, ts, thread_ts } = event
   const thread = thread_ts || ts
 
-  const waitMessage = getRandomWaitingMessage()
-  const thinkingMessage = await say({ channel, thread_ts: thread, text: waitMessage })
-
-  if (text.trim() === "") return
-
-  // get thread history for context
-  const replies = await client.conversations.replies({ channel, ts: thread })
-  if (!replies.ok) {
-    await say({ thread_ts: thread, channel, text: replies.error })
-    return
-  }
-  const messages = replies.messages || []
-  // pop the thinkingMessage
-  messages.pop()
-  const targetMessage = messages.pop() || ""
-
-  const response = await invokeAgainstTarget(targetMessage, messages)
-
-  let block = undefined
-  try {
-    block = JSON.parse(response)
-  } catch (err) {
-    console.error("Couldn't parse the response", err)
-  }
-
-  await client.chat.delete({ channel, ts: thinkingMessage.ts })
-  await say({ thread_ts: thread, channel, ...(block || { text: response }) })
+  const response = await chatAIfred({ text, channel, threadTS: thread, client })
+  const value = typeof response === "string" ? { text: response } : response
+  await say({ thread_ts: thread, channel, ...value })
 }
 
-module.exports = { chatWithAIfred }
+/**
+ * @param {SlackEventMiddlewareArgs<"message"> & AllMiddlewareArgs<StringIndexed>} message
+ */
+async function chatWithAIfredModify({ event, message, client, say }) {}
+
+/**
+ * @param {SlackShortcutMiddlewareArgs & AllMiddlewareArgs<StringIndexed>} shortcut
+ */
+async function chatWithAIfredShortcut({ ack, client, shortcut }) {
+  await ack()
+  await client.views.open({ trigger_id: shortcut.trigger_id, view: AIfredChatModal })
+}
+
+/**
+ * @param {SlackViewMiddlewareArgs & AllMiddlewareArgs<StringIndexed>} view
+ */
+async function chatWithAIfredView({ ack, client, view, context, body }) {
+  await ack()
+
+  const text = view.state.values.textarea_block.textarea.value
+
+  const dm = await client.conversations.open({ users: context.userId })
+  const channel = dm.channel?.id
+
+  const message = await client.chat.postMessage({ channel, text, as_user: true, username: body.user.name })
+
+  const response = await chatAIfred({ text, channel, threadTS: message.ts, client })
+  const value = typeof response === "string" ? { text: response } : response
+  await client.chat.postMessage({ thread_ts: message.ts, channel, ...value })
+}
+
+module.exports = { chatWithAIfred, chatWithAIfredShortcut, chatWithAIfredView }
