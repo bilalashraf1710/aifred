@@ -34,9 +34,7 @@ async function chatWithAIfredModify({ event, client, context }) {
     return
   }
 
-  console.log("[chatWithAIfredModify]", "updating")
   await deleteChatAIfred({ channel, thread_ts: threadTS, ts, context, client })
-
   await chatAIfred({ text, channel, threadTS, client })
 }
 
@@ -49,7 +47,6 @@ async function chatWithAIfredDelete({ event, client, context }) {
   const threadTS = thread_ts || ts
 
   if (bot_id) return
-  console.log("[ChatWithAIfredDelete] ", "deleting")
   await deleteChatAIfred({ channel, thread_ts: threadTS, ts, context, client })
 }
 

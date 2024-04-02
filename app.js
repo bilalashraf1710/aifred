@@ -18,8 +18,8 @@ const receiver = new ExpressReceiver({
   clientId: process.env.SLACK_CLIENT_ID,
   clientSecret: process.env.SLACK_CLIENT_SECRET,
   stateSecret: process.env.SLACK_STATE_SECRET,
-  scopes: ["channels:history", "im:history", "chat:write", "im:write", "commands"],
-  installerOptions: { userScopes: ["chat:write", "im:write"] },
+  scopes: ["app_mentions:read", "channels:history", "chat:write", "commands", "groups:history", "im:history", "im:write", "mpim:history"],
+  installerOptions: { userScopes: ["chat:write"] },
   installationStore: isOffline ? new FileInstallationStore() : new DynamoDBInstallationStore(),
 })
 
@@ -34,7 +34,7 @@ const app = new App({
 app.message("", chatWithAIfred)
 app.event("app_mention", chatWithAIfred)
 
-app.shortcut("chat_with_aifred", chatWithAIfredShortcut)
+app.shortcut("action_aifred_chat", chatWithAIfredShortcut)
 app.view(/chat_with_aifred_modal/, chatWithAIfredView)
 
 app.message(subtype("message_changed"), chatWithAIfredModify)
@@ -42,7 +42,7 @@ app.message(subtype("message_deleted"), chatWithAIfredDelete)
 
 // ask
 app.command("/aifred_ask", askAIfredCommand)
-app.shortcut("aifred_ask", askAIfredShortcut)
+app.shortcut("action_aifred_ask", askAIfredShortcut)
 app.view("aifred_ask_modal", askAIfredView)
 
 module.exports = app
