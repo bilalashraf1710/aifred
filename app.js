@@ -41,8 +41,8 @@ app.message(subtype("message_changed"), chatWithAIfredModify)
 app.message(subtype("message_deleted"), chatWithAIfredDelete)
 
 // ask
-app.command("/aifred-ask", askAIfredCommand)
-app.shortcut("action_aifred_ask", askAIfredShortcut)
-app.view("aifred_ask_modal", askAIfredView)
+// app.command("/aifred-ask", askAIfredCommand)
+// app.shortcut("action_aifred_ask", askAIfredShortcut)
+// app.view("aifred_ask_modal", askAIfredView)
 
 module.exports = app
