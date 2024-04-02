@@ -30,10 +30,10 @@ let ChatAIfredMessageBody
  * @returns {Promise<void>}
  */
 async function chatAIfred({ text, channel, threadTS, client }) {
+  if (text.trim() === "") return
+
   const waitMessage = getRandomWaitingMessage()
   const thinkingMessage = await client.chat.postMessage({ channel, thread_ts: threadTS, text: waitMessage })
-
-  if (text.trim() === "") return
 
   // get thread history for context
   const replies = await client.conversations.replies({ channel, ts: threadTS })
@@ -42,19 +42,21 @@ async function chatAIfred({ text, channel, threadTS, client }) {
     return
   }
   const messages = replies.messages || []
-  // pop the thinkingMessage
+
+  // remove the thinkingMessage
   messages.pop()
   const targetMessage = messages.pop() || ""
 
   const response = await invokeAgainstTarget(targetMessage, messages, "ChatWithAIFred")
 
-  await client.chat.delete({ channel, ts: thinkingMessage.ts })
   let reply = {}
   try {
     reply = JSON.parse(response)
   } catch (err) {
     reply = { text: response }
   }
+
+  await client.chat.delete({ channel, ts: thinkingMessage.ts })
   await client.chat.postMessage({ thread_ts: threadTS, channel, ...reply })
 }
 
