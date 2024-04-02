@@ -12,6 +12,8 @@ const { chatAIfred, deleteChatAIfred } = require("../services/chat")
  * @param {SlackEventMiddlewareArgs<"message"> & AllMiddlewareArgs<StringIndexed>} message
  */
 async function chatWithAIfred({ event, client }) {
+  if (event.type === "message" && event.channel_type !== "im") return
+
   const { text, channel, ts, thread_ts } = event
   const thread = thread_ts || ts
 
