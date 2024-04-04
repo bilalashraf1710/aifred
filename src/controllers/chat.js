@@ -5,7 +5,7 @@ const {
   SlackViewMiddlewareArgs,
   StringIndexed,
 } = require("@slack/bolt")
-const { AIfredChatModal } = require("../utils/blocks/aifredChatBlock")
+const { AIfredChatModal } = require("../utils/blocks/aifredChatBlocks")
 const { chatAIfred, deleteChatAIfred } = require("../services/chat")
 
 /**
