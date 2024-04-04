@@ -6,7 +6,7 @@ const {
   SlackViewMiddlewareArgs,
   StringIndexed,
 } = require("@slack/bolt")
-const { AIfredAskModal } = require("../utils/blocks/AIFredAskBlock")
+const { AIfredAskModal } = require("../utils/blocks/aifredAskBlock")
 const { getCurrentSlackTimestamp } = require("../utils/slack")
 const { AskAIfred } = require("../services/ask")
 

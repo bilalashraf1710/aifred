@@ -2,7 +2,7 @@ const { App, ExpressReceiver, LogLevel, subtype } = require("@slack/bolt")
 const { DynamoDBInstallationStore } = require("./src/middleware/installationStore")
 const { FileInstallationStore } = require("@slack/oauth")
 
-const { askAIfredCommand, askAIfredShortcut, askAIfredView } = require("./src/controllers/ask")
+// const { askAIfredCommand, askAIfredShortcut, askAIfredView } = require("./src/controllers/ask")
 const {
   chatWithAIfred,
   chatWithAIfredModify,
