@@ -48,6 +48,28 @@ To authenticate to AWS: `aws sso login`
 
 Should trigger the browser, continue on the browser
 
+### Install ElasticMQ
+
+https://github.com/softwaremill/elasticmq
+
+This tool is used for emulating Amazon SQS queues locally.
+
+Download from [this link](https://s3-eu-west-1.amazonaws.com/softwaremill-public/elasticmq-server-1.4.2.jar), then copy it into repository root folder.
+
+### Install Ollama
+
+https://ollama.com/
+
+Ollama is needed to run some of the local LLM models.
+
+After installation, remember to pull the required models, depending on which local `ModelConfig` you've configured in .env:
+
+`ollama pull llama2`
+
+`ollama pull mistral`
+
+`ollama pull zephyr`
+
 ## Use the right profile in the node script
 
 In the file `.env.example` you have two env var related to the CLI `AWS_PROFILE and AWS_REGION`
@@ -62,7 +84,7 @@ Remember to do yarn install
 Fill in Slack bot .env values from the General settings of the Slack App.
 For local connection to Slack, we use [https://ngrok.com/](ngrok) - after registering, create a free static domain and set it up in .env file and as an OAuth Redirect URL in Slack app settings (DOMAIN/slack/oauth_redirect).
 
-To use local file storage instead of DynamoDB, set `USE_LOCAL_FILE_INSTALLATION_STORE` environment variable in .env.
+To use local file storage instead of DynamoDB, set `IS_OFFLINE` environment variable in .env (set automatically by serverless-offline).
 
 This command start the local server in watch mode, so you edit a file it will reload the server
 

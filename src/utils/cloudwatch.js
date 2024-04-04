@@ -1,6 +1,4 @@
-const {
-  CloudWatchLogsClient, PutLogEventsCommand,
-} = require("@aws-sdk/client-cloudwatch-logs")
+const { CloudWatchLogsClient, PutLogEventsCommand } = require("@aws-sdk/client-cloudwatch-logs")
 
 class Cloudwatch {
   constructor() {
@@ -8,10 +6,17 @@ class Cloudwatch {
   }
 
   /**
-   *
-   * @param category String
-   * @param event Object
+   * @param {string} category
+   * @param {object} event
    * @returns {Promise<void>}
+   * @example
+   * const event = {user: "123y", action:"newUsers"} // add custom props to the JSON
+
+   * // this must already exist. If not exist update the cloudformation code in order to create it
+   * const logStreamName = "newUsers" // currently available logStreams: "newUsers", "payments", and "commands"
+
+   * const cw = new Cloudwatch()
+   * await cw.sendEvent(logStreamName, event)
    */
   async sendEvent(category, event) {
     try {
@@ -20,13 +25,13 @@ class Cloudwatch {
         logStreamName: category,
         logEvents: [
           {
-            timestamp: (new Date()).getTime(),
+            timestamp: new Date().getTime(),
             message: JSON.stringify(event),
           },
         ],
       }
       const command = new PutLogEventsCommand(params)
-      const data = await this.client.send(command)
+      await this.client.send(command)
       console.log("Log event sent successfully.")
     } catch (err) {
       console.error("Error sending log event:", err)
@@ -36,22 +41,3 @@ class Cloudwatch {
 }
 
 module.exports = Cloudwatch
-
-
-/*
-# Example to send an event
-
-// you can add custom props to the JSON
-const event = {user: "123y", action:"newUsers"}
-
-// this must already exist. If not exist update the cloudformation code in order to create it
-// the logStream available right now are: newUsers, payments, commands
-const logStreamName = "newUsers"
-
-// create the object
-const cw = new Cloudwatch()
-
-// send the event
-await cw.sendEvent(logStreamName, event)
-
- */

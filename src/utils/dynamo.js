@@ -40,19 +40,14 @@ const docClient = DynamoDBDocumentClient.from(client, translateConfig)
  * })
  */
 async function putItem(TableName = "", Item = {}) {
-  const params = {
-    TableName,
-    Item,
-  }
-  return docClient.send(new PutCommand(params))
+  const params = { TableName, Item }
+  return await docClient.send(new PutCommand(params))
 }
 
 /**
  * @description Query items from DynamoDB table by entity type and id
  * @param {string} TableName
- * @param {object} Key
- * @param {string} Key.entityType
- * @param {string} Key.id
+ * @param {KeyType} Key
  * @returns {Promise<QueryCommandOutput>}
  * @example
  * await query("TableName", {
@@ -61,7 +56,7 @@ async function putItem(TableName = "", Item = {}) {
  * })
  */
 async function query(TableName = "", Key = {}) {
-  const command = new QueryCommand({
+  const params = {
     TableName: TableName,
     KeyConditionExpression: "entityType = :entityType AND id = :id",
     ExpressionAttributeValues: {
@@ -69,17 +64,14 @@ async function query(TableName = "", Key = {}) {
       ":id": Key.id,
     },
     //ConsistentRead: true,
-  })
-
-  return docClient.send(command)
+  }
+  return await docClient.send(new QueryCommand(params))
 }
 
 /**
  * @description Get item from DynamoDB table by primary key
  * @param {string} TableName
- * @param {object} Key
- * @param {string} Key.entityType
- * @param {string} Key.id
+ * @param {KeyType} Key
  * @returns {Promise<GetItemCommandOutput>}
  * @example
  * await getItem("TableName", {
@@ -88,11 +80,8 @@ async function query(TableName = "", Key = {}) {
  * })
  */
 async function getItem(TableName = "", Key = {}) {
-  const params = {
-    TableName,
-    Key,
-  }
-  return docClient.send(new GetItemCommand(params))
+  const params = { TableName, Key }
+  return await docClient.send(new GetItemCommand(params))
 }
 
 /**
@@ -103,18 +92,14 @@ async function getItem(TableName = "", Key = {}) {
  * await scanTable("TableName")
  */
 async function scanTable(TableName = "") {
-  const params = {
-    TableName,
-  }
+  const params = { TableName }
   return await client.send(new ScanCommand(params))
 }
 
 /**
  * @description Delete item from DynamoDB table by primary key
  * @param {string} TableName
- * @param {object} Key
- * @param {string} Key.entityType
- * @param {string} Key.id
+ * @param {KeyType} Key
  * @returns {Promise<DeleteCommandOutput>}
  * @example
  * await deleteItem("TableName", {
@@ -123,11 +108,19 @@ async function scanTable(TableName = "") {
  * })
  */
 async function deleteItem(TableName = "", Key = {}) {
-  const params = {
-    TableName,
-    Key,
-  }
+  const params = { TableName, Key }
   return await client.send(new DeleteCommand(params))
 }
 
-module.exports = { putItem, getItem, scanTable, deleteItem, query }
+/**
+ * @typedef {object} KeyType
+ * @property {string} id
+ * @property {string} entityType
+ */
+
+/**
+ * @type {KeyType} KeyType
+ */
+let KeyType
+
+module.exports = { putItem, getItem, scanTable, deleteItem, query, KeyType }
