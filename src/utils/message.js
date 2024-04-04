@@ -17,4 +17,21 @@ function getRandomWaitingMessage() {
   return randomMessages[randNum]
 }
 
-module.exports = { getRandomWaitingMessage }
+/**
+ * @description "Enum" containing supported SQS message types for this worker
+ */
+const MessageTypes = Object.freeze({
+  AIfredAsk: "AIfredAsk",
+  AIfredChat: "AIfredChat",
+})
+
+/**
+ * @typedef {keyof MessageTypes} MessageType
+ */
+
+/**
+ * @type {MessageType}
+ */
+let MessageType
+
+module.exports = { getRandomWaitingMessage, MessageType }

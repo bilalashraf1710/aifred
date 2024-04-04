@@ -5,7 +5,7 @@ const {
   SendMessageCommand,
   SendMessageCommandOutput,
 } = require("@aws-sdk/client-sqs")
-const { MessageType } = require("../worker/worker")
+const { MessageType } = require("./message")
 
 const isOffline = process.env.IS_OFFLINE === "true"
 const options = isOffline

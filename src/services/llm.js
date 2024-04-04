@@ -3,7 +3,7 @@ const { createStuffDocumentsChain } = require("langchain/chains/combine_document
 const { BaseLanguageModel } = require("@langchain/core/language_models/base")
 const { ChatPromptTemplate } = require("@langchain/core/prompts")
 const { RunnableSequence } = require("@langchain/core/runnables")
-const { MessageType } = require("../worker/worker")
+const { MessageType } = require("../utils/message")
 
 const requireText = require("require-text")
 const rephrasePrompt = requireText("../assets/prompts/initial/rephrasePrompt.txt", require)
@@ -16,9 +16,9 @@ const chatPrompt = requireText("../assets/prompts/initial/chatPrompt.txt", requi
 class LLM {
   /**
    * @param {BaseLanguageModel<string, any>} model
-   * @param {MessageType} type
+   * @param {MessageType} type default AIfredChat
    */
-  constructor(model, type = "ChatWithAIFred") {
+  constructor(model, type = "AIfredChat") {
     this.model = model
     this.type = type
   }

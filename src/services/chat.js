@@ -47,7 +47,7 @@ async function chatAIfred({ text, channel, threadTS, client }) {
   messages.pop()
   const targetMessage = messages.pop() || ""
 
-  const response = await invokeAgainstTarget(targetMessage, messages, "ChatWithAIFred")
+  const response = await invokeAgainstTarget(targetMessage, messages, "AIfredChat")
 
   let reply = {}
   try {
