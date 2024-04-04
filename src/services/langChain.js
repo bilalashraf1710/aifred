@@ -1,7 +1,7 @@
 const { LLM } = require("./llm")
 const { getModel } = require("../utils/langchain/models")
 const { SlackMessageDocumentLoader } = require("../utils/langchain/slackDocumentLoader")
-const { MessageType } = require("../worker/worker")
+const { MessageType } = require("../utils/message")
 
 const { MessageElement: ConvHistoryMessage } = require("@slack/web-api/dist/response/ConversationsHistoryResponse")
 const { MessageElement: ConvRepliesMessage } = require("@slack/web-api/dist/response/ConversationsRepliesResponse")
@@ -10,7 +10,7 @@ const { MessageElement: ConvRepliesMessage } = require("@slack/web-api/dist/resp
  *
  * @param {ConvHistoryMessage & ConvRepliesMessage} targetMessage
  * @param {(ConvHistoryMessage & ConvRepliesMessage)[]} additionalContext
- * @param {MessageType?} messageType
+ * @param {MessageType | undefined} messageType
  * @param {string | undefined} userPrompt
  * @returns {Promise<string>}
  */
