@@ -69,9 +69,13 @@ constructs:
       timeout: 30
 
 functions:
-  authorizerFunc:
+  api:
     handler: handler.handler
+    provisionedConcurrency: 5
     events:
+      - httpApi:
+          method: post
+          path: /slack/events
       - httpApi:
           method: get
           path: /slack/install
@@ -81,12 +85,6 @@ functions:
       - httpApi:
           method: get
           path: /slack/options-load
-  api:
-    handler: handler.handler
-    events:
-      - httpApi:
-          method: post
-          path: /slack/events
 
 resources: # CloudFormation template syntax
   Resources:
