@@ -25,6 +25,7 @@ async function chatWithAIfred({ event, logger, context, client }) {
  * @param {SlackEventMiddlewareArgs<"message"> & AllMiddlewareArgs<StringIndexed>} message
  */
 async function chatWithAIfredModify({ event, client, logger, context }) {
+  logger.info("chatWithAIfredModify - updating a chat message")
   const { channel } = event
   const { thread_ts, ts, text, subtype } = event.message
   const threadTS = thread_ts || ts
@@ -44,6 +45,8 @@ async function chatWithAIfredModify({ event, client, logger, context }) {
  * @param {SlackEventMiddlewareArgs<"message"> & AllMiddlewareArgs<StringIndexed>} message
  */
 async function chatWithAIfredDelete({ event, client, context, logger }) {
+  logger.info("chatWithAIfredDelete - deleting a chat message with bot")
+
   const { channel } = event
   const { thread_ts, ts, bot_id } = event.previous_message
   const threadTS = thread_ts || ts
@@ -64,6 +67,8 @@ async function chatWithAIfredShortcut({ ack, client, shortcut }) {
  * @param {SlackViewMiddlewareArgs & AllMiddlewareArgs<StringIndexed>} view
  */
 async function chatWithAIfredView({ ack, client, view, logger, context }) {
+  logger.info("chatWithAIfredView - creating a message from chat global shortcut")
+
   await ack()
 
   const dm = await client.conversations.open({ users: context.userId })
