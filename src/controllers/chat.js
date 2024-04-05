@@ -12,13 +12,19 @@ const { chatAIfred, deleteChatAIfred } = require("../services/chat")
  * @param {SlackEventMiddlewareArgs<"message"> & AllMiddlewareArgs<StringIndexed>} message
  */
 async function chatWithAIfred({ event, logger, context, client }) {
-  logger.info("ChatWithAIfred - chatting with bot", event)
-  if (event.type === "message" && event.channel_type !== "im") return
+  try {
+    logger.info("ChatWithAIfred - chatting with bot", event)
+    if (event.type === "message" && event.channel_type !== "im") return
 
-  const { text, channel, ts, thread_ts } = event
-  const thread = thread_ts || ts
+    const { text, channel, ts, thread_ts } = event
+    const thread = thread_ts || ts
 
-  await chatAIfred({ text, channel, threadTS: thread, context, logger, client })
+    logger.info("ChatWithAIfred - thread", thread)
+
+    await chatAIfred({ text, channel, threadTS: thread, context, logger, client })
+  } catch (err) {
+    logger.info("ChatWithAIfred - Error", err)
+  }
 }
 
 /**
