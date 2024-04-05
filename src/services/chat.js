@@ -28,6 +28,7 @@ const SLACK_API_ERROR = "slack_webapi_platform_error"
  * @returns {Promise<void>}
  */
 async function chatAIfred({ text, channel, threadTS, logger, context, client }) {
+  logger.info(`chatAIfred - Sending waiting message`)
   if (text.trim() === "") return
 
   const waitMessage = getRandomWaitingMessage()
