@@ -28,45 +28,54 @@ const SLACK_API_ERROR = "slack_webapi_platform_error"
  * @returns {Promise<void>}
  */
 async function chatAIfred({ text, channel, threadTS, logger, context, client }) {
-  logger.info(`chatAIfred - Sending waiting message`)
-  if (text.trim() === "") return
-
-  const waitMessage = getRandomWaitingMessage()
-  const thinkingMessage = await client.chat.postMessage({ channel, thread_ts: threadTS, text: waitMessage })
-
-  // get thread history for context
-  logger.info(
-    `chatAIfred - Getting messages in thread ${threadTS} in channel ${channel} for team ${context.teamId} and user ${context.userId} for context`
-  )
-  const replies = await client.conversations.replies({ channel, ts: threadTS })
-  if (!replies.ok) {
-    logger.error(
-      `chatAIfred - No messages found in thread ${threadTS} in channel ${channel} for team ${context.teamId} and user ${context.userId}`,
-      replies.error
-    )
-    await client.chat.postMessage({ thread_ts: threadTS, channel, text: replies.error })
-    return
-  }
-  const messages = replies.messages || []
-
-  // remove the thinkingMessage
-  messages.pop()
-  const targetMessage = messages.pop() || ""
-
-  const response = await invokeAgainstTarget(targetMessage, messages, "AIfredChat")
-
-  let reply = {}
   try {
-    reply = JSON.parse(response)
-  } catch (err) {
-    reply = { text: response }
-  }
+    logger.info(`chatAIfred - Checking text trim()`)
+    if (text.trim() === "") return
 
-  logger.info(
-    `chatAIfred - Sending generated response in thread ${threadTS} in channel ${channel} for team ${context.teamId} and user ${context.userId}`
-  )
-  await client.chat.delete({ channel, ts: thinkingMessage.ts })
-  await client.chat.postMessage({ thread_ts: threadTS, channel, ...reply })
+    logger.info(`chatAIfred - Randomize Function`)
+
+    const waitMessage = getRandomWaitingMessage()
+
+    logger.info(`chatAIfred - Sending message`)
+
+    const thinkingMessage = await client.chat.postMessage({ channel, thread_ts: threadTS, text: waitMessage })
+
+    // get thread history for context
+    logger.info(
+      `chatAIfred - Getting messages in thread ${threadTS} in channel ${channel} for team ${context.teamId} and user ${context.userId} for context`
+    )
+    const replies = await client.conversations.replies({ channel, ts: threadTS })
+    if (!replies.ok) {
+      logger.error(
+        `chatAIfred - No messages found in thread ${threadTS} in channel ${channel} for team ${context.teamId} and user ${context.userId}`,
+        replies.error
+      )
+      await client.chat.postMessage({ thread_ts: threadTS, channel, text: replies.error })
+      return
+    }
+    const messages = replies.messages || []
+
+    // remove the thinkingMessage
+    messages.pop()
+    const targetMessage = messages.pop() || ""
+
+    const response = await invokeAgainstTarget(targetMessage, messages, "AIfredChat")
+
+    let reply = {}
+    try {
+      reply = JSON.parse(response)
+    } catch (err) {
+      reply = { text: response }
+    }
+
+    logger.info(
+      `chatAIfred - Sending generated response in thread ${threadTS} in channel ${channel} for team ${context.teamId} and user ${context.userId}`
+    )
+    await client.chat.delete({ channel, ts: thinkingMessage.ts })
+    await client.chat.postMessage({ thread_ts: threadTS, channel, ...reply })
+  } catch (err) {
+    logger.info(`chatAIfred - Error`, err)
+  }
 }
 
 /**
