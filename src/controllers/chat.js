@@ -12,7 +12,7 @@ const { chatAIfred, deleteChatAIfred } = require("../services/chat")
  * @param {SlackEventMiddlewareArgs<"message"> & AllMiddlewareArgs<StringIndexed>} message
  */
 async function chatWithAIfred({ event, logger, context, client }) {
-  logger.debug("ChatWithAIfred - chatting with bot")
+  logger.info("ChatWithAIfred - chatting with bot")
   if (event.type === "message" && event.channel_type !== "im") return
 
   const { text, channel, ts, thread_ts } = event
@@ -70,7 +70,7 @@ async function chatWithAIfredView({ ack, client, view, logger, context }) {
   const channel = dm.channel?.id
   const text = view.state.values.textarea_block.textarea.value
 
-  logger.debug(`chatWithAIfredView - Starting chat with user ${context.userId} in dm`)
+  logger.info(`chatWithAIfredView - Starting chat with user ${context.userId} in dm`)
   await client.chat.postMessage({ channel, text, token: context.userToken })
 }
 
