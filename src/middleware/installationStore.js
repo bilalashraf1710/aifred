@@ -19,7 +19,7 @@ class DynamoDBInstallationStore {
     const entityType = isEnterpriseInstall ? "ORG" : "TEAM"
     const installType = isEnterpriseInstall ? installation.enterprise : installation.team
 
-    if (!type) throw new Error("Failed saving installation data to installationStore")
+    if (!installType) throw new Error("Failed saving installation data to installationStore")
 
     logger?.debug(`Storing new ${isEnterpriseInstall ? "enterprise" : "team"} installation data for ${installType.id}`)
     return await putItem(process.env.DYNAMO_TABLE_NAME, {
