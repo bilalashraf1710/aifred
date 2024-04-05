@@ -40,7 +40,8 @@ async function chatAIfred({ text, channel, threadTS, logger, context, client }) 
   const replies = await client.conversations.replies({ channel, ts: threadTS })
   if (!replies.ok) {
     logger.error(
-      `chatAIfred - No messages found in thread ${threadTS} in channel ${channel} for team ${context.teamId} and user ${context.userId}`
+      `chatAIfred - No messages found in thread ${threadTS} in channel ${channel} for team ${context.teamId} and user ${context.userId}`,
+      replies.error
     )
     await client.chat.postMessage({ thread_ts: threadTS, channel, text: replies.error })
     return
@@ -100,7 +101,8 @@ async function deleteChatAIfred({ channel, thread_ts, ts, context, logger, clien
       return
     }
     logger.error(
-      `deleteChatAIfred - Error in deleting chat message(s) in thread ${thread_ts} in channel ${channel} for team ${context.teamId}`
+      `deleteChatAIfred - Error in deleting chat message(s) in thread ${thread_ts} in channel ${channel} for team ${context.teamId}`,
+      err
     )
   }
 }
