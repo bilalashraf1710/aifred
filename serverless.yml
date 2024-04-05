@@ -81,14 +81,12 @@ functions:
       - httpApi:
           method: get
           path: /slack/options-load
-    provisionedConcurrency: 3
   api:
     handler: handler.handler
     events:
       - httpApi:
           method: post
           path: /slack/events
-    provisionedConcurrency: 3
 
 resources: # CloudFormation template syntax
   Resources:
