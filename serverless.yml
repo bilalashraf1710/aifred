@@ -78,6 +78,9 @@ functions:
       - httpApi:
           method: get
           path: /slack/oauth_redirect
+      - httpApi:
+          method: get
+          path: /slack/options-load
   api:
     handler: handler.handler
     events:
