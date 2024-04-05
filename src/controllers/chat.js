@@ -11,43 +11,45 @@ const { chatAIfred, deleteChatAIfred } = require("../services/chat")
 /**
  * @param {SlackEventMiddlewareArgs<"message"> & AllMiddlewareArgs<StringIndexed>} message
  */
-async function chatWithAIfred({ event, client }) {
+async function chatWithAIfred({ event, logger, context, client }) {
+  logger.debug("ChatWithAIfred - chatting with bot")
   if (event.type === "message" && event.channel_type !== "im") return
 
   const { text, channel, ts, thread_ts } = event
   const thread = thread_ts || ts
 
-  await chatAIfred({ text, channel, threadTS: thread, client })
+  await chatAIfred({ text, channel, threadTS: thread, context, logger, client })
 }
 
 /**
  * @param {SlackEventMiddlewareArgs<"message"> & AllMiddlewareArgs<StringIndexed>} message
  */
-async function chatWithAIfredModify({ event, client, context }) {
+async function chatWithAIfredModify({ event, client, logger, context }) {
   const { channel } = event
   const { thread_ts, ts, text, subtype } = event.message
   const threadTS = thread_ts || ts
-  if (text === event.previous_message.text) return
 
+  if (text === event.previous_message.text) return
   if (text === "This message was deleted." && subtype === "tombstone") {
-    await deleteChatAIfred({ channel, thread_ts: threadTS, context, client })
+    logger.debug("ChatWithAIfredModify", `Deleting the base message for channel ${channel} and thread ${threadTS}`)
+    await deleteChatAIfred({ channel, thread_ts: threadTS, context, logger, client })
     return
   }
 
-  await deleteChatAIfred({ channel, thread_ts: threadTS, ts, context, client })
-  await chatAIfred({ text, channel, threadTS, client })
+  await deleteChatAIfred({ channel, thread_ts: threadTS, ts, context, logger, client })
+  await chatAIfred({ text, channel, threadTS, logger, context, client })
 }
 
 /**
  * @param {SlackEventMiddlewareArgs<"message"> & AllMiddlewareArgs<StringIndexed>} message
  */
-async function chatWithAIfredDelete({ event, client, context }) {
+async function chatWithAIfredDelete({ event, client, context, logger }) {
   const { channel } = event
   const { thread_ts, ts, bot_id } = event.previous_message
   const threadTS = thread_ts || ts
 
   if (bot_id) return
-  await deleteChatAIfred({ channel, thread_ts: threadTS, ts, context, client })
+  await deleteChatAIfred({ channel, thread_ts: threadTS, ts, context, logger, client })
 }
 
 /**
@@ -61,13 +63,14 @@ async function chatWithAIfredShortcut({ ack, client, shortcut }) {
 /**
  * @param {SlackViewMiddlewareArgs & AllMiddlewareArgs<StringIndexed>} view
  */
-async function chatWithAIfredView({ ack, client, view, context }) {
+async function chatWithAIfredView({ ack, client, view, logger, context }) {
   await ack()
 
   const dm = await client.conversations.open({ users: context.userId })
   const channel = dm.channel?.id
   const text = view.state.values.textarea_block.textarea.value
 
+  logger.debug(`chatWithAIfredView - Starting chat with user ${context.userId} in dm`)
   await client.chat.postMessage({ channel, text, token: context.userToken })
 }
 

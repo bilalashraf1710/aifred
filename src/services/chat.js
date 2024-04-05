@@ -6,9 +6,11 @@ const { invokeAgainstTarget } = require("./langChain")
 const SLACK_API_ERROR = "slack_webapi_platform_error"
 
 /**
- * @typedef {object} ChatAIfredContext
+ * @typedef {object} Context
  * @property {string} userToken
  * @property {string} botToken
+ * @property {string} teamId
+ * @property {string | undefined} userId
  */
 
 /**
@@ -16,28 +18,30 @@ const SLACK_API_ERROR = "slack_webapi_platform_error"
  * @property {string} text
  * @property {string} channel
  * @property {string} threadTS
- * @property {Logger | undefined} logger
+ * @property {Logger} logger
+ * @property {Context} context
  * @property {WebClient} client
  */
-
-/**
- * @type {ChatAIfredMessageBody}
- */
-let ChatAIfredMessageBody
 
 /**
  * @param {ChatAIfredMessageBody} param
  * @returns {Promise<void>}
  */
-async function chatAIfred({ text, channel, threadTS, client }) {
+async function chatAIfred({ text, channel, threadTS, logger, context, client }) {
   if (text.trim() === "") return
 
   const waitMessage = getRandomWaitingMessage()
   const thinkingMessage = await client.chat.postMessage({ channel, thread_ts: threadTS, text: waitMessage })
 
   // get thread history for context
+  logger.info(
+    `chatAIfred - Getting messages in thread ${threadTS} in channel ${channel} for team ${context.teamId} and user ${context.userId} for context`
+  )
   const replies = await client.conversations.replies({ channel, ts: threadTS })
   if (!replies.ok) {
+    logger.error(
+      `chatAIfred - No messages found in thread ${threadTS} in channel ${channel} for team ${context.teamId} and user ${context.userId}`
+    )
     await client.chat.postMessage({ thread_ts: threadTS, channel, text: replies.error })
     return
   }
@@ -56,6 +60,9 @@ async function chatAIfred({ text, channel, threadTS, client }) {
     reply = { text: response }
   }
 
+  logger.info(
+    `chatAIfred - Sending generated response in thread ${threadTS} in channel ${channel} for team ${context.teamId} and user ${context.userId}`
+  )
   await client.chat.delete({ channel, ts: thinkingMessage.ts })
   await client.chat.postMessage({ thread_ts: threadTS, channel, ...reply })
 }
@@ -65,27 +72,25 @@ async function chatAIfred({ text, channel, threadTS, client }) {
  * @property {string} channel
  * @property {string} thread_ts
  * @property {string} ts
- * @property {Logger | undefined} logger
- * @property {ChatAIfredContext} context
+ * @property {Logger} logger
+ * @property {Context} context
  * @property {WebClient} client
  */
-
-/**
- * @type {DeleteChatAIfredMessageBody}
- */
-let DeleteChatAIfredMessageBody
 
 /**
  *
  * @param {DeleteChatAIfredMessageBody} param
  * @returns {Promise<void>}
  */
-async function deleteChatAIfred({ channel, thread_ts, ts, context, client }) {
+async function deleteChatAIfred({ channel, thread_ts, ts, context, logger, client }) {
   try {
     const replies = await client.conversations.replies({ channel, ts: thread_ts, oldest: ts })
     // the first message is the parent message.
     const messages = (replies.messages ?? []).slice(1)
 
+    logger.info(
+      `deleteChatAIfred - Deleting ${messages.length} chat messages in thread ${thread_ts} in channel ${channel} for team ${context.teamId}`
+    )
     for (const message of messages) {
       const token = message.bot_id ? context.botToken : context.userToken
       await client.chat.delete({ channel, ts: message.ts, token })
@@ -94,7 +99,9 @@ async function deleteChatAIfred({ channel, thread_ts, ts, context, client }) {
     if (err.code === SLACK_API_ERROR && err.data?.error === "thread_not_found") {
       return
     }
-    console.error(JSON.stringify(err))
+    logger.error(
+      `deleteChatAIfred - Error in deleting chat message(s) in thread ${thread_ts} in channel ${channel} for team ${context.teamId}`
+    )
   }
 }
 
