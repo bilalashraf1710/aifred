@@ -5,6 +5,7 @@ const { ChatPromptTemplate } = require("@langchain/core/prompts")
 const { RunnableSequence } = require("@langchain/core/runnables")
 
 const requireText = require("require-text")
+const askPrompt = requireText("../assets/prompts/initial/askPrompt.txt", require)
 const rephrasePrompt = requireText("../assets/prompts/initial/rephrasePrompt.txt", require)
 
 /**
@@ -14,9 +15,11 @@ const rephrasePrompt = requireText("../assets/prompts/initial/rephrasePrompt.txt
 class LLM {
   /**
    * @param {BaseLanguageModel<string, any>} model
+   * @param {"AskAIfred" | undefined} type
    */
-  constructor(model) {
+  constructor(model, type = "AskAIFred") {
     this.model = model
+    this.type = type
   }
 
   /**
@@ -27,7 +30,7 @@ class LLM {
       this.documentChain ||
       (this.documentChain = await createStuffDocumentsChain({
         llm: this.model,
-        prompt: ChatPromptTemplate.fromTemplate(rephrasePrompt),
+        prompt: ChatPromptTemplate.fromTemplate(this._getInitialTemplate()),
       }))
     )
   }
@@ -44,6 +47,15 @@ class LLM {
     const chain = await this._getDocumentChain()
     const response = await chain.invoke({ target, context, input })
     return response.replace("[END]", "").trimEnd()
+  }
+
+  _getInitialTemplate() {
+    switch (this.type) {
+      case "AskAIFred":
+        return askPrompt
+      default:
+        return rephrasePrompt
+    }
   }
 }
 

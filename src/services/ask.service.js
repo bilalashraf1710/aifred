@@ -4,7 +4,6 @@ const { WebClient } = require("@slack/web-api")
 const { MessageElement: ConvHistoryMessage } = require("@slack/web-api/dist/response/ConversationsHistoryResponse")
 const { MessageElement: ConvRepliesMessage } = require("@slack/web-api/dist/response/ConversationsRepliesResponse")
 const { SlackTimestamp } = require("../utils/slack")
-const { getAIfredAskAnswer } = require("../utils/blocks/AIFredAskBlock")
 const { BuiltInPrompts, AskAIfredBuiltInPrompt } = require("../utils/langchain/builtinPrompts")
 const { invokeAgainstTarget } = require("./langChain")
 
@@ -12,7 +11,7 @@ const { invokeAgainstTarget } = require("./langChain")
  * @typedef {object} AskAIfredMessageBody
  * @property {Context} context
  * @property {WebClient} client
- * @property {Logger | undefined} logger
+ * @property {Logger} logger
  * @property {string} channel Conversation id
  * @property {SlackTimestamp} targetTS target Slack message `ts` value
  * - if the target message is not known, provide timestamp of the action instead to ensure
@@ -39,7 +38,7 @@ async function AskAIfred({ context, client, logger, channel, threadTS, targetTS,
     const promptLimit = Number(process.env.ASK_AIFRED_MESSAGES_LIMIT_CUSTOM || "6")
     const selectedPrompt = prompt ? { prompt, limit: promptLimit } : BuiltInPrompts[builtInPrompt]
 
-    let response
+    let response = {}
     if (threadTS) {
       response = await client.conversations.replies({
         channel,
@@ -48,7 +47,7 @@ async function AskAIfred({ context, client, logger, channel, threadTS, targetTS,
         inclusive: true,
         ts: threadTS,
       })
-    } else {
+    } else if (targetTS) {
       response = await client.conversations.history({
         channel,
         latest: targetTS,
@@ -57,7 +56,7 @@ async function AskAIfred({ context, client, logger, channel, threadTS, targetTS,
       })
     }
 
-    if (!response.ok) {
+    if ((targetTS || threadTS) && !response.ok) {
       logger.error(
         `Ask AIfred - Couldn't fetch replies in channel ${channel}${threadTS ? ` within thread ${threadTS}` : ""}
           before timestamp ${targetTS} for team ${context.teamId} and user ${context.userId}
@@ -71,32 +70,16 @@ async function AskAIfred({ context, client, logger, channel, threadTS, targetTS,
      */
     const messageHistory = response.ok ? response.messages : []
 
-    if (messageHistory.length > 0) {
-      const targetMessage = messageHistory.pop()
-      aiFredResponse = await invokeAgainstTarget(targetMessage, messageHistory, selectedPrompt.prompt)
-      logger.info(
-        `Ask AIfred - successfully processed prompt: "${selectedPrompt.prompt}" and got response:
-        ${aiFredResponse}`
-      )
-    } else {
-      logger.warn(
-        `Ask AIfred - No messages found in channel ${channel}${threadTS ? ` within thread ${threadTS}` : ""}
-        before timestamp ${targetTS} for team ${context.teamId} and user ${context.userId}`
-      )
-      aiFredResponse = `No messages found${threadTS ? " in this thread" : ""}!`
+    if (messageHistory.length > 0 || !targetTS) {
+      aiFredResponse = await invokeAgainstTarget({ text: "" }, messageHistory, selectedPrompt.prompt)
+      logger.info(`Ask AIfred - successfully processed prompt: "${selectedPrompt.prompt}" and got response: ${aiFredResponse}`)
     }
   } catch (err) {
     logger.error(`Ask AIfred - Unexpected error ${err}`)
     aiFredResponse = "Oops! There was an unexpected error in processing your request. Please try again later!"
   }
-  // TODO: show Yes/No/Close buttons and handle them - UI logic should be in a separate module, it'd be better to have a handler function in there
-  // to handle Ask AIfred response instead of implementing it here.
-  await client.chat.postEphemeral({
-    channel,
-    user: context.userId,
-    thread_ts: threadTS,
-    blocks: getAIfredAskAnswer(aiFredResponse).blocks,
-  })
+
+  return aiFredResponse
 }
 
 module.exports = { AskAIfred, AskAIfredBuiltInPrompt, AskAIfredMessageBody }

@@ -27,6 +27,7 @@
     "serverless": "^3.38.0",
     "serverless-better-credentials": "^2.0.0",
     "serverless-dotenv-plugin": "^6.0.0",
+    "serverless-dynamodb-local": "^0.2.40",
     "serverless-lift": "^1.28.1",
     "serverless-offline": "^13.3.3",
     "serverless-offline-sqs": "^8.0.0"

@@ -6,3 +6,8 @@ node_modules/
 
 # ElasticMQ JAR for local development
 elasticmq-server-*.jar
+
+# DynamoDB for local development
+dynamodb_local_latest/*
+dynamodb-local-metadata.json
+shared-local-instance.db

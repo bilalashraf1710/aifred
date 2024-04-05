@@ -1,4 +1,4 @@
-const { AskAIfred } = require("../services/ask")
+const { AskAIfred } = require("../services/ask.service")
 
 async function worker(event) {
   console.log("Worker handler")

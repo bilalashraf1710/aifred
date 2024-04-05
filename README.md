@@ -56,6 +56,14 @@ This tool is used for emulating Amazon SQS queues locally.
 
 Download from [this link](https://s3-eu-west-1.amazonaws.com/softwaremill-public/elasticmq-server-1.4.2.jar), then copy it into repository root folder.
 
+### Install DynamoDb (Locally)
+
+https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/DynamoDBLocal.DownloadingAndRunning.html#DynamoDBLocal.DownloadingAndRunning.title
+
+This downloadable dynamodb is used for local development with DynamoDb.
+
+Download from [this link](https://d1ni2b6xgvw0s0.cloudfront.net/v2.x/dynamodb_local_latest.zip), then copy it into repository root folder.
+
 ### Install Ollama
 
 https://ollama.com/

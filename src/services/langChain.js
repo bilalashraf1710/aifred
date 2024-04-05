@@ -1,4 +1,4 @@
-const { LLM } = require("./llm")
+const { LLM } = require("./llm.service")
 const { getModel } = require("../utils/langchain/models")
 const { SlackMessageDocumentLoader } = require("../utils/langchain/slackDocumentLoader")
 
