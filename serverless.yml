@@ -71,7 +71,7 @@ constructs:
 functions:
   api:
     handler: handler.handler
-    provisionedConcurrency: 5
+#    provisionedConcurrency: 5
     events:
       - httpApi:
           method: post
