@@ -29,7 +29,8 @@
     "serverless-dotenv-plugin": "^6.0.0",
     "serverless-lift": "^1.28.1",
     "serverless-offline": "^13.3.3",
-    "serverless-offline-sqs": "^8.0.0"
+    "serverless-offline-sqs": "^8.0.0",
+    "serverless-plugin-warmup": "^8.3.0"
   },
   "resolutions": {
     "@langchain/core": "0.1.44"

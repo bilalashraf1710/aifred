@@ -6421,6 +6421,11 @@ serverless-offline@^13.3.3:
     velocityjs "^2.0.6"
     ws "^8.16.0"
 
+serverless-plugin-warmup@^8.3.0:
+  version "8.3.0"
+  resolved "https://registry.yarnpkg.com/serverless-plugin-warmup/-/serverless-plugin-warmup-8.3.0.tgz#cbeab9bac0c91c3b63a8eeead2e091c15e6a5fbc"
+  integrity sha512-FBPPfY6CFdg/BAbvR+UrgHUFNgkUsQxXApSUVwoBqoaLH7amc2aCUYxYncJaD+kRLHTD4WKB0VC7QuyfUPJ+XQ==
+
 serverless@^3.38.0:
   version "3.38.0"
   resolved "https://registry.npmjs.org/serverless/-/serverless-3.38.0.tgz"
