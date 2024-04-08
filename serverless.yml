@@ -45,6 +45,7 @@ plugins:
   - serverless-offline-sqs # this must come before serverless-offline
   # - serverless-dynamodb # this must come before serverless-offline
   - serverless-offline
+  - serverless-plugin-warmup
 
 package:
   patterns:
@@ -73,21 +74,25 @@ constructs:
       timeout: 30
 
 functions:
-  authorizerFunc:
+  api:
     handler: handler.handler
+    #    provisionedConcurrency: 5
     events:
+      - httpApi:
+          method: post
+          path: /slack/events
       - httpApi:
           method: get
           path: /slack/install
       - httpApi:
           method: get
           path: /slack/oauth_redirect
-  api:
-    handler: handler.handler
-    events:
       - httpApi:
-          method: post
-          path: /slack/events
+          method: get
+          path: /slack/options-load
+    warmup:
+      default:
+        enabled: true
 
 resources: # CloudFormation template syntax
   Resources:
@@ -190,3 +195,11 @@ custom:
     accessKeyId: doesnt_matter
     secretAccessKey: doesnt_matter
     skipCacheInvalidation: false
+  warmup:
+    default:
+      enabled: true # Whether to warm up functions by default or not
+      name: warmer-default
+      events:
+        - schedule: rate(10 minutes)
+      prewarm: true # Run WarmUp immediately after a deploymentlambda
+      #concurrency: 5 # Warm up 5 concurrent instances

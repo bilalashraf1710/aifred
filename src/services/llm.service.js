@@ -3,10 +3,12 @@ const { createStuffDocumentsChain } = require("langchain/chains/combine_document
 const { BaseLanguageModel } = require("@langchain/core/language_models/base")
 const { ChatPromptTemplate } = require("@langchain/core/prompts")
 const { RunnableSequence } = require("@langchain/core/runnables")
+const { MessageType } = require("../utils/message")
 
 const requireText = require("require-text")
 const askPrompt = requireText("../assets/prompts/initial/askPrompt.txt", require)
 const rephrasePrompt = requireText("../assets/prompts/initial/rephrasePrompt.txt", require)
+const chatPrompt = requireText("../assets/prompts/initial/chatPrompt.txt", require)
 
 /**
  * @description LLM agent that rephrases target text with given user instructions

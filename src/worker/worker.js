@@ -1,4 +1,5 @@
-const { AskAIfred } = require("../services/ask.service")
+const { AskAIfred } = require("../services/ask")
+const { MessageType } = require("../utils/message")
 
 async function worker(event) {
   console.log("Worker handler")
@@ -10,7 +11,7 @@ async function worker(event) {
     const message = record.body
     console.log("message detected", messageType, message)
     switch (messageType) {
-      case "AskAIFred":
+      case "AIfredAsk":
         await AskAIfred(message)
         break
       default:
@@ -22,20 +23,4 @@ async function worker(event) {
   return true
 }
 
-/**
- * @description "Enum" containing supported SQS message types for this worker
- */
-const MessageTypes = Object.freeze({
-  AskAIFred: "AskAIfred",
-})
-
-/**
- * @typedef {keyof MessageTypes} MessageType
- */
-
-/**
- * @type {MessageType}
- */
-let MessageType
-
-module.exports = { worker, MessageType }
+module.exports = { worker }
