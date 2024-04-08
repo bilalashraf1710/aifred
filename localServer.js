@@ -2,12 +2,13 @@ require("dotenv").config({ path: ".env" })
 
 const ngrok = require("@ngrok/ngrok")
 const { spawn } = require("child_process")
+const app = require("./app")
 
 ;(async () => {
-  const command = /^win/.test(process.platform) ? "npx.cmd" : "npx"
-  const serverless_offline_process = spawn(command, ["serverless", "offline"])
-  serverless_offline_process.stdout.pipe(process.stdout)
-
+  // const command = /^win/.test(process.platform) ? "npx.cmd" : "npx"
+  // const serverless_offline_process = spawn(command, ["serverless", "offline"])
+  // serverless_offline_process.stdout.pipe(process.stdout)
+  app.start(process.env.PORT || 3000)
   console.log("⚡️ Bolt app is running!")
 })()
 ;(async function () {
@@ -20,9 +21,9 @@ const { spawn } = require("child_process")
 
   console.log(`ngrok running at ${listener.url()}`)
 })()
-;(async function () {
-  const queue_process = spawn("java", ["-Dconfig.file=elasticmq.conf", "-jar", "elasticmq-server-1.4.2.jar"])
-  queue_process.stdout.pipe(process.stdout)
+// ;(async function () {
+//   const queue_process = spawn("java", ["-Dconfig.file=elasticmq.conf", "-jar", "elasticmq-server-1.4.2.jar"])
+//   queue_process.stdout.pipe(process.stdout)
 
-  console.log("ElasticMQ running on http://localhost:9325")
-})()
+//   console.log("ElasticMQ running on http://localhost:9325")
+// })()
