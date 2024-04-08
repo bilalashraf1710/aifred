@@ -34,10 +34,15 @@ let AskAIfredMessageBody
  */
 async function AskAIfred({ context, client, logger, channel, threadTS, targetTS, prompt, builtInPrompt }) {
   let aiFredResponse = ""
-  try {
-    const promptLimit = Number(process.env.ASK_AIFRED_MESSAGES_LIMIT_CUSTOM || "6")
-    const selectedPrompt = prompt ? { prompt, limit: promptLimit } : BuiltInPrompts[builtInPrompt]
+  /**
+   * @type {(ConvHistoryMessage & ConvRepliesMessage)}
+   */
+  let lastMessage = {}
 
+  const promptLimit = Number(process.env.ASK_AIFRED_MESSAGES_LIMIT_CUSTOM || "6")
+  const selectedPrompt = prompt ? { prompt, limit: promptLimit } : BuiltInPrompts[builtInPrompt]
+
+  try {
     let response = {}
     if (threadTS) {
       response = await client.conversations.replies({
@@ -56,7 +61,7 @@ async function AskAIfred({ context, client, logger, channel, threadTS, targetTS,
       })
     }
 
-    if ((targetTS || threadTS) && !response.ok) {
+    if (targetTS && !response.ok) {
       logger.error(
         `Ask AIfred - Couldn't fetch replies in channel ${channel}${threadTS ? ` within thread ${threadTS}` : ""}
           before timestamp ${targetTS} for team ${context.teamId} and user ${context.userId}
@@ -71,15 +76,17 @@ async function AskAIfred({ context, client, logger, channel, threadTS, targetTS,
     const messageHistory = response.ok ? response.messages : []
 
     if (messageHistory.length > 0 || !targetTS) {
+      lastMessage = messageHistory[0]?.text ?? ""
       aiFredResponse = await invokeAgainstTarget({ text: "" }, messageHistory, selectedPrompt.prompt)
       logger.info(`Ask AIfred - successfully processed prompt: "${selectedPrompt.prompt}" and got response: ${aiFredResponse}`)
     }
   } catch (err) {
     logger.error(`Ask AIfred - Unexpected error ${err}`)
+    console.log(err)
     aiFredResponse = "Oops! There was an unexpected error in processing your request. Please try again later!"
   }
 
-  return aiFredResponse
+  return { response: aiFredResponse, lastMessage }
 }
 
 module.exports = { AskAIfred, AskAIfredBuiltInPrompt, AskAIfredMessageBody }

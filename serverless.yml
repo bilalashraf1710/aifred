@@ -43,7 +43,7 @@ plugins:
   - serverless-dotenv-plugin
   - serverless-lift
   - serverless-offline-sqs # this must come before serverless-offline
-  - serverless-dynamodb-local # this must come before serverless-offline
+  # - serverless-dynamodb # this must come before serverless-offline
   - serverless-offline
 
 package:
@@ -133,6 +133,8 @@ resources: # CloudFormation template syntax
             AttributeType: S
           - AttributeName: sentiment
             AttributeType: S
+          - AttributeName: type
+            AttributeType: S
           - AttributeName: createdAt
             AttributeType: S
           - AttributeName: updatedAt
@@ -173,6 +175,12 @@ resources: # CloudFormation template syntax
         LogStreamName: commands
 
 custom:
+  # serverless-dynamodb:
+  #   start:
+  #     port: 8000
+  #     migrate: true
+  #     dbPath: "./"
+  #     sharedDb: true
   serverless-offline-sqs:
     queueName: queue # We need to patch the serverless-offline-sqs for this to work
     autoCreate: true

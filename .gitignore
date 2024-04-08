@@ -8,6 +8,6 @@ node_modules/
 elasticmq-server-*.jar
 
 # DynamoDB for local development
-dynamodb_local_latest/*
+.dynamodb/*
 dynamodb-local-metadata.json
 shared-local-instance.db

@@ -27,10 +27,14 @@ const { spawn } = require("child_process")
   console.log("ElasticMQ running on http://localhost:9325")
 })()
 ;(async function () {
+  // const command = /^win/.test(process.platform) ? "npx.cmd" : "npx"
+  // const serverless_offline_process = spawn(command, ["sls", "dynamodb", "start", "--migrate"])
+  // serverless_offline_process.stdout.pipe(process.stdout)
+
   const queue_process = spawn("java", [
-    "-Djava.library.path=./dynamodb_local_latest/DynamoDBLocal_lib",
+    "-Djava.library.path=./.dynamodb/DynamoDBLocal_lib",
     "-jar",
-    "./dynamodb_local_latest/DynamoDBLocal.jar",
+    "./.dynamodb/DynamoDBLocal.jar",
     "-sharedDb",
     "-disableTelemetry",
   ])

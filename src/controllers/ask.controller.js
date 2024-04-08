@@ -1,3 +1,4 @@
+const { randomUUID } = require("node:crypto")
 const {
   AllMiddlewareArgs,
   SlackActionMiddlewareArgs,
@@ -8,7 +9,8 @@ const {
 } = require("@slack/bolt")
 const { getAIfredAskAnswer, getAIfredAskModal } = require("../utils/blocks/aifredAskBlock")
 const { getCurrentSlackTimestamp } = require("../utils/slack")
-const { AskAIfred } = require("../services/ask.service")
+const { AskAIfredBuiltInPrompt } = require("../utils/langchain/builtinPrompts")
+const { AskAIfred, AskAIfredMessageBody } = require("../services/ask.service")
 const { dynamoDB } = require("../services/dynamo.service")
 
 /**
@@ -21,13 +23,7 @@ async function askAIfredCommand({ ack, client, logger, context, command }) {
   const targetTS = getCurrentSlackTimestamp()
 
   if (prompt) {
-    const text = await AskAIfred({ context, channel, client, logger, prompt, targetTS })
-
-    const item = getItemInput(context, prompt, text)
-    await dynamoDB.putItem("AifredAskSentiments", item)
-
-    const blocks = getAIfredAskAnswer(text, item.id)
-    await client.chat.postEphemeral({ channel, user: context.userId, blocks, text })
+    await sendEphemeralMessage({ context, client, prompt, channel, logger, targetTS })
     return
   }
 
@@ -77,13 +73,7 @@ async function askAIfredView({ ack, context, client, logger, view }) {
     threadTS = undefined
   }
 
-  const text = await AskAIfred({ context, client, prompt, builtInPrompt, channel, logger, targetTS, threadTS })
-
-  const item = getItemInput(context, prompt, text)
-  await dynamoDB.putItem("AifredAskSentiments", item)
-
-  const blocks = getAIfredAskAnswer(text, item.id)
-  await client.chat.postEphemeral({ channel, thread_ts: threadTS, user: context.userId, blocks, text })
+  await sendEphemeralMessage({ context, client, prompt, builtInPrompt, channel, logger, targetTS, threadTS })
 }
 
 /**
@@ -100,21 +90,47 @@ async function askAIfredViewOption({ ack, respond, context, action, body }) {
     return
   }
 
+  const tableName = process.env.DYNAMO_SENTIMENT_TABLE_NAME
   const Key = { userId: context.userId, id: messageId }
   const Item = { sentiment: option, updatedAt: new Date().toISOString() }
-  const updatedItem = await dynamoDB.updateItem("AifredAskSentiments", Key, Item)
+  const updatedItem = await dynamoDB.updateItem(tableName, Key, Item)
 
   const text = updatedItem.Attributes?.response || ""
   const blocks = getAIfredAskAnswer(text, messageId, false)
   await respond({ blocks, text, thread_ts, replace_original: true })
 }
 
-function getItemInput(context, message, response) {
+/**
+ *
+ * @param {object} context
+ * @param {string | undefined} message
+ * @param {string} response
+ * @param {AskAIfredBuiltInPrompt | "prompt"} type
+ * @returns
+ */
+function getItemInput(context, message, response, type) {
   const { userId, teamId } = context
-  const id = crypto.randomUUID()
   const createdAt = new Date().toISOString()
 
-  return { id, userId, teamId, message, response, createdAt }
+  return { id: randomUUID(), userId, teamId, type, message, response, createdAt }
+}
+
+/**
+ * @param {AskAIfredMessageBody} message
+ * @return {Promise<void>}
+ */
+async function sendEphemeralMessage({ context, client, prompt, builtInPrompt, channel, logger, targetTS, threadTS }) {
+  const { response, lastMessage } = await AskAIfred({ context, client, prompt, builtInPrompt, channel, logger, targetTS, threadTS })
+
+  const message = prompt ?? lastMessage
+  const type = prompt && !builtInPrompt ? "prompt" : builtInPrompt
+  const tableName = process.env.DYNAMO_SENTIMENT_TABLE_NAME
+  const item = getItemInput(context, message, response, type)
+
+  await dynamoDB.putItem(tableName, item)
+
+  const blocks = getAIfredAskAnswer(response, item.id)
+  await client.chat.postEphemeral({ channel, thread_ts: threadTS, user: context.userId, blocks, text: response })
 }
 
 module.exports = { askAIfredCommand, askAIfredShortcut, askAIfredView, askAIfredViewOption }
