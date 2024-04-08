@@ -129,7 +129,16 @@ class DynamoDB {
   _initializeClient() {
     const isOffline = process.env.IS_OFFLINE === "true"
     const credentials = { accessKeyId: "doesntMatter", secretAccessKey: "doesntMatter" }
-    const configuration = isOffline ? { region: "us-east-1", endpoint: "http://localhost:8000", credentials } : {}
+    const configuration = isOffline
+      ? { region: "us-east-1", endpoint: "http://localhost:8000", credentials }
+      : {
+          region: process.env.AWS_REGION,
+          credentials: {
+            accessKeyId: process.env.AWS_ACCESS_KEY,
+            secretAccessKey: process.env.AWS_SECRET_KEY,
+            sessionToken: process.env.AWS_SESSION_TOKEN,
+          },
+        }
 
     const client = new DynamoDBClient(configuration)
 
