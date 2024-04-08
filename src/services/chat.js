@@ -1,6 +1,7 @@
 const { Logger } = require("@slack/bolt")
 const { WebClient } = require("@slack/web-api")
 const { getRandomWaitingMessage } = require("../utils/message")
+const { delay } = require("../utils/utils")
 const { invokeAgainstTarget } = require("./langChain")
 
 const SLACK_API_ERROR = "slack_webapi_platform_error"
