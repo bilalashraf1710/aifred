@@ -11,7 +11,14 @@ const {
   DeleteCommandOutput,
 } = require("@aws-sdk/lib-dynamodb")
 
-const client = new DynamoDBClient({})
+const client = new DynamoDBClient({
+  region: process.env.AWS_REGION,
+  credentials: {
+    accessKeyId: process.env.AWS_ACCESS_KEY,
+    secretAccessKey: process.env.AWS_SECRET_KEY,
+    sessionToken: process.env.AWS_SESSION_TOKEN,
+  },
+})
 // Configure marshalling for the document client
 const marshallOptions = {
   convertEmptyValues: false, // Do not convert empty strings, sets, and maps to null
