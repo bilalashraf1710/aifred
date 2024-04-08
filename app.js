@@ -44,5 +44,12 @@ app.message(subtype("message_deleted"), chatWithAIfredDelete)
 // app.command("/aifred-ask", askAIfredCommand)
 // app.shortcut("action_aifred_ask", askAIfredShortcut)
 // app.view("aifred_ask_modal", askAIfredView)
+;(async () => {
+  // const command = /^win/.test(process.platform) ? "npx.cmd" : "npx"
+  // const serverless_offline_process = spawn(command, ["serverless", "offline"])
+  // serverless_offline_process.stdout.pipe(process.stdout)
+  app.start(process.env.PORT || 3000)
+  console.log("⚡️ Bolt app is running!")
+})()
 
 module.exports = app

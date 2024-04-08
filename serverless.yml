@@ -155,4 +155,4 @@ custom:
       events:
         - schedule: rate(10 minutes)
       prewarm: true # Run WarmUp immediately after a deploymentlambda
-      concurrency: 5 # Warm up 5 concurrent instances
+      #concurrency: 5 # Warm up 5 concurrent instances

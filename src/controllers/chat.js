@@ -31,34 +31,42 @@ async function chatWithAIfred({ event, logger, context, client }) {
  * @param {SlackEventMiddlewareArgs<"message"> & AllMiddlewareArgs<StringIndexed>} message
  */
 async function chatWithAIfredModify({ event, client, logger, context }) {
-  logger.info("chatWithAIfredModify - updating a chat message")
-  const { channel } = event
-  const { thread_ts, ts, text, subtype } = event.message
-  const threadTS = thread_ts || ts
+  try {
+    logger.info("chatWithAIfredModify - updating a chat message")
+    const { channel } = event
+    const { thread_ts, ts, text, subtype } = event.message
+    const threadTS = thread_ts || ts
 
-  if (text === event.previous_message.text) return
-  if (text === "This message was deleted." && subtype === "tombstone") {
-    logger.debug("ChatWithAIfredModify", `Deleting the base message for channel ${channel} and thread ${threadTS}`)
-    await deleteChatAIfred({ channel, thread_ts: threadTS, context, logger, client })
-    return
+    if (text === event.previous_message.text) return
+    if (text === "This message was deleted." && subtype === "tombstone") {
+      logger.debug("ChatWithAIfredModify", `Deleting the base message for channel ${channel} and thread ${threadTS}`)
+      await deleteChatAIfred({ channel, thread_ts: threadTS, context, logger, client })
+      return
+    }
+
+    await deleteChatAIfred({ channel, thread_ts: threadTS, ts, context, logger, client })
+    await chatAIfred({ text, channel, threadTS, logger, context, client })
+  } catch (error) {
+    logger.info("chatWithAIfredModify - Error: ", error)
   }
-
-  await deleteChatAIfred({ channel, thread_ts: threadTS, ts, context, logger, client })
-  await chatAIfred({ text, channel, threadTS, logger, context, client })
 }
 
 /**
  * @param {SlackEventMiddlewareArgs<"message"> & AllMiddlewareArgs<StringIndexed>} message
  */
 async function chatWithAIfredDelete({ event, client, context, logger }) {
-  logger.info("chatWithAIfredDelete - deleting a chat message with bot")
+  try {
+    logger.info("chatWithAIfredDelete - deleting a chat message with bot")
 
-  const { channel } = event
-  const { thread_ts, ts, bot_id } = event.previous_message
-  const threadTS = thread_ts || ts
+    const { channel } = event
+    const { thread_ts, ts, bot_id } = event.previous_message
+    const threadTS = thread_ts || ts
 
-  if (bot_id) return
-  await deleteChatAIfred({ channel, thread_ts: threadTS, ts, context, logger, client })
+    if (bot_id) return
+    await deleteChatAIfred({ channel, thread_ts: threadTS, ts, context, logger, client })
+  } catch (error) {
+    logger.info("chatWithAIfredDelete - Error: ", error)
+  }
 }
 
 /**

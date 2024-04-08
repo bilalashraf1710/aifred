@@ -99,12 +99,17 @@ async function deleteChatAIfred({ channel, thread_ts, ts, context, logger, clien
     // the first message is the parent message.
     const messages = (replies.messages ?? []).slice(1)
 
-    logger.info(
+    logger.error(
       `deleteChatAIfred - Deleting ${messages.length} chat messages in thread ${thread_ts} in channel ${channel} for team ${context.teamId}`
     )
     for (const message of messages) {
-      const token = message.bot_id ? context.botToken : context.userToken
-      await client.chat.delete({ channel, ts: message.ts, token })
+      try {
+        const token = message.bot_id ? context.botToken : context.userToken
+        await client.chat.delete({ channel, ts: message.ts, token })
+        await delay(1000)
+      } catch (err) {
+        // logger.error(`deleteChatAIfred - Error while iteration`, err)
+      }
     }
   } catch (err) {
     if (err.code === SLACK_API_ERROR && err.data?.error === "thread_not_found") {
