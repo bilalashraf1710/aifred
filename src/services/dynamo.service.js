@@ -49,6 +49,7 @@ class DynamoDB {
     }, {})
 
     const params = { TableName, KeyConditionExpression, ExpressionAttributeValues }
+    console.error(params)
     return this.client.send(new QueryCommand(params))
   }
 
