@@ -42,7 +42,7 @@ class DynamoDB {
   query(TableName = "", Key = {}) {
     const keys = Object.keys(Key)
 
-    const KeyConditionExpression = keys.map((k) => `${k} = :${Key[k]}`).join(" AND ")
+    const KeyConditionExpression = keys.map((k) => `${k} = :${k}`).join(" AND ")
     const ExpressionAttributeValues = keys.reduce((acc, k) => {
       acc[`:${k}`] = Key[k]
       return acc
