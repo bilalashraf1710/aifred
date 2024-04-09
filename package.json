@@ -1,7 +1,7 @@
 {
   "scripts": {
     "postinstall": "patch-package",
-    "start": "node app.js"
+    "start": "node heroku.js"
   },
   "dependencies": {
     "@aws-sdk/client-cloudwatch-logs": "^3.525.0",
