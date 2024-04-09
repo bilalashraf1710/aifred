@@ -46,15 +46,13 @@ async function chatWithAIfredModify({ event, client, logger, context }) {
 /**
  * @param {SlackEventMiddlewareArgs<"message"> & AllMiddlewareArgs<StringIndexed>} message
  */
-async function chatWithAIfredDelete({ event, client, body, context, logger }) {
+async function chatWithAIfredDelete({ event, client, context, logger }) {
   try {
     logger.info("chatWithAIfredDelete - deleting a chat message with bot")
 
     const { channel } = event
     const { thread_ts, ts, bot_id } = event.previous_message
     const threadTS = thread_ts || ts
-
-    console.log(context, event, body)
 
     if (bot_id) return
     await deleteChatAIfred({ channel, thread_ts: threadTS, ts, context, logger, client })
