@@ -34,15 +34,15 @@ let AskAIfredMessageBody
  */
 async function AskAIfred({ context, client, logger, channel, threadTS, targetTS, prompt, builtInPrompt }) {
   let aiFredResponse = ""
-  /**
-   * @type {(ConvHistoryMessage & ConvRepliesMessage)}
-   */
-  let lastMessage = {}
+  let lastMessage = ""
 
   const promptLimit = Number(process.env.ASK_AIFRED_MESSAGES_LIMIT_CUSTOM || "6")
   const selectedPrompt = prompt ? { prompt, limit: promptLimit } : BuiltInPrompts[builtInPrompt]
 
   try {
+    logger.info(
+      `Ask AIfred - fetching ${threadTS ? `replies in thread ${threadTS}` : "conversations"} from channel ${channel} before timestamp ${targetTS}`
+    )
     let response = {}
     if (threadTS) {
       response = await client.conversations.replies({
@@ -61,15 +61,6 @@ async function AskAIfred({ context, client, logger, channel, threadTS, targetTS,
       })
     }
 
-    if (targetTS && !response.ok) {
-      logger.error(
-        `Ask AIfred - Couldn't fetch replies in channel ${channel}${threadTS ? ` within thread ${threadTS}` : ""}
-          before timestamp ${targetTS} for team ${context.teamId} and user ${context.userId}
-          ${response.error}`
-      )
-      aiFredResponse = `No messages found${threadTS ? " in this thread" : ""}!`
-    }
-
     /**
      * @type {(ConvHistoryMessage & ConvRepliesMessage)[]}
      */
@@ -77,12 +68,17 @@ async function AskAIfred({ context, client, logger, channel, threadTS, targetTS,
 
     if (messageHistory.length > 0 || !targetTS) {
       lastMessage = messageHistory[0]?.text ?? ""
-      aiFredResponse = await invokeAgainstTarget({ text: "" }, messageHistory, selectedPrompt.prompt)
+      aiFredResponse = await invokeAgainstTarget({ text: "" }, messageHistory, "AIfredAsk", selectedPrompt.prompt)
       logger.info(`Ask AIfred - successfully processed prompt: "${selectedPrompt.prompt}" and got response: ${aiFredResponse}`)
+    } else {
+      logger.error(
+        `Ask AIfred - Couldn't fetch replies in channel ${channel}${threadTS ? ` within thread ${threadTS}` : ""}
+        before timestamp ${targetTS} for team ${context.teamId} and user ${context.userId} - Error: ${response.error}`
+      )
+      aiFredResponse = `No messages found${threadTS ? " in this thread" : ""}!`
     }
   } catch (err) {
     logger.error(`Ask AIfred - Unexpected error ${err}`)
-    console.log(err)
     aiFredResponse = "Oops! There was an unexpected error in processing your request. Please try again later!"
   }
 

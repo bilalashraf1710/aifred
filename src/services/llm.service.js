@@ -17,9 +17,9 @@ const chatPrompt = requireText("../assets/prompts/initial/chatPrompt.txt", requi
 class LLM {
   /**
    * @param {BaseLanguageModel<string, any>} model
-   * @param {"AskAIfred" | undefined} type
+   * @param {MessageType} type
    */
-  constructor(model, type = "AskAIFred") {
+  constructor(model, type = "AIfredAsk") {
     this.model = model
     this.type = type
   }
@@ -53,8 +53,10 @@ class LLM {
 
   _getInitialTemplate() {
     switch (this.type) {
-      case "AskAIFred":
+      case "AIfredAsk":
         return askPrompt
+      case "AIfredChat":
+        return chatPrompt
       default:
         return rephrasePrompt
     }

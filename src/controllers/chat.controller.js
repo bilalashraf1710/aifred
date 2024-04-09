@@ -1,15 +1,9 @@
-const {
-  AllMiddlewareArgs,
-  SlackEventMiddlewareArgs,
-  SlackShortcutMiddlewareArgs,
-  SlackViewMiddlewareArgs,
-  StringIndexed,
-} = require("@slack/bolt")
+const { AllMiddlewareArgs, SlackEventMiddlewareArgs, SlackShortcutMiddlewareArgs, SlackViewMiddlewareArgs } = require("@slack/bolt")
 const { AIfredChatModal } = require("../utils/blocks/aifredChatBlocks")
-const { chatAIfred, deleteChatAIfred } = require("../services/chat")
+const { chatAIfred, deleteChatAIfred } = require("../services/chat.service")
 
 /**
- * @param {SlackEventMiddlewareArgs<"message"> & AllMiddlewareArgs<StringIndexed>} message
+ * @param {SlackEventMiddlewareArgs<"message"> & AllMiddlewareArgs} message
  */
 async function chatWithAIfred({ event, logger, context, client }) {
   try {
@@ -18,8 +12,6 @@ async function chatWithAIfred({ event, logger, context, client }) {
 
     const { text, channel, ts, thread_ts } = event
     const thread = thread_ts || ts
-
-    logger.info("ChatWithAIfred - thread", thread)
 
     await chatAIfred({ text, channel, threadTS: thread, context, logger, client })
   } catch (err) {
@@ -54,13 +46,15 @@ async function chatWithAIfredModify({ event, client, logger, context }) {
 /**
  * @param {SlackEventMiddlewareArgs<"message"> & AllMiddlewareArgs<StringIndexed>} message
  */
-async function chatWithAIfredDelete({ event, client, context, logger }) {
+async function chatWithAIfredDelete({ event, client, body, context, logger }) {
   try {
     logger.info("chatWithAIfredDelete - deleting a chat message with bot")
 
     const { channel } = event
     const { thread_ts, ts, bot_id } = event.previous_message
     const threadTS = thread_ts || ts
+
+    console.log(context, event, body)
 
     if (bot_id) return
     await deleteChatAIfred({ channel, thread_ts: threadTS, ts, context, logger, client })

@@ -5,15 +5,12 @@ const {
   SendMessageCommand,
   SendMessageCommandOutput,
 } = require("@aws-sdk/client-sqs")
-const { MessageType } = require("./message")
+const { MessageType } = require("../utils/message")
 
 const isOffline = process.env.IS_OFFLINE === "true"
-const options = isOffline
-  ? {
-      credentials: { accessKeyId: "doesnt_matter", secretAccessKey: "doesnt_matter" },
-      endpoint: "http://localhost:9324",
-    }
-  : {}
+const credentials = { accessKeyId: "doesnt_matter", secretAccessKey: "doesnt_matter" }
+
+const options = isOffline ? { credentials, endpoint: "http://localhost:9324" } : {}
 const QUEUE_URL = isOffline ? "http://localhost:9324/000000000000/queue" : process.env.QUEUE_URL
 
 const client = new SQSClient(options)

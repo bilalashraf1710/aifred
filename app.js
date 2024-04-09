@@ -9,7 +9,7 @@ const {
   chatWithAIfredDelete,
   chatWithAIfredShortcut,
   chatWithAIfredView,
-} = require("./src/controllers/chat")
+} = require("./src/controllers/chat.controller")
 
 const isOffline = process.env.IS_OFFLINE === "true"
 
@@ -40,16 +40,10 @@ app.view(/chat_with_aifred_modal/, chatWithAIfredView)
 app.message(subtype("message_changed"), chatWithAIfredModify)
 app.message(subtype("message_deleted"), chatWithAIfredDelete)
 
+// ask
 app.command(/\/aifred-ask*/, askAIfredCommand)
-app.shortcut(/action_aifred_ask*/, askAIfredShortcut)
+app.shortcut("action_aifred_ask", askAIfredShortcut)
 app.view(/aifred_ask_modal*/, askAIfredView)
 app.action(/aifred_ask_option*/, askAIfredViewOption)
-;(async () => {
-  // const command = /^win/.test(process.platform) ? "npx.cmd" : "npx"
-  // const serverless_offline_process = spawn(command, ["serverless", "offline"])
-  // serverless_offline_process.stdout.pipe(process.stdout)
-  app.start(process.env.PORT || 3000)
-  console.log("⚡️ Bolt app is running!")
-})()
 
 module.exports = app
