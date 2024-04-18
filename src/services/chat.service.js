@@ -1,6 +1,7 @@
 const { Logger } = require("@slack/bolt")
 const { WebClient } = require("@slack/web-api")
 const { getRandomWaitingMessage } = require("../utils/message")
+const { delay } = require("../utils/utils")
 const { invokeAgainstTarget } = require("./langChain")
 
 const SLACK_API_ERROR = "slack_webapi_platform_error"
@@ -28,16 +29,11 @@ const SLACK_API_ERROR = "slack_webapi_platform_error"
  * @returns {Promise<void>}
  */
 async function chatAIfred({ text, channel, threadTS, logger, context, client }) {
+  logger.info(`chatAIfred - Checking text trim()`)
+  if (text.trim() === "") return
+
   try {
-    logger.info(`chatAIfred - Checking text trim()`)
-    if (text.trim() === "") return
-
-    logger.info(`chatAIfred - Randomize Function`)
-
     const waitMessage = getRandomWaitingMessage()
-
-    logger.info(`chatAIfred - Sending message`)
-
     const thinkingMessage = await client.chat.postMessage({ channel, thread_ts: threadTS, text: waitMessage })
 
     // get thread history for context
@@ -53,11 +49,12 @@ async function chatAIfred({ text, channel, threadTS, logger, context, client }) 
       await client.chat.postMessage({ thread_ts: threadTS, channel, text: replies.error })
       return
     }
+
     const messages = replies.messages || []
 
     // remove the thinkingMessage
     messages.pop()
-    const targetMessage = messages.pop() || ""
+    const targetMessage = messages.pop() || {}
 
     const response = await invokeAgainstTarget(targetMessage, messages, "AIfredChat")
 
@@ -74,7 +71,7 @@ async function chatAIfred({ text, channel, threadTS, logger, context, client }) 
     await client.chat.delete({ channel, ts: thinkingMessage.ts })
     await client.chat.postMessage({ thread_ts: threadTS, channel, ...reply })
   } catch (err) {
-    logger.info(`chatAIfred - Error`, err)
+    logger.error(`chatAIfred - Error`, err)
   }
 }
 
@@ -103,13 +100,18 @@ async function deleteChatAIfred({ channel, thread_ts, ts, context, logger, clien
       `deleteChatAIfred - Deleting ${messages.length} chat messages in thread ${thread_ts} in channel ${channel} for team ${context.teamId}`
     )
     for (const message of messages) {
-      const token = message.bot_id ? context.botToken : context.userToken
-      await client.chat.delete({ channel, ts: message.ts, token })
+      try {
+        const token = message.bot_id ? context.botToken : context.userToken
+        await client.chat.delete({ channel, ts: message.ts, token })
+        await delay(1000)
+      } catch (err) {
+        logger.warn(`deleteChatAIfred - Error in deleting chat message ${message.ts} in thread ${message.thread_ts}`)
+        // logger.error(`deleteChatAIfred - Error while iteration`, err)
+      }
     }
   } catch (err) {
-    if (err.code === SLACK_API_ERROR && err.data?.error === "thread_not_found") {
-      return
-    }
+    if (err.code === SLACK_API_ERROR && err.data?.error === "thread_not_found") return
+
     logger.error(
       `deleteChatAIfred - Error in deleting chat message(s) in thread ${thread_ts} in channel ${channel} for team ${context.teamId}`,
       err

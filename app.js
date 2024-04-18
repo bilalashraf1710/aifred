@@ -2,14 +2,14 @@ const { App, ExpressReceiver, LogLevel, subtype } = require("@slack/bolt")
 const { DynamoDBInstallationStore } = require("./src/middleware/installationStore")
 const { FileInstallationStore } = require("@slack/oauth")
 
-// const { askAIfredCommand, askAIfredShortcut, askAIfredView } = require("./src/controllers/ask")
+const { askAIfredCommand, askAIfredShortcut, askAIfredView, askAIfredViewOption } = require("./src/controllers/ask.controller")
 const {
   chatWithAIfred,
   chatWithAIfredModify,
   chatWithAIfredDelete,
   chatWithAIfredShortcut,
   chatWithAIfredView,
-} = require("./src/controllers/chat")
+} = require("./src/controllers/chat.controller")
 
 const isOffline = process.env.IS_OFFLINE === "true"
 
@@ -41,8 +41,9 @@ app.message(subtype("message_changed"), chatWithAIfredModify)
 app.message(subtype("message_deleted"), chatWithAIfredDelete)
 
 // ask
-// app.command("/aifred-ask", askAIfredCommand)
-// app.shortcut("action_aifred_ask", askAIfredShortcut)
-// app.view("aifred_ask_modal", askAIfredView)
+app.command(/\/aifred-ask*/, askAIfredCommand)
+app.shortcut("action_aifred_ask", askAIfredShortcut)
+app.view(/aifred_ask_modal*/, askAIfredView)
+app.action(/aifred_ask_option*/, askAIfredViewOption)
 
 module.exports = app

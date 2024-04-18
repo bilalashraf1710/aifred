@@ -1,6 +1,6 @@
 const { Installation, InstallationStore, InstallationQuery } = require("@slack/oauth")
 const { Logger } = require("@slack/bolt")
-const { query, putItem, deleteItem } = require("../utils/dynamo")
+const { dynamoDB } = require("../services/dynamo.service")
 
 /**
  * @description Slack Bolt-compatible installation store backed by DynamoDB.
@@ -17,16 +17,16 @@ class DynamoDBInstallationStore {
     const isEnterpriseInstall = installation.isEnterpriseInstall && installation.enterprise !== undefined
 
     const entityType = isEnterpriseInstall ? "ORG" : "TEAM"
-    const dataKey = isEnterpriseInstall ? "orgData" : "teamData"
+    const dataType = isEnterpriseInstall ? "orgData" : "teamData"
     const installType = isEnterpriseInstall ? installation.enterprise : installation.team
 
     if (!installType) throw new Error("Failed saving installation data to installationStore")
 
     logger?.debug(`Storing new ${isEnterpriseInstall ? "enterprise" : "team"} installation data for ${installType.id}`)
-    return await putItem(process.env.DYNAMO_TABLE_NAME, {
+    return await dynamoDB.putItem(process.env.DYNAMO_TABLE_NAME, {
       entityType,
       id: installType.id,
-      [dataKey]: { name: installType.name },
+      [dataType]: { name: installType.name },
       installationData: installation,
     })
   }
@@ -47,7 +47,7 @@ class DynamoDBInstallationStore {
     if (!id) throw new Error("Failed fetching installation")
 
     logger?.debug(`Fetching ${installationType} installation data for ${id}`)
-    const items = await query(process.env.DYNAMO_TABLE_NAME, { entityType, id })
+    const items = await dynamoDB.query(process.env.DYNAMO_TABLE_NAME, { entityType, id })
 
     if (!items.Count) {
       throw new Error(`Installation not found for ${installationType} ${id}`)
@@ -70,7 +70,7 @@ class DynamoDBInstallationStore {
     if (!id) throw new Error("Failed deleting installation")
 
     logger?.debug(`Deleting ${isEnterpriseInstall ? "enterprise" : "team"} installation data for ${id}`)
-    return await deleteItem(process.env.DYNAMO_TABLE_NAME, { entityType, id })
+    return await dynamoDB.deleteItem(process.env.DYNAMO_TABLE_NAME, { entityType, id })
   }
 }
 

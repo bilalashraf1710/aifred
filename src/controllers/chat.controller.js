@@ -1,15 +1,9 @@
-const {
-  AllMiddlewareArgs,
-  SlackEventMiddlewareArgs,
-  SlackShortcutMiddlewareArgs,
-  SlackViewMiddlewareArgs,
-  StringIndexed,
-} = require("@slack/bolt")
+const { AllMiddlewareArgs, SlackEventMiddlewareArgs, SlackShortcutMiddlewareArgs, SlackViewMiddlewareArgs } = require("@slack/bolt")
 const { AIfredChatModal } = require("../utils/blocks/aifredChatBlocks")
-const { chatAIfred, deleteChatAIfred } = require("../services/chat")
+const { chatAIfred, deleteChatAIfred } = require("../services/chat.service")
 
 /**
- * @param {SlackEventMiddlewareArgs<"message"> & AllMiddlewareArgs<StringIndexed>} message
+ * @param {SlackEventMiddlewareArgs<"message"> & AllMiddlewareArgs} message
  */
 async function chatWithAIfred({ event, logger, context, client }) {
   try {
@@ -18,8 +12,6 @@ async function chatWithAIfred({ event, logger, context, client }) {
 
     const { text, channel, ts, thread_ts } = event
     const thread = thread_ts || ts
-
-    logger.info("ChatWithAIfred - thread", thread)
 
     await chatAIfred({ text, channel, threadTS: thread, context, logger, client })
   } catch (err) {
@@ -31,34 +23,42 @@ async function chatWithAIfred({ event, logger, context, client }) {
  * @param {SlackEventMiddlewareArgs<"message"> & AllMiddlewareArgs<StringIndexed>} message
  */
 async function chatWithAIfredModify({ event, client, logger, context }) {
-  logger.info("chatWithAIfredModify - updating a chat message")
-  const { channel } = event
-  const { thread_ts, ts, text, subtype } = event.message
-  const threadTS = thread_ts || ts
+  try {
+    logger.info("chatWithAIfredModify - updating a chat message")
+    const { channel } = event
+    const { thread_ts, ts, text, subtype } = event.message
+    const threadTS = thread_ts || ts
 
-  if (text === event.previous_message.text) return
-  if (text === "This message was deleted." && subtype === "tombstone") {
-    logger.debug("ChatWithAIfredModify", `Deleting the base message for channel ${channel} and thread ${threadTS}`)
-    await deleteChatAIfred({ channel, thread_ts: threadTS, context, logger, client })
-    return
+    if (text === event.previous_message.text) return
+    if (text === "This message was deleted." && subtype === "tombstone") {
+      logger.debug("ChatWithAIfredModify", `Deleting the base message for channel ${channel} and thread ${threadTS}`)
+      await deleteChatAIfred({ channel, thread_ts: threadTS, context, logger, client })
+      return
+    }
+
+    await deleteChatAIfred({ channel, thread_ts: threadTS, ts, context, logger, client })
+    await chatAIfred({ text, channel, threadTS, logger, context, client })
+  } catch (error) {
+    logger.info("chatWithAIfredModify - Error: ", error)
   }
-
-  await deleteChatAIfred({ channel, thread_ts: threadTS, ts, context, logger, client })
-  await chatAIfred({ text, channel, threadTS, logger, context, client })
 }
 
 /**
  * @param {SlackEventMiddlewareArgs<"message"> & AllMiddlewareArgs<StringIndexed>} message
  */
 async function chatWithAIfredDelete({ event, client, context, logger }) {
-  logger.info("chatWithAIfredDelete - deleting a chat message with bot")
+  try {
+    logger.info("chatWithAIfredDelete - deleting a chat message with bot")
 
-  const { channel } = event
-  const { thread_ts, ts, bot_id } = event.previous_message
-  const threadTS = thread_ts || ts
+    const { channel } = event
+    const { thread_ts, ts, bot_id } = event.previous_message
+    const threadTS = thread_ts || ts
 
-  if (bot_id) return
-  await deleteChatAIfred({ channel, thread_ts: threadTS, ts, context, logger, client })
+    if (bot_id) return
+    await deleteChatAIfred({ channel, thread_ts: threadTS, ts, context, logger, client })
+  } catch (error) {
+    logger.info("chatWithAIfredDelete - Error: ", error)
+  }
 }
 
 /**

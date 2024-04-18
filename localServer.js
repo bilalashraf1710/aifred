@@ -26,3 +26,15 @@ const { spawn } = require("child_process")
 
   console.log("ElasticMQ running on http://localhost:9325")
 })()
+;(async function () {
+  const queue_process = spawn("java", [
+    "-Djava.library.path=./.dynamodb/DynamoDBLocal_lib",
+    "-jar",
+    "./.dynamodb/DynamoDBLocal.jar",
+    "-sharedDb",
+    "-disableTelemetry",
+  ])
+  queue_process.stdout.pipe(process.stdout)
+
+  console.log("DynamoDB running on http://localhost:8000")
+})()
