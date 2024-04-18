@@ -8,14 +8,13 @@ const { chatAIfred, deleteChatAIfred } = require("../services/chat.service")
 async function chatWithAIfred({ event, logger, context, client }) {
   try {
     logger.info("ChatWithAIfred - chatting with bot", event)
-    if (event.type === "message" && event.channel_type !== "im") return
 
     const { text, channel, ts, thread_ts } = event
     const thread = thread_ts || ts
 
     await chatAIfred({ text, channel, threadTS: thread, context, logger, client })
-  } catch (err) {
-    logger.info("ChatWithAIfred - Error", err)
+  } catch (error) {
+    logger.info("ChatWithAIfred - Error", error)
   }
 }
 
@@ -24,14 +23,19 @@ async function chatWithAIfred({ event, logger, context, client }) {
  */
 async function chatWithAIfredModify({ event, client, logger, context }) {
   try {
-    logger.info("chatWithAIfredModify - updating a chat message")
+    logger.info("chatWithAIfredModify - Updating a chat message")
+
     const { channel } = event
     const { thread_ts, ts, text, subtype } = event.message
     const threadTS = thread_ts || ts
 
-    if (text === event.previous_message.text) return
+    if (text === event.previous_message.text) {
+      logger.info("chatWithAIfredModify - No update as there is no user update to message")
+      return
+    }
+
     if (text === "This message was deleted." && subtype === "tombstone") {
-      logger.debug("ChatWithAIfredModify", `Deleting the base message for channel ${channel} and thread ${threadTS}`)
+      logger.debug("ChatWithAIfredModify", `Deleting the thread ${threadTS} for parent message in channel ${channel}`)
       await deleteChatAIfred({ channel, thread_ts: threadTS, context, logger, client })
       return
     }
@@ -48,7 +52,7 @@ async function chatWithAIfredModify({ event, client, logger, context }) {
  */
 async function chatWithAIfredDelete({ event, client, context, logger }) {
   try {
-    logger.info("chatWithAIfredDelete - deleting a chat message with bot")
+    logger.info("chatWithAIfredDelete - Deleting a chat message with bot")
 
     const { channel } = event
     const { thread_ts, ts, bot_id } = event.previous_message
@@ -65,24 +69,32 @@ async function chatWithAIfredDelete({ event, client, context, logger }) {
  * @param {SlackShortcutMiddlewareArgs & AllMiddlewareArgs<StringIndexed>} shortcut
  */
 async function chatWithAIfredShortcut({ ack, client, shortcut }) {
-  await ack()
-  await client.views.open({ trigger_id: shortcut.trigger_id, view: AIfredChatModal })
+  try {
+    logger.info("chatWithAIfredShortcut - Opening modal for chat")
+
+    await ack()
+    await client.views.open({ trigger_id: shortcut.trigger_id, view: AIfredChatModal })
+  } catch (error) {
+    logger.warn("chatWithAIfredShortcut - Error: ", error)
+  }
 }
 
 /**
  * @param {SlackViewMiddlewareArgs & AllMiddlewareArgs<StringIndexed>} view
  */
 async function chatWithAIfredView({ ack, client, view, logger, context }) {
-  logger.info("chatWithAIfredView - creating a message from chat global shortcut")
+  try {
+    logger.info(`chatWithAIfredView - Starting chat with user ${context.userId} in dm`)
 
-  await ack()
+    await ack()
 
-  const dm = await client.conversations.open({ users: context.userId })
-  const channel = dm.channel?.id
-  const text = view.state.values.textarea_block.textarea.value
+    const dm = await client.conversations.open({ users: context.userId })
+    const text = view.state.values.textarea_block.textarea.value
 
-  logger.info(`chatWithAIfredView - Starting chat with user ${context.userId} in dm`)
-  await client.chat.postMessage({ channel, text, token: context.userToken })
+    await client.chat.postMessage({ channel: dm.channel?.id || "", text, token: context.userToken })
+  } catch (error) {
+    logger.warn("chatWithAIfredView - Error: ", error)
+  }
 }
 
 module.exports = { chatWithAIfred, chatWithAIfredModify, chatWithAIfredDelete, chatWithAIfredShortcut, chatWithAIfredView }
