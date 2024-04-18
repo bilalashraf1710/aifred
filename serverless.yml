@@ -43,9 +43,7 @@ plugins:
   - serverless-dotenv-plugin
   - serverless-lift
   - serverless-offline-sqs # this must come before serverless-offline
-  # - serverless-dynamodb # this must come before serverless-offline
   - serverless-offline
-  - serverless-plugin-warmup
 
 package:
   patterns:
@@ -62,7 +60,6 @@ package:
 constructs:
   queue:
     type: queue
-    #        alarm: "example@email.com"
     batchSize: 1 # Lambda will receive 1 messages at a time
     maxRetries: 3
     maxConcurrency: 10 # The maximum number of concurrent function instances that the SQS event source can invoke is 10
@@ -76,7 +73,6 @@ constructs:
 functions:
   api:
     handler: handler.handler
-    #    provisionedConcurrency: 5
     events:
       - httpApi:
           method: post
@@ -90,9 +86,6 @@ functions:
       - httpApi:
           method: get
           path: /slack/options-load
-    warmup:
-      default:
-        enabled: true
 
 resources: # CloudFormation template syntax
   Resources:
@@ -132,18 +125,6 @@ resources: # CloudFormation template syntax
             AttributeType: S
           - AttributeName: id
             AttributeType: S
-          - AttributeName: message
-            AttributeType: S
-          - AttributeName: response
-            AttributeType: S
-          - AttributeName: sentiment
-            AttributeType: S
-          - AttributeName: type
-            AttributeType: S
-          - AttributeName: createdAt
-            AttributeType: S
-          - AttributeName: updatedAt
-            AttributeType: S
         KeySchema:
           - AttributeName: userId
             KeyType: HASH
@@ -180,12 +161,6 @@ resources: # CloudFormation template syntax
         LogStreamName: commands
 
 custom:
-  # serverless-dynamodb:
-  #   start:
-  #     port: 8000
-  #     migrate: true
-  #     dbPath: "./"
-  #     sharedDb: true
   serverless-offline-sqs:
     queueName: queue # We need to patch the serverless-offline-sqs for this to work
     autoCreate: true
@@ -195,11 +170,3 @@ custom:
     accessKeyId: doesnt_matter
     secretAccessKey: doesnt_matter
     skipCacheInvalidation: false
-  warmup:
-    default:
-      enabled: true # Whether to warm up functions by default or not
-      name: warmer-default
-      events:
-        - schedule: rate(10 minutes)
-      prewarm: true # Run WarmUp immediately after a deploymentlambda
-      #concurrency: 5 # Warm up 5 concurrent instances
