@@ -21,13 +21,13 @@ const receiver = new ExpressReceiver({
   scopes: ["app_mentions:read", "channels:history", "chat:write", "commands", "groups:history", "im:history", "im:write", "mpim:history"],
   installerOptions: { userScopes: ["chat:write"] },
   installationStore: isOffline ? new FileInstallationStore() : new DynamoDBInstallationStore(),
+  processBeforeResponse: true, // Required to avoid latency issues with AWS Lambda
 })
 
 const app = new App({
   receiver,
   logLevel: LogLevel[process.env.LOG_LEVEL] || LogLevel.WARN,
   signingSecret: process.env.SLACK_SIGNING_SECRET,
-  processBeforeResponse: true, // Required to avoid latency issues with AWS Lambda
 })
 
 // chat
