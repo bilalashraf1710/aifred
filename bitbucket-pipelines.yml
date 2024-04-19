@@ -3,9 +3,6 @@ image: node:20
 definitions:
   steps:
     - step: &sls-deploy
-        runs-on:
-            - self.hosted
-            - linux.shell
         name: Install dependency and deploy to AWS
         script:
           - yarn install
