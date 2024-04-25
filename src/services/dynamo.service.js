@@ -1,6 +1,8 @@
-const { DynamoDBClient, GetItemCommand, GetItemCommandOutput } = require("@aws-sdk/client-dynamodb")
+const { DynamoDBClient } = require("@aws-sdk/client-dynamodb")
 const {
   DynamoDBDocumentClient,
+  GetCommand,
+  GetCommandOutput,
   PutCommand,
   PutCommandOutput,
   QueryCommand,
@@ -23,12 +25,12 @@ class DynamoDB {
    * @description Get item from DynamoDB table by primary key
    * @param {string} TableName
    * @param {EntityKey | SentimentKey} Key
-   * @returns {Promise<GetItemCommandOutput>}
+   * @returns {Promise<GetCommandOutput>}
    * @example
    * await getItem("TableName", { entityType: "USER", id: "U06M832AP7G" })
    */
   getItem(TableName = "", Key = {}) {
-    return this.client.send(new GetItemCommand({ TableName, Key }))
+    return this.client.send(new GetCommand({ TableName, Key }))
   }
 
   /**
