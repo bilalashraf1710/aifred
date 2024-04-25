@@ -1,6 +1,6 @@
 const { AllMiddlewareArgs, SlackEventMiddlewareArgs, SlackShortcutMiddlewareArgs, SlackViewMiddlewareArgs } = require("@slack/bolt")
 const { AIfredChatModal } = require("../utils/blocks/aifredChatBlocks")
-const { chatAIfred, deleteChatAIfred } = require("../services/chat.service")
+const { chatAIfred, deleteChatAIfred } = require("../services/slack/chat.service")
 
 /**
  * @param {SlackEventMiddlewareArgs<"message"> & AllMiddlewareArgs} message

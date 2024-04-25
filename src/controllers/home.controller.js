@@ -18,6 +18,7 @@ const INSTRUCTION_UPDATE = "home_instruction_update_"
 const deleteCustomInstruction = async ({ ack, body, view }) => {
   await ack()
   const actionId = removePrefix(view.callback_id, "home_delete_instruction_")
+
   await dynamoDB.deleteItem(process.env.DYNAMO_CUSTOM_INSTRUCTION_TABLE, { id: actionId, userId: body.user.id })
   return
 }
@@ -35,18 +36,14 @@ const handleEditOrDeleteInstruction = async ({ ack, body, client, action }) => {
   const dbInstruction = await dynamoDB.getItem(process.env.DYNAMO_CUSTOM_INSTRUCTION_TABLE, { userId: body.user.id, id: instructionId })
   // TODO: edit
   if (action.selected_option.value === "edit") {
-    await client.views.open({
-      trigger_id: body.trigger_id,
-      view: getInstructionView(dbInstruction.Item.instruction, INSTRUCTION_UPDATE + instructionId),
-    })
+    const view = getInstructionView(dbInstruction.Item.instruction, INSTRUCTION_UPDATE + instructionId)
+    await client.views.open({ trigger_id: body.trigger_id, view })
   }
 
   // TODO: delete
   if (action.selected_option.value === "delete") {
-    await client.views.open({
-      trigger_id: body.trigger_id,
-      view: getDeleteInstructionView(`home_delete_instruction_${instructionId}`),
-    })
+    const view = getDeleteInstructionView(`home_delete_instruction_${instructionId}`)
+    await client.views.open({ trigger_id: body.trigger_id, view })
   }
 }
 
@@ -55,18 +52,14 @@ const handleEditOrDeleteAction = async ({ ack, body, client, action }) => {
   const dbAction = await dynamoDB.getItem(process.env.DYNAMO_CUSTOM_ACTION_TABLE, { userId: body.user.id, id: actionId })
   // TODO: edit
   if (action.selected_option.value === "edit") {
-    await client.views.open({
-      trigger_id: body.trigger_id,
-      view: getActionView(dbAction.Item.name, dbAction.Item.description, dbAction.Item.prompt, ACTION_UPDATE + actionId),
-    })
+    const view = getActionView(dbAction.Item.name, dbAction.Item.description, dbAction.Item.prompt, ACTION_UPDATE + actionId)
+    await client.views.open({ trigger_id: body.trigger_id, view })
   }
 
   // TODO: delete
   if (action.selected_option.value === "delete") {
-    await client.views.open({
-      trigger_id: body.trigger_id,
-      view: getDeleteActionView(`home_delete_action_${actionId}`),
-    })
+    const view = getDeleteActionView(`home_delete_action_${actionId}`)
+    await client.views.open({ trigger_id: body.trigger_id, view })
   }
   await ack()
 }
@@ -82,10 +75,10 @@ const handleAddInstructionOrAction = async ({ ack, body, client, action }) => {
   }
 }
 
-const saveInstruction = async ({ ack, body }) => {
+const saveInstruction = async ({ ack, view, body }) => {
   await ack()
 
-  const instruction = `${body.view.state.values.instructions_input.instructions_input_action.value.trim()}`
+  const instruction = view.state.values.instructions_input.instructions_input_action.value.trim()
   await dynamoDB.putItem(process.env.DYNAMO_CUSTOM_INSTRUCTION_TABLE, { id: randomUUID(), userId: body.user.id, instruction })
   return
 }
@@ -130,16 +123,7 @@ const updateAction = async ({ ack, body, view }) => {
 const handleHomeOpen = async ({ client, context, event }) => {
   const homeView = {
     type: "home",
-    blocks: [
-      {
-        type: "header",
-        text: {
-          type: "plain_text",
-          text: "Loading...",
-          emoji: true,
-        },
-      },
-    ],
+    blocks: [{ type: "header", text: { type: "plain_text", text: "Loading...", emoji: true } }],
   }
   await client.views.publish({ user_id: event.user, view: homeView })
 
@@ -198,6 +182,7 @@ const handleHomeOpen = async ({ client, context, event }) => {
   const customActions = await dynamoDB.query(process.env.DYNAMO_CUSTOM_ACTION_TABLE, {
     userId: event.user,
   })
+
   const actionBlockKit = customActions.Items.map((i) => {
     const action_id = `home_edit_or_delete_action_${i.id}`
     return {
@@ -285,3 +270,50 @@ module.exports = {
   ACTION_UPDATE,
   INSTRUCTION_UPDATE,
 }
+// const { AllMiddlewareArgs, SlackActionMiddlewareArgs, SlackEventMiddlewareArgs } = require("@slack/bolt")
+// const { getHomeManageSubscription, homeView } = require("../utils/blocks/homeBlocks")
+// const { stripeService } = require("../services/stripe.service")
+
+// const STRIPE_AIFRED_STARTER_PLAN = "prod_PwnInWPlqaW1f3"
+// const STRIPE_STARTER_PAYMENT_LINK = "plink_1P6tkJHhmESxggs6yIm4SFzM"
+
+// class HomeController {
+//   /**
+//    * @param {SlackEventMiddlewareArgs & AllMiddlewareArgs} event
+//    */
+//   async viewOpened({ context, logger, client }) {
+//     try {
+//       logger.info("HomeController - home view opened", context.userId)
+//       await client.views.publish({ user_id: context.userId, view: homeView })
+//     } catch (error) {
+//       logger.warn("Home ViewOpened - Error", error)
+//     }
+//   }
+
+//   /**
+//    * @param {SlackActionMiddlewareArgs & AllMiddlewareArgs} action
+//    */
+//   async manageSubscription({ ack, body, client, logger }) {
+//     try {
+//       logger.info("HomeController - manageSubscription")
+//       await ack()
+
+//       const product = await stripeService.getProduct(STRIPE_AIFRED_STARTER_PLAN)
+//       const lineItems = await stripeService.listPaymentLinkItems(STRIPE_STARTER_PAYMENT_LINK)
+//       // logger.info("product: ", product)
+//       // logger.info("lineItems: ", lineItems)
+
+//       const productInfo = lineItems.data[0]
+
+//       const subProduct = { ...productInfo, id: product.id }
+//       const session = await stripeService.createCheckoutSession(body.user.id, product.metadata.interactions, subProduct)
+
+//       const view = getHomeManageSubscription(session.url)
+//       await client.views.open({ trigger_id: body.trigger_id, view })
+//     } catch (error) {
+//       logger.warn("HomeController - manageSubscription - Error", error)
+//     }
+//   }
+// }
+
+// module.exports = { homeController: new HomeController() }

@@ -86,6 +86,16 @@ functions:
       - httpApi:
           method: get
           path: /slack/options-load
+      - httpApi:
+          method: get
+          path: /health-check
+
+  webhook:
+    handler: handler.handler
+    events:
+      - httpApi:
+          method: post
+          path: /webhook
 
 resources: # CloudFormation template syntax
   Resources:

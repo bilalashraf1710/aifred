@@ -6,4 +6,14 @@ const delay = (time) => {
   })
 }
 
-module.exports = { delay }
+/**
+ *
+ * @param {string} name
+ * @param {string}
+ */
+function getTableName(name) {
+  const environment = process.env.ENV_NAME
+  return `${name}-${environment}`
+}
+
+module.exports = { delay, getTableName }

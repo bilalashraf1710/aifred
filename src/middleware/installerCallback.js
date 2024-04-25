@@ -1,0 +1,42 @@
+const { Installation, InstallURLOptions } = require("@slack/bolt")
+const { WebClient } = require("@slack/web-api")
+const { Request, Response } = require("express")
+const { userService } = require("../services/user.service")
+const { planService } = require("../services/plan.service")
+
+/**
+ * @param {Installation} installation
+ * @param {InstallURLOptions} _installOptions
+ * @param {Request} _req
+ * @param {Response} res
+ */
+async function success(installation, _installOptions, _req, res) {
+  const userId = installation.user.id
+  const client = new WebClient(installation.bot?.token)
+
+  try {
+    const { user } = await client.users.info({ user: userId })
+    if (!user) {
+      throw new Error(`No user found with id ${userId}`)
+    }
+
+    const { id, team_id: teamId, enterprise_user, name, profile } = user
+    const email = profile?.email
+    const enterpriseId = enterprise_user?.enterprise_id
+
+    const newUser = await userService.createUser({ id, name, email, teamId, enterpriseId })
+
+    const trialPeriod = process.env.STRIPE_TRIAL_PERIOD_DAYS
+    await planService.createTrialPlan(newUser.stripeId, id, trialPeriod)
+
+    return res.send("successful!")
+  } catch (error) {
+    if (error.message === "User Already Exists") {
+      return res.send("successful!")
+    }
+    console.log("Error in saving user data", error)
+    return res.send("failure")
+  }
+}
+
+module.exports = { success }

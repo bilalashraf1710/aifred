@@ -69,6 +69,7 @@ class DynamoDB {
    * @description Put item into DynamoDB table
    * @param {string} TableName
    * @param {Record<string, NativeAttributeValue>} Item
+   * @param {boolean} createItem default true
    * @returns {Promise<PutCommandOutput>}
    * @example
    * await putItem("TableName", {
@@ -77,8 +78,10 @@ class DynamoDB {
    *    userToken: { token: "****", scopes: ["chat:write"] }
    * })
    */
-  putItem(TableName = "", Item = {}) {
-    return this.client.send(new PutCommand({ TableName, Item }))
+  putItem(TableName = "", Item = {}, create = true) {
+    const ConditionExpression = create ? `attribute_not_exists(Id)` : undefined
+
+    return this.client.send(new PutCommand({ TableName, Item, ConditionExpression }))
   }
 
   /**

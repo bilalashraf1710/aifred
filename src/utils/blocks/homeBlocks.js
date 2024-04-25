@@ -1,5 +1,5 @@
-const { HomeView } = require("@slack/bolt")
-function getHomeiew(planType, interactions, totalInteractions, startDate, renewal) {}
+const { HomeView, ModalView } = require("@slack/bolt")
+
 /**
  * @type {HomeView}
  */
@@ -7,14 +7,7 @@ const homeView = {
   type: "home",
   callback_id: "aifred_home",
   blocks: [
-    {
-      type: "header",
-      text: {
-        type: "plain_text",
-        text: "Welcome to AIfred :wave:",
-        emoji: true,
-      },
-    },
+    { type: "header", text: { type: "plain_text", text: "Welcome to AIfred :wave:", emoji: true } },
     {
       type: "section",
       text: {
@@ -22,17 +15,8 @@ const homeView = {
         text: "Here you can manage your interactions, track your usage, and customize your experience. Use the buttons below to navigate.",
       },
     },
-    {
-      type: "header",
-      text: {
-        type: "plain_text",
-        text: "Your Subscription",
-        emoji: true,
-      },
-    },
-    {
-      type: "divider",
-    },
+    { type: "header", text: { type: "plain_text", text: "Your Subscription", emoji: true } },
+    { type: "divider" },
     {
       type: "section",
       text: {
@@ -46,116 +30,47 @@ const homeView = {
       elements: [
         {
           type: "button",
-          text: {
-            type: "plain_text",
-            text: "Upgrade",
-            emoji: true,
-          },
+          text: { type: "plain_text", text: "Upgrade", emoji: true },
           style: "primary",
           value: "approve",
           action_id: "app_home_approve",
         },
         {
           type: "button",
-          text: {
-            type: "plain_text",
-            text: "View Invoices",
-            emoji: true,
-          },
+          text: { type: "plain_text", text: "View Invoices", emoji: true },
           action_id: "app_home_details",
           value: "details",
         },
       ],
     },
-    {
-      type: "header",
-      text: {
-        type: "plain_text",
-        text: "My Custom Instructions",
-        emoji: true,
-      },
-    },
-    {
-      type: "divider",
-    },
+    { type: "header", text: { type: "plain_text", text: "My Custom Instructions", emoji: true } },
+    { type: "divider" },
     {
       type: "section",
-      text: {
-        type: "mrkdwn",
-        text: "_My name is Alex, I'm a PM working at Workato_",
-      },
+      text: { type: "mrkdwn", text: "_My name is Alex, I'm a PM working at Workato_" },
       accessory: {
         type: "overflow",
         options: [
-          {
-            text: {
-              type: "plain_text",
-              text: ":pencil2: Edit",
-              emoji: true,
-            },
-            value: "edit",
-          },
-          {
-            text: {
-              type: "plain_text",
-              text: ":wastebasket: Delete",
-              emoji: true,
-            },
-            value: "delete",
-          },
+          { text: { type: "plain_text", text: ":pencil2: Edit", emoji: true }, value: "edit" },
+          { text: { type: "plain_text", text: ":wastebasket: Delete", emoji: true }, value: "delete" },
         ],
       },
     },
-    {
-      type: "header",
-      text: {
-        type: "plain_text",
-        text: "My Custom Actions",
-        emoji: true,
-      },
-    },
-    {
-      type: "divider",
-    },
+    { type: "header", text: { type: "plain_text", text: "My Custom Actions", emoji: true } },
+    { type: "divider" },
     {
       type: "section",
-      text: {
-        type: "mrkdwn",
-        text: ":it: *Translate* - _translate the given text to the Italian language_",
-      },
+      text: { type: "mrkdwn", text: ":it: *Translate* - _translate the given text to the Italian language_" },
       accessory: {
         type: "overflow",
         options: [
-          {
-            text: {
-              type: "plain_text",
-              text: ":pencil2: Edit",
-              emoji: true,
-            },
-            value: "edit",
-          },
-          {
-            text: {
-              type: "plain_text",
-              text: ":wastebasket: Delete",
-              emoji: true,
-            },
-            value: "delete",
-          },
+          { text: { type: "plain_text", text: ":pencil2: Edit", emoji: true }, value: "edit" },
+          { text: { type: "plain_text", text: ":wastebasket: Delete", emoji: true }, value: "delete" },
         ],
       },
     },
-    {
-      type: "header",
-      text: {
-        type: "plain_text",
-        text: "My Custom Tones",
-        emoji: true,
-      },
-    },
-    {
-      type: "divider",
-    },
+    { type: "header", text: { type: "plain_text", text: "My Custom Tones", emoji: true } },
+    { type: "divider" },
     {
       type: "section",
       text: {
@@ -165,26 +80,30 @@ const homeView = {
       accessory: {
         type: "overflow",
         options: [
-          {
-            text: {
-              type: "plain_text",
-              text: ":pencil2: Edit",
-              emoji: true,
-            },
-            value: "edit",
-          },
-          {
-            text: {
-              type: "plain_text",
-              text: ":wastebasket: Delete",
-              emoji: true,
-            },
-            value: "delete",
-          },
+          { text: { type: "plain_text", text: ":pencil2: Edit", emoji: true }, value: "edit" },
+          { text: { type: "plain_text", text: ":wastebasket: Delete", emoji: true }, value: "delete" },
         ],
       },
     },
   ],
 }
 
-module.exports = { homeView }
+/**
+ *
+ * @param {string} url
+ * @returns {ModalView}
+ */
+function getHomeManageSubscription(url) {
+  return {
+    type: "modal",
+    title: { type: "plain_text", text: "Redirecting..." },
+    blocks: [
+      {
+        type: "section",
+        text: { type: "mrkdwn", text: `You are being redirected to Stripe. \nClick <${url}|here> to proceed.` },
+      },
+    ],
+  }
+}
+
+module.exports = { homeView, getHomeManageSubscription }
