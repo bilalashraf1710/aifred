@@ -10,6 +10,9 @@ const {
   chatWithAIfredShortcut,
   chatWithAIfredView,
 } = require("./src/controllers/chat.controller")
+const { WebClient } = require("@slack/web-api") // comes bundled with @slack/bolt
+const { dynamoDB } = require("./src/services/dynamo.service")
+const { onboardingBlock } = require("./src/utils/blocks/onboardBlocks")
 
 const isOffline = process.env.IS_OFFLINE === "true"
 
@@ -19,7 +22,24 @@ const receiver = new ExpressReceiver({
   clientSecret: process.env.SLACK_CLIENT_SECRET,
   stateSecret: process.env.SLACK_STATE_SECRET,
   scopes: ["app_mentions:read", "channels:history", "chat:write", "commands", "groups:history", "im:history", "im:write", "mpim:history"],
-  installerOptions: { userScopes: ["chat:write"] },
+  installerOptions: {
+    userScopes: ["chat:write"],
+    callbackOptions: {
+      success: async (installation, installOptions, req, res) => {
+        try {
+          const client = new WebClient(installation.bot.token)
+          await client.chat.postMessage({
+            token: installation.bot.token,
+            channel: installation.user.id,
+            blocks: onboardingBlock,
+          })
+          res.send("successful")
+        } catch (e) {
+          console.log("ERROR OCCURRED in Success Callback: ", e)
+        }
+      },
+    },
+  },
   installationStore: isOffline ? new FileInstallationStore() : new DynamoDBInstallationStore(),
   processBeforeResponse: true, // Required to avoid latency issues with AWS Lambda
 })
