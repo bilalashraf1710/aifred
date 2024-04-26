@@ -49,20 +49,31 @@ class StripeService {
    * @param {object} product
    * @returns {Promise<any>}
    */
-  createCheckoutSession(userId, interactions, product) {
-    console.log(userId, interactions, product)
-    const { currency, id, amount_total, quantity } = product
-    return stripe.checkout.sessions.create({
-      payment_method_types: ["card"],
-      line_items: [
-        {
-          price_data: { product: id, currency, unit_amount: amount_total /* Amount in cents */ },
-          quantity,
-        },
-      ],
-      mode: "payment",
-      success_url: "https://google.com/",
-      metadata: { user: userId, interactions },
+  // createCheckoutSession(userId, interactions, product) {
+  //   const { currency, id, amount_total, quantity } = product
+  //   return stripe.checkout.sessions.create({
+  //     payment_method_types: ["card"],
+  //     line_items: [
+  //       {
+  //         price_data: { product: id, currency, unit_amount: amount_total /* Amount in cents */ },
+  //         quantity,
+  //       },
+  //     ],
+  //     mode: "payment",
+  //     success_url: "https://google.com/",
+  //     metadata: { user: userId, interactions },
+  //   })
+  // }
+
+  /**
+   *
+   * @param {string} id
+   * @returns {Promise<any>}
+   */
+  async createBillingSession(id) {
+    return stripe.billingPortal.sessions.create({
+      customer: id,
+      return_url: "https://google.com/",
     })
   }
 

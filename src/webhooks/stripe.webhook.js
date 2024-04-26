@@ -2,26 +2,30 @@ const { stripeService } = require("../services/stripe.service")
 const { planRepository } = require("../repositories/plan.repository")
 
 async function stripeWebhookHandler(request, response) {
-  console.log("STRIPE WEBHOOK HANDLER")
+  console.log("STRIPE WEBHOOK HANDLER", request)
   const signature = request.headers["stripe-signature"]
 
   let event
   try {
     event = stripeService.getWebhookEvent(request.body, signature)
   } catch (error) {
-    console.error(`Webhook Error: ${error.message}`)
+    console.log(`Webhook Error: ${error.message}`)
     return response.status(400).send(`Webhook Error: ${error.message}`)
   }
 
   console.log(event.data?.object)
-  const { metadata, customer_details, id } = event.data?.object || {}
+  const subscriptionId = event.data?.object.id
+  const plans = await planRepository.query({ subscriptionId })
+
+  console.log("plan", plans[0])
   // Handle the event
   try {
     switch (event.type) {
-      case "checkout.session.completed":
-        const plan = { userId: metadata.user, id, email: customer_details.email, interactions: metadata.interactions }
-        await planRepository.put(plan)
-        // Then define and call a function to handle the event checkout.session.completed
+      case "customer.subscription.updated":
+        console.log(event)
+        break
+      case "customer.subscription.deleted":
+        console.log(event)
         break
       default:
         throw new Error(`Unhandled event type ${event.type}`)

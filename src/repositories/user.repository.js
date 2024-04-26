@@ -1,4 +1,4 @@
-const { User, UserKey } = require("../models/user.model")
+const { User, UserKey, UserInput } = require("../models/user.model")
 const { dynamoDB } = require("../services/dynamo.service")
 const { getTableName } = require("../utils/utils")
 
@@ -9,40 +9,45 @@ class UserRepository {
 
   /**
    * @param {UserKey} key
+   * @return {Promise<User>}
    */
-  get(key) {
-    return dynamoDB.getItem(this._tableName, key)
+  async get(key) {
+    const item = await dynamoDB.getItem(this._tableName, key)
+    return item.Item
   }
 
   /**
    * @param {UserKey} key
    */
-  query(key) {
-    return dynamoDB.query(this._tableName, key)
+  async query(key) {
+    const item = await dynamoDB.query(this._tableName, key)
+    return item.Items ?? []
   }
 
   /**
    * @param {User} item
    */
-  put(item) {
+  async put(item) {
     const newItem = { ...item, createdAt: new Date().toISOString() }
-    return dynamoDB.putItem(this._tableName, newItem)
+    return await dynamoDB.putItem(this._tableName, newItem)
   }
 
   /**
    * @param {UserKey} key
-   * @param {User} item
+   * @param {UserInput} item
+   * @returns {Promise<User>}
    */
-  update(key, item) {
+  async update(key, item) {
     const updated = { ...item, updatedAt: new Date().toISOString() }
-    return dynamoDB.updateItem(this._tableName, key, updated)
+    const updatedItem = await dynamoDB.updateItem(this._tableName, key, updated)
+    return updatedItem.Attributes
   }
 
   /**
    * @param {UserKey} key
    */
-  delete(key) {
-    return dynamoDB.deleteItem(this._tableName, key)
+  async delete(key) {
+    await dynamoDB.deleteItem(this._tableName, key)
   }
 }
 

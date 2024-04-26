@@ -1,5 +1,4 @@
-const { InstallationInput } = require("../models/input/installationInput.model")
-const { InstallationKey } = require("../models/installation.model")
+const { InstallationInput, InstallationKey } = require("../models/installation.model")
 const { dynamoDB } = require("../services/dynamo.service")
 const { getTableName } = require("../utils/utils")
 
@@ -10,38 +9,45 @@ class InstallationRepository {
 
   /**
    * @param {InstallationKey} key
+   * @returns {Promise<InstallationInput>}
    */
-  get(key) {
-    return dynamoDB.getItem(this._tableName, key)
+  async get(key) {
+    const item = await dynamoDB.getItem(this._tableName, key)
+    return item.Item
   }
 
   /**
    * @param {InstallationKey} key
+   * @returns {Promise<InstallationInput[]>}
    */
-  query(key) {
-    return dynamoDB.query(this._tableName, key)
+  async query(key) {
+    const item = await dynamoDB.query(this._tableName, key)
+    return item.Items ?? []
   }
 
   /**
    * @param {InstallationInput} item
    */
-  put(item) {
-    return dynamoDB.putItem(this._tableName, item)
+  async put(item) {
+    return await dynamoDB.putItem(this._tableName, item)
   }
 
   /**
    * @param {InstallationKey} key
    * @param {InstallationInput} item
+   * @returns {Promise<InstallationInput>}
    */
-  update(key, item) {
-    return dynamoDB.updateItem(this._tableName, key, item)
+  async update(key, item) {
+    const updatedItem = await dynamoDB.updateItem(this._tableName, key, item)
+    return updatedItem.Attributes
   }
 
   /**
    * @param {InstallationKey} key
+   * @returns {Promise<void>}
    */
-  delete(key) {
-    return dynamoDB.deleteItem(this._tableName, key)
+  async delete(key) {
+    await dynamoDB.deleteItem(this._tableName, key)
   }
 }
 

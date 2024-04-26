@@ -149,6 +149,66 @@ resources: # CloudFormation template syntax
             Projection:
               ProjectionType: ALL
 
+    Users:
+      Type: AWS::DynamoDB::Table
+      Properties:
+        TableName: "Users-${env:ENV_NAME}"
+        AttributeDefinitions:
+          - AttributeName: id
+            AttributeType: S
+        KeySchema:
+          - AttributeName: entityType
+            KeyType: HASH
+        BillingMode: PAY_PER_REQUEST
+
+    Plans:
+      Type: AWS::DynamoDB::Table
+      Properties:
+        TableName: "Plans-${env:ENV_NAME}"
+        AttributeDefinitions:
+          - AttributeName: userId
+            AttributeType: S
+          - AttributeName: subscriptionId
+            AttributeType: S
+        KeySchema:
+          - AttributeName: userId
+            KeyType: HASH
+          - AttributeName: subscriptionId
+            KeyType: RANGE
+        BillingMode: PAY_PER_REQUEST
+
+    Actions:
+      Type: AWS::DynamoDB::Table
+      Properties:
+        TableName: "Actions-${env:ENV_NAME}"
+        AttributeDefinitions:
+          - AttributeName: userId
+            AttributeType: S
+          - AttributeName: id
+            AttributeType: S
+        KeySchema:
+          - AttributeName: userId
+            KeyType: HASH
+          - AttributeName: id
+            KeyType: RANGE
+        BillingMode: PAY_PER_REQUEST
+
+    Instructions:
+      Type: AWS::DynamoDB::Table
+      Properties:
+        TableName: "Instructions-${env:ENV_NAME}"
+        AttributeDefinitions:
+          - AttributeName: userId
+            AttributeType: S
+          - AttributeName: id
+            AttributeType: S
+        KeySchema:
+          - AttributeName: userId
+            KeyType: HASH
+          - AttributeName: id
+            KeyType: RANGE
+        BillingMode: PAY_PER_REQUEST
+
     EventLogGroup:
       Type: AWS::Logs::LogGroup
       Properties:

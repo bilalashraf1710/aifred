@@ -55,10 +55,10 @@ class DynamoDBInstallationStore {
       logger?.info(`Fetching ${installationType} installation data for ${id}`)
       const items = await installationRepository.query({ entityType, id })
 
-      if (!items.Count) {
+      if (!items.length) {
         throw new Error(`Installation not found for ${installationType} ${id}`)
       }
-      return items.Items[0].installationData
+      return items[0].installationData
     } catch (error) {
       logger?.warn("DynamoDBInstallationStore - Error in fetching installation data:: ", error)
       throw error

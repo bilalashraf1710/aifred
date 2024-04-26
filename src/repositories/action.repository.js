@@ -1,5 +1,7 @@
+const { Action, ActionKey, ActionInput } = require("../models/action.model")
 const { dynamoDB } = require("../services/dynamo.service")
 const { getTableName } = require("../utils/utils")
+const { randomUUID } = require("crypto")
 
 class ActionRepository {
   constructor() {
@@ -7,39 +9,48 @@ class ActionRepository {
   }
 
   /**
-   * @param {object} key
+   * @param {ActionKey} key
+   * @returns {Promise<Action>}
    */
-  get(key) {
-    return dynamoDB.getItem(this._tableName, key)
+  async get(key) {
+    const item = await dynamoDB.getItem(this._tableName, key)
+    return item.Item
   }
 
   /**
-   * @param {object} key
+   * @param {ActionKey} key
+   * @returns {Promise<Action[]>}
    */
-  query(key) {
-    return dynamoDB.query(this._tableName, key)
+  async query(key) {
+    const item = await dynamoDB.query(this._tableName, key)
+    return item.Items ?? []
   }
 
   /**
-   * @param {object} item
+   * @param {ActionInput} item
    */
-  put(item) {
-    return dynamoDB.putItem(this._tableName, item)
+  async put(item) {
+    const action = { ...item, id: randomUUID(), createdAt: new Date().toISOString() }
+    return await dynamoDB.putItem(this._tableName, action)
   }
 
   /**
-   * @param {object} key
-   * @param {object} item
+   * @param {ActionKey} key
+   * @param {ActionInput} item
+   * @returns {Promise<Action>}
    */
-  update(key, item) {
-    return dynamoDB.updateItem(this._tableName, key, item)
+  async update(key, item) {
+    const updated = { ...item, updatedAt: new Date().toISOString() }
+    const updatedItem = await dynamoDB.updateItem(this._tableName, key, updated)
+    return updatedItem.Attributes
   }
 
   /**
-   * @param {object} key
+   * @param {ActionKey} key
+   * @returns {Promise<void>}
    */
-  delete(key) {
-    return dynamoDB.deleteItem(this._tableName, key)
+  async delete(key) {
+    await dynamoDB.deleteItem(this._tableName, key)
   }
 }
 

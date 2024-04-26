@@ -5,34 +5,22 @@ class User {
    */
   id
 
-  /**
-   * @type {string}
-   */
+  /** @type {string} */
   stripeId
 
-  /**
-   * @type {string}
-   */
+  /** @type {string} */
   email
 
-  /**
-   * @type {string}
-   */
+  /** @type {string} */
   name
 
-  /**
-   * @type {string | undefined}
-   */
+  /** @type {string | undefined} */
   teamId
 
-  /**
-   * @type {string | enterpriseId}
-   */
+  /** @type {string | enterpriseId} */
   enterpriseId
 
-  /**
-   * @type {string}
-   */
+  /** @type {string} */
   createdAt
 }
 
@@ -44,4 +32,21 @@ class UserKey {
   id
 }
 
-module.exports = { User, UserKey }
+class UserInput {
+  /** @type {string} */
+  id
+
+  /** @type {string} */
+  email
+
+  /** @type {string} */
+  name
+
+  /** @type {string | undefined} */
+  teamId
+
+  /** @type {string | enterpriseId} */
+  enterpriseId
+}
+
+module.exports = { User, UserInput, UserKey }

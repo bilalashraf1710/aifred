@@ -10,39 +10,42 @@ class PlanRepository {
   /**
    * @param {PlanKey} key
    */
-  get(key) {
-    return dynamoDB.getItem(this._tableName, key)
+  async get(key) {
+    const item = await dynamoDB.getItem(this._tableName, key)
+    return item.Item
   }
 
   /**
    * @param {Partial<PlanKey>} key
    */
-  query(key) {
-    return dynamoDB.query(this._tableName, key)
+  async query(key) {
+    const item = await dynamoDB.query(this._tableName, key)
+    return item.Items ?? []
   }
 
   /**
    * @param {Omit<Plan, 'createdAt'>} item
    */
-  put(item) {
+  async put(item) {
     const plan = { ...item, createdAt: new Date().toISOString() }
-    return dynamoDB.putItem(this._tableName, plan)
+    return await dynamoDB.putItem(this._tableName, plan)
   }
 
   /**
    * @param {PlanKey} key
    * @param {Omit<Plan, 'createdAt'>} item
    */
-  update(key, item) {
+  async update(key, item) {
     const updated = { ...item, updatedAt: new Date().toISOString() }
-    return dynamoDB.updateItem(this._tableName, key, updated)
+    const updatedItem = await dynamoDB.updateItem(this._tableName, key, updated)
+    return updatedItem.Attributes
   }
 
   /**
    * @param {PlanKey} key
    */
-  delete(key) {
-    return dynamoDB.deleteItem(this._tableName, key)
+  async delete(key) {
+    await dynamoDB.deleteItem(this._tableName, key)
   }
 }
 

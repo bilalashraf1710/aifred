@@ -9,10 +9,9 @@ class UserService {
    * @returns {Promise<Pick<User, 'id' | "stripeId">>}
    */
   async createUser({ id, email, name, teamId, enterpriseId }) {
-    const existingUser = await userRepository.get({ id })
-    if (existingUser.Item) {
-      const stripeId = existingUser.Item?.stripeId
-      console.log(`User with slackId ${id} and stripeId ${stripeId} already exists`)
+    const existing = await userRepository.get({ id })
+    if (existing) {
+      console.log(`User with slackId ${id} and stripeId ${existing.stripeId} already exists`)
       throw new Error(`User Already Exists`)
     }
 

@@ -11,30 +11,20 @@ const InstallationEntityType = Object.freeze({
  */
 
 class InstallationInput {
-  /**
-   * @type {keyof InstallationEntityType}
-   */
+  /** @type {keyof InstallationEntityType} */
   entityType
 
-  /**
-   * @type {string}
-   */
+  /** @type {string} */
   id
 
-  /**
-   * @type {InstallationData | undefined }
-   */
+  /** @type {InstallationData | undefined } */
   orgData
 
-  /**
-   * @type {InstallationData | undefined}
-   */
+  /** @type {InstallationData | undefined} */
   teamData
 
-  /**
-   * @type {Installation}
-   */
-  installation
+  /** @type {Installation} */
+  installationData
 }
 
 module.exports = { InstallationEntityType, InstallationInput }

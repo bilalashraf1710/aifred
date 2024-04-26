@@ -2,9 +2,18 @@
  * @description "Enum" containing Plan Status.
  */
 const PlanStatus = Object.freeze({
-  TRIAL: "TRIAL",
+  TRIALING: "TRIALING",
   ACTIVE: "ACTIVE",
   INACTIVE: "INACTIVE",
+})
+
+/**
+ * @description "Enum" containing Plan Names.
+ */
+const PlanNames = Object.freeze({
+  STARTER: "STARTER",
+  PROFESSIONAL: "PROFESSIONAL",
+  ENTERPRISE: "ENTERPRISE",
 })
 
 class Plan {
@@ -12,7 +21,7 @@ class Plan {
    * @description slackId
    * @type {string}
    */
-  slackId
+  userId
 
   /**
    * @type {string}
@@ -23,6 +32,11 @@ class Plan {
    * @type {keyof PlanStatus}
    */
   status
+
+  /**
+   * @type {keyof PlanNames}
+   */
+  name
 
   /**
    * @type {string}
@@ -54,7 +68,7 @@ class PlanKey {
   /**
    * @type {string}
    */
-  slackId
+  userId
 
   /**
    * @type {string}

@@ -26,7 +26,6 @@ const {
   handleHomeOpen,
   ACTION_UPDATE,
   INSTRUCTION_UPDATE,
-  homeController,
 } = require("./src/controllers/home.controller")
 
 const isOffline = process.env.IS_OFFLINE === "true"
@@ -80,8 +79,8 @@ app.shortcut("action_aifred_ask", askAIfredShortcut)
 app.action(/aifred_ask_option*/, askAIfredViewOption)
 
 // Home Tab Actions
-app.action(/^home_edit_or_delete_action_/, handleEditOrDeleteAction)
 app.action("home_add_action_or_instruction", handleAddInstructionOrAction)
+app.action(/^home_edit_or_delete_action_/, handleEditOrDeleteAction)
 app.action(/^home_edit_or_delete_instruction_/, handleEditOrDeleteInstruction)
 
 // Home Tab Actions - Views
