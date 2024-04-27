@@ -3,6 +3,7 @@ const { WebClient } = require("@slack/web-api")
 const { Request, Response } = require("express")
 const { userService } = require("../services/user.service")
 const { planService } = require("../services/plan.service")
+const { defaultCallbackSuccess } = require("../webhooks/callback.option")
 
 /**
  * @param {Installation} installation
@@ -29,10 +30,12 @@ async function success(installation, _installOptions, _req, res) {
     const trialPeriod = process.env.STRIPE_TRIAL_PERIOD_DAYS
     await planService.createTrialPlan(newUser.stripeId, id, trialPeriod)
 
-    return res.send("successful!")
+    return defaultCallbackSuccess(installation, _installOptions, _req, res)
+    // return res.send("successful!")
   } catch (error) {
     if (error.message === "User Already Exists") {
-      return res.send("successful!")
+      return defaultCallbackSuccess(installation, _installOptions, _req, res)
+      // return res.send("successful!")
     }
     console.log("Error in saving user data", error)
     return res.send("failure")
