@@ -1,5 +1,5 @@
 // Default function to call when OAuth flow is successful
-export function defaultCallbackSuccess(installation, _options, _req, res) {
+function defaultCallbackSuccess(installation, _options, _req, res) {
   let redirectUrl
 
   if (isNotOrgInstall(installation) && installation.appId !== undefined) {
@@ -52,9 +52,11 @@ function isNotOrgInstall(installation) {
   return !isOrgInstall(installation)
 }
 
-export function escapeHtml(input) {
+function escapeHtml(input) {
   if (input) {
     return input.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#x27;")
   }
   return ""
 }
+
+module.exports = { defaultCallbackSuccess }
