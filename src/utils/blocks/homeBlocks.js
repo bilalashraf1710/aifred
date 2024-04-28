@@ -168,7 +168,7 @@ const getDeleteInstructionView = (callback_id) => {
  * @param {string} callback_id
  * @returns {ModalView}
  */
-const getDeleteActionView = (callback_id) => {
+const getDeleteActionView = (callback_id, name) => {
   return {
     type: "modal",
     callback_id,
@@ -180,7 +180,7 @@ const getDeleteActionView = (callback_id) => {
         type: "section",
         text: {
           type: "mrkdwn",
-          text: "Are you sure that you want to delete the custom action *xxxx*?\nYou won't be able to use it anymore.",
+          text: `Are you sure that you want to delete the custom action *${name}*?\nYou won't be able to use it anymore.`,
         },
       },
     ],

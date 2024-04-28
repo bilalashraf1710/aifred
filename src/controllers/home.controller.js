@@ -87,7 +87,7 @@ async function handleEditOrDeleteAction({ ack, body, client, action, logger }) {
 
     let view
     if (option === "edit") view = getActionView(item, `${ACTION_UPDATE}${actionId}`)
-    else view = getDeleteActionView(`home_delete_action_${actionId}`)
+    else view = getDeleteActionView(`home_delete_action_${actionId}`, item.name)
 
     await client.views.open({ trigger_id: body.trigger_id, view })
   } catch (error) {

@@ -53,7 +53,7 @@ const receiver = new ExpressReceiver({
     callbackOptions: { success: installer.success },
   },
   installationStore: isOffline ? new FileInstallationStore() : new DynamoDBInstallationStore(),
-  processBeforeResponse: true, // Required to avoid latency issues with AWS Lambda
+  // processBeforeResponse: true, // Required to avoid latency issues with AWS Lambda
 })
 
 const app = new App({
