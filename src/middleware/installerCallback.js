@@ -4,6 +4,7 @@ const { Request, Response } = require("express")
 const { userService } = require("../services/user.service")
 const { planService } = require("../services/plan.service")
 const { defaultCallbackSuccess } = require("../webhooks/callback.option")
+const { onboardingBlock } = require("../utils/blocks/onboardBlocks")
 
 /**
  * @param {Installation} installation
@@ -29,6 +30,12 @@ async function success(installation, _installOptions, _req, res) {
 
     const trialPeriod = process.env.STRIPE_TRIAL_PERIOD_DAYS
     await planService.createTrialPlan(newUser.stripeId, id, trialPeriod)
+
+    await client.chat.postMessage({
+      token: installation.bot.token,
+      channel: installation.user.id,
+      blocks: onboardingBlock,
+    })
 
     return defaultCallbackSuccess(installation, _installOptions, _req, res)
     // return res.send("successful!")
