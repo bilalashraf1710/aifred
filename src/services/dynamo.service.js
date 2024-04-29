@@ -24,7 +24,7 @@ class DynamoDB {
   /**
    * @description Get item from DynamoDB table by primary key
    * @param {string} TableName
-   * @param {EntityKey | SentimentKey} Key
+   * @param {object} Key
    * @returns {Promise<GetCommandOutput>}
    * @example
    * await getItem("TableName", { entityType: "USER", id: "U06M832AP7G" })
@@ -36,7 +36,7 @@ class DynamoDB {
   /**
    * @description Query items from DynamoDB table by entity type and id
    * @param {string} TableName
-   * @param {EntityKey | SentimentKey} Key
+   * @param {object} Key
    * @returns {Promise<QueryCommandOutput>}
    * @example
    * await query("TableName", { entityType: "USER", id: "U06M832AP7G" })
@@ -87,7 +87,7 @@ class DynamoDB {
   /**
    * @description Update item in DynamoDB table
    * @param {string} TableName
-   * @param {EntityKey | SentimentKey} Key
+   * @param {object} Key
    * @param {Record<string, NativeAttributeValue>} Item
    * @returns {Promise<UpdateCommandOutput>}
    * @example
@@ -122,7 +122,7 @@ class DynamoDB {
   /**
    * @description Delete item from DynamoDB table by primary key
    * @param {string} TableName
-   * @param {EntityKey | SentimentKey} Key
+   * @param {object} Key
    * @returns {Promise<DeleteCommandOutput>}
    * @example
    * await deleteItem("TableName", { entityType: "USER", id: "U06M832AP7G" })
@@ -161,27 +161,5 @@ class DynamoDB {
     return DynamoDBDocumentClient.from(client, translateConfig)
   }
 }
-
-/**
- * @typedef {object} EntityKey
- * @property {string} id
- * @property {string} entityType
- */
-
-/**
- * @type {EntityKey} EntityKey
- */
-let EntityKey
-
-/**
- * @typedef {object} SentimentKey
- * @property {string} id
- * @property {string} userId
- */
-
-/**
- * @type {SentimentKey} SentimentKey
- */
-let SentimentKey
 
 module.exports = { dynamoDB: new DynamoDB() }

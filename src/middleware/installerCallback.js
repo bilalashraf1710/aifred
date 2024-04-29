@@ -28,7 +28,7 @@ async function success(installation, _installOptions, _req, res) {
 
     const newUser = await userService.createUser({ id, name, email, teamId, enterpriseId })
 
-    const trialPeriod = process.env.STRIPE_TRIAL_PERIOD_DAYS
+    const trialPeriod = Number(process.env.STRIPE_TRIAL_PERIOD_DAYS || 0) || undefined
     await planService.createTrialPlan(newUser.stripeId, id, trialPeriod)
 
     await client.chat.postMessage({
