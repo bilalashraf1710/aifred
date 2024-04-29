@@ -12,6 +12,9 @@ const {
   chatWithAIfredShortcut,
   chatWithAIfredView,
 } = require("./src/controllers/chat.controller")
+const { WebClient } = require("@slack/web-api") // comes bundled with @slack/bolt
+const { dynamoDB } = require("./src/services/dynamo.service")
+const { onboardingBlock } = require("./src/utils/blocks/onboardBlocks")
 
 const {
   deleteCustomInstruction,
