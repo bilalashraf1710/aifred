@@ -9,13 +9,6 @@ async function chatWithAIfred({ event, logger, context, client }) {
   try {
     logger.info("ChatWithAIfred - chatting with bot", event)
 
-    if (event.headers["X-Slack-Retry-Num"]) {
-      logger.info("Retry Header found")
-      return {
-        statusCode: 200,
-        body: "",
-      }
-    }
     const { text, channel, ts, thread_ts } = event
     const thread = thread_ts || ts
 
@@ -32,13 +25,6 @@ async function chatWithAIfredModify({ event, client, logger, context }) {
   try {
     logger.info("chatWithAIfredModify - Updating a chat message", event)
 
-    if (event.headers["X-Slack-Retry-Num"]) {
-      logger.info("Retry Header found")
-      return {
-        statusCode: 200,
-        body: "",
-      }
-    }
     const { channel } = event
     const { thread_ts, ts, text, subtype } = event.message
     const threadTS = thread_ts || ts
@@ -67,14 +53,6 @@ async function chatWithAIfredModify({ event, client, logger, context }) {
 async function chatWithAIfredDelete({ event, client, context, logger }) {
   try {
     logger.info("chatWithAIfredDelete - Deleting a chat message with bot", event)
-
-    if (event.headers["X-Slack-Retry-Num"]) {
-      logger.info("Retry Header found")
-      return {
-        statusCode: 200,
-        body: "",
-      }
-    }
 
     const { channel } = event
     const { thread_ts, ts, bot_id } = event.previous_message
