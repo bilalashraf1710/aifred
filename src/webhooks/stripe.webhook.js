@@ -40,7 +40,7 @@ async function stripeWebhookHandler(req, res) {
         throw new Error(`Unhandled event type ${event.type}`)
     }
   } catch (error) {
-    console.error("stripe webhook - Error", error)
+    console.log("stripe webhook - Error", error)
   }
 
   return res.send()

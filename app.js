@@ -39,6 +39,8 @@ const SLACK_APP_SCOPES = [
   "im:history",
   "im:write",
   "mpim:history",
+  "users:read",
+  "users:read.email",
 ]
 
 const receiver = new ExpressReceiver({
