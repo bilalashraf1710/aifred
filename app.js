@@ -3,6 +3,8 @@ const { FileInstallationStore } = require("@slack/oauth")
 const { DynamoDBInstallationStore } = require("./src/middleware/installationStore")
 const installer = require("./src/middleware/installerCallback")
 const { expressApp } = require("./src/customRouter")
+const { useInteractionMiddleware } = require("./src/middleware/interaction.middleware")
+const { messageMiddlewares, noUpdateMessage, noDeleteMessagesByBot } = require("./src/middleware/message.middleware")
 
 const { askAIfredCommand, askAIfredShortcut, askAIfredView, askAIfredViewOption } = require("./src/controllers/ask.controller")
 const {
@@ -39,6 +41,8 @@ const SLACK_APP_SCOPES = [
   "im:history",
   "im:write",
   "mpim:history",
+  "users:read",
+  "users:read.email",
 ]
 
 const receiver = new ExpressReceiver({
@@ -63,14 +67,14 @@ const app = new App({
 })
 
 // chat
-app.message("", chatWithAIfred)
-app.event("app_mention", chatWithAIfred)
+app.message("", ...messageMiddlewares, useInteractionMiddleware, chatWithAIfred)
+app.event("app_mention", ...messageMiddlewares, useInteractionMiddleware, chatWithAIfred)
 
 app.shortcut("action_aifred_chat", chatWithAIfredShortcut)
 app.view(/chat_with_aifred_modal/, chatWithAIfredView)
 
-app.message(subtype("message_changed"), chatWithAIfredModify)
-app.message(subtype("message_deleted"), chatWithAIfredDelete)
+app.message(subtype("message_changed"), ...messageMiddlewares, noUpdateMessage, useInteractionMiddleware, chatWithAIfredModify)
+app.message(subtype("message_deleted"), ...messageMiddlewares, noDeleteMessagesByBot, chatWithAIfredDelete)
 
 // ask
 app.view(/aifred_ask_modal*/, askAIfredView)

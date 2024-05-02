@@ -16,6 +16,7 @@ class PlanService {
     const options = { trialPeriodDays, metadata: { slackId } }
     const subscription = await stripeService.createStarterSubscription(stripeId, priceId, options)
 
+    const interactions = parseInt(product.metadata.credits)
     await planRepository.put({
       subscriptionId: subscription.id,
       userId: slackId,
@@ -23,8 +24,8 @@ class PlanService {
       startDate: new Date(subscription.current_period_start * 1000).toISOString(),
       endDate: new Date(subscription.current_period_end * 1000).toISOString(),
       status: subscription.status?.toUpperCase(),
-      interactions: product.metadata.credits,
-      interactionsLeft: product.metadata.credits,
+      interactions,
+      interactionsLeft: interactions,
     })
     return subscription
   }
@@ -50,17 +51,19 @@ class PlanService {
     } else {
       const product = await stripeService.getProduct(event.plan?.product)
 
+      const interactions = parseInt(product.metadata.credits)
       item = {
+        subscriptionId,
         name: product.name,
-        interactions: product.metadata.credits,
-        interactionsLeft: product.metadata.credits,
+        interactions,
+        interactionsLeft: interactions,
         startDate: new Date(event.current_period_start * 1000).toISOString(),
         endDate: new Date(event.current_period_end * 1000).toISOString(),
         status: event.status,
       }
     }
 
-    await planRepository.update({ userId, subscriptionId }, item)
+    await planRepository.update({ userId }, item)
   }
 
   /**
@@ -78,6 +81,13 @@ class PlanService {
 
     const item = { status: "inactive" }
     await planRepository.update({ userId, subscriptionId }, item)
+  }
+
+  /**
+   * @param {string} userId
+   */
+  async decrementPlanCredits(userId) {
+    return await planRepository.decrementCredits({ userId })
   }
 }
 

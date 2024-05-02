@@ -55,10 +55,9 @@ async function chatWithAIfredDelete({ event, client, context, logger }) {
     logger.info("chatWithAIfredDelete - Deleting a chat message with bot", event)
 
     const { channel } = event
-    const { thread_ts, ts, bot_id } = event.previous_message
+    const { thread_ts, ts } = event.previous_message
     const threadTS = thread_ts || ts
 
-    if (bot_id) return
     await deleteChatAIfred({ channel, thread_ts: threadTS, ts, context, logger, client })
   } catch (error) {
     logger.info("chatWithAIfredDelete - Error: ", error)
@@ -68,7 +67,7 @@ async function chatWithAIfredDelete({ event, client, context, logger }) {
 /**
  * @param {SlackShortcutMiddlewareArgs & AllMiddlewareArgs<StringIndexed>} shortcut
  */
-async function chatWithAIfredShortcut({ ack, client, shortcut }) {
+async function chatWithAIfredShortcut({ ack, client, logger, shortcut }) {
   try {
     logger.info("chatWithAIfredShortcut - Opening modal for chat")
 

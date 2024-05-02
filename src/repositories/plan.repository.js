@@ -17,6 +17,7 @@ class PlanRepository {
 
   /**
    * @param {Partial<PlanKey>} key
+   * @returns {Promise<Plan[]>}
    */
   async query(key) {
     const item = await dynamoDB.query(this._tableName, key)
@@ -34,6 +35,7 @@ class PlanRepository {
   /**
    * @param {PlanKey} key
    * @param {Omit<Plan, 'createdAt'>} item
+   * @returns {Promise<Plan>}
    */
   async update(key, item) {
     const updated = { ...item, updatedAt: new Date().toISOString() }
@@ -43,6 +45,24 @@ class PlanRepository {
 
   /**
    * @param {PlanKey} key
+   * @returns {Promise<Plan>}
+   */
+  async decrementCredits(key) {
+    const InputCommand = {
+      UpdateExpression: `SET #il = #il - :dec`,
+      ConditionExpression: `#il > :limit`,
+      ExpressionAttributeNames: { "#il": "interactionsLeft" },
+      ExpressionAttributeValues: { ":dec": 1, ":limit": 0 },
+      ReturnValues: "NONE",
+    }
+
+    const updatedItem = await dynamoDB.updateByCommand(this._tableName, key, InputCommand)
+    return updatedItem.Attributes
+  }
+
+  /**
+   * @param {PlanKey} key
+   *  @returns {Promise<void>}
    */
   async delete(key) {
     await dynamoDB.deleteItem(this._tableName, key)
