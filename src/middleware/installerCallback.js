@@ -1,9 +1,10 @@
 const { Installation, InstallURLOptions } = require("@slack/bolt")
+const { defaultCallbackSuccess } = require("@slack/oauth")
 const { WebClient } = require("@slack/web-api")
 const { Request, Response } = require("express")
 const { userService } = require("../services/user.service")
 const { planService } = require("../services/plan.service")
-const { defaultCallbackSuccess } = require("../webhooks/callback.option")
+const { onboardingBlock } = require("../utils/blocks/onboardBlocks")
 
 /**
  * @param {Installation} installation
@@ -27,8 +28,14 @@ async function success(installation, _installOptions, _req, res) {
 
     const newUser = await userService.createUser({ id, name, email, teamId, enterpriseId })
 
-    const trialPeriod = process.env.STRIPE_TRIAL_PERIOD_DAYS
+    const trialPeriod = Number(process.env.STRIPE_TRIAL_PERIOD_DAYS || 0) || undefined
     await planService.createTrialPlan(newUser.stripeId, id, trialPeriod)
+
+    await client.chat.postMessage({
+      token: installation.bot.token,
+      channel: installation.user.id,
+      blocks: onboardingBlock,
+    })
 
     return defaultCallbackSuccess(installation, _installOptions, _req, res)
     // return res.send("successful!")

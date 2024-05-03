@@ -23,7 +23,7 @@ async function chatWithAIfred({ event, logger, context, client }) {
  */
 async function chatWithAIfredModify({ event, client, logger, context }) {
   try {
-    logger.info("chatWithAIfredModify - Updating a chat message")
+    logger.info("chatWithAIfredModify - Updating a chat message", event)
 
     const { channel } = event
     const { thread_ts, ts, text, subtype } = event.message
@@ -52,13 +52,12 @@ async function chatWithAIfredModify({ event, client, logger, context }) {
  */
 async function chatWithAIfredDelete({ event, client, context, logger }) {
   try {
-    logger.info("chatWithAIfredDelete - Deleting a chat message with bot")
+    logger.info("chatWithAIfredDelete - Deleting a chat message with bot", event)
 
     const { channel } = event
-    const { thread_ts, ts, bot_id } = event.previous_message
+    const { thread_ts, ts } = event.previous_message
     const threadTS = thread_ts || ts
 
-    if (bot_id) return
     await deleteChatAIfred({ channel, thread_ts: threadTS, ts, context, logger, client })
   } catch (error) {
     logger.info("chatWithAIfredDelete - Error: ", error)
@@ -68,7 +67,7 @@ async function chatWithAIfredDelete({ event, client, context, logger }) {
 /**
  * @param {SlackShortcutMiddlewareArgs & AllMiddlewareArgs<StringIndexed>} shortcut
  */
-async function chatWithAIfredShortcut({ ack, client, shortcut }) {
+async function chatWithAIfredShortcut({ ack, client, logger, shortcut }) {
   try {
     logger.info("chatWithAIfredShortcut - Opening modal for chat")
 

@@ -60,7 +60,7 @@ class DynamoDBInstallationStore {
       }
       return items[0].installationData
     } catch (error) {
-      logger?.warn("DynamoDBInstallationStore - Error in fetching installation data:: ", error)
+      logger?.info("DynamoDBInstallationStore - Error in fetching installation data:: ", error)
       throw error
     }
   }

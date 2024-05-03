@@ -2,11 +2,9 @@ const express = require("express")
 const { stripeWebhookHandler } = require("./webhooks/stripe.webhook")
 
 const router = express.Router()
+const app = express()
 
-router.get("/health-check", (_req, res) => {
-  res.status(200).send("Health check information displayed here!")
-})
+app.get("/health-check", (_req, res) => res.status(200).send("Health check information!"))
+app.post("/webhook", express.raw({ type: "*/*" }), stripeWebhookHandler)
 
-router.post("/webhook", express.raw({ type: "application/json" }), stripeWebhookHandler)
-
-module.exports = { expressRouter: router }
+module.exports = { expressRouter: router, expressApp: app }

@@ -1,31 +1,40 @@
 const { stripeService } = require("../services/stripe.service")
-const { planRepository } = require("../repositories/plan.repository")
+const { Request, Response } = require("express")
+const { planService } = require("../services/plan.service")
 
-async function stripeWebhookHandler(request, response) {
-  console.log("STRIPE WEBHOOK HANDLER", request)
-  const signature = request.headers["stripe-signature"]
+/**
+ *
+ * @param {Request} req
+ * @param {Response} res
+ * @returns
+ */
+async function stripeWebhookHandler(req, res) {
+  const sig = req.headers["stripe-signature"]
+  const body = JSON.parse(req.body.toString())
 
+  // req ->
   let event
   try {
-    event = stripeService.getWebhookEvent(request.body, signature)
+    event = stripeService.getWebhookEvent(JSON.stringify(body), sig)
   } catch (error) {
     console.log(`Webhook Error: ${error.message}`)
-    return response.status(400).send(`Webhook Error: ${error.message}`)
+    // res.status(400).send(`Webhook Error: ${error.message}`)
   }
 
-  console.log(event.data?.object)
-  const subscriptionId = event.data?.object.id
-  const plans = await planRepository.query({ subscriptionId })
+  event = body.data.object
+  const type = body.type
 
-  console.log("plan", plans[0])
-  // Handle the event
+  console.log(type, event)
+
   try {
-    switch (event.type) {
+    switch (type) {
       case "customer.subscription.updated":
-        console.log(event)
+        await planService.updatePlanFromStripe(event)
         break
       case "customer.subscription.deleted":
-        console.log(event)
+        await planService.cancelPlanFromStripe(event)
+        break
+      case "invoice.paid":
         break
       default:
         throw new Error(`Unhandled event type ${event.type}`)
@@ -34,8 +43,7 @@ async function stripeWebhookHandler(request, response) {
     console.error("stripe webhook - Error", error)
   }
 
-  // Return a 200 response to acknowledge receipt of the event
-  return response.send()
+  return res.send()
 }
 
 module.exports = { stripeWebhookHandler }

@@ -29,7 +29,7 @@ const getHomeView = (stripe, plan, actionBlockKit, instructionBlockKit) => {
         text: {
           type: "mrkdwn",
           text:
-            `Plan: *${plan?.name || "STARTER"}* (${plan?.status})\n` +
+            `Plan: *${plan?.name.toUpperCase() || "STARTER"}* (${plan?.status.toUpperCase() || "TRIALING"})\n` +
             `Monthly Credits Available: *${plan?.interactionsLeft}/${plan?.interactions}*\n` +
             `Billing Start Date: *${new Date(plan?.startDate).toISOString().split("T")[0]}*\n` +
             `Next Renewal: *${new Date(plan?.endDate).toISOString().split("T")[0]}*`,
@@ -43,6 +43,7 @@ const getHomeView = (stripe, plan, actionBlockKit, instructionBlockKit) => {
             text: { type: "plain_text", text: "Manage Plan", emoji: true },
             value: "details",
             url: stripe,
+            action_id: "stripe_billing_session",
           },
         ],
       },

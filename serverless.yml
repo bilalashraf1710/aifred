@@ -168,13 +168,9 @@ resources: # CloudFormation template syntax
         AttributeDefinitions:
           - AttributeName: userId
             AttributeType: S
-          - AttributeName: subscriptionId
-            AttributeType: S
         KeySchema:
           - AttributeName: userId
             KeyType: HASH
-          - AttributeName: subscriptionId
-            KeyType: RANGE
         BillingMode: PAY_PER_REQUEST
 
     Actions:

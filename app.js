@@ -2,7 +2,9 @@ const { App, ExpressReceiver, LogLevel, subtype } = require("@slack/bolt")
 const { FileInstallationStore } = require("@slack/oauth")
 const { DynamoDBInstallationStore } = require("./src/middleware/installationStore")
 const installer = require("./src/middleware/installerCallback")
-const { expressRouter } = require("./src/customRouter")
+const { expressApp } = require("./src/customRouter")
+const { useInteractionMiddleware } = require("./src/middleware/interaction.middleware")
+const { messageMiddlewares, noUpdateMessage, noDeleteMessagesByBot } = require("./src/middleware/message.middleware")
 
 const { askAIfredCommand, askAIfredShortcut, askAIfredView, askAIfredViewOption } = require("./src/controllers/ask.controller")
 const {
@@ -51,6 +53,8 @@ const SLACK_APP_SCOPES = [
   "im:history",
   "im:write",
   "mpim:history",
+  "users:read",
+  "users:read.email",
 ]
 
 const receiver = new ExpressReceiver({
@@ -58,7 +62,7 @@ const receiver = new ExpressReceiver({
   clientId: process.env.SLACK_CLIENT_ID,
   clientSecret: process.env.SLACK_CLIENT_SECRET,
   stateSecret: process.env.SLACK_STATE_SECRET,
-  router: expressRouter,
+  app: expressApp,
   scopes: SLACK_APP_SCOPES,
   installerOptions: {
     userScopes: ["chat:write"],
@@ -75,14 +79,14 @@ const app = new App({
 })
 
 // chat
-app.message("", chatWithAIfred)
-app.event("app_mention", chatWithAIfred)
+app.message("", ...messageMiddlewares, useInteractionMiddleware, chatWithAIfred)
+app.event("app_mention", ...messageMiddlewares, useInteractionMiddleware, chatWithAIfred)
 
 app.shortcut("action_aifred_chat", chatWithAIfredShortcut)
 app.view(/chat_with_aifred_modal/, chatWithAIfredView)
 
-app.message(subtype("message_changed"), chatWithAIfredModify)
-app.message(subtype("message_deleted"), chatWithAIfredDelete)
+app.message(subtype("message_changed"), ...messageMiddlewares, noUpdateMessage, useInteractionMiddleware, chatWithAIfredModify)
+app.message(subtype("message_deleted"), ...messageMiddlewares, noDeleteMessagesByBot, chatWithAIfredDelete)
 
 // ask
 app.view(/aifred_ask_modal*/, askAIfredView)
@@ -94,10 +98,12 @@ app.action(/aifred_ask_option*/, askAIfredViewOption)
 app.action("home_add_action_or_instruction", handleAddInstructionOrAction)
 app.action(/^home_edit_or_delete_action_/, handleEditOrDeleteAction)
 app.action(/^home_edit_or_delete_instruction_/, handleEditOrDeleteInstruction)
+app.action("stripe_billing_session", async ({ ack }) => {
+  await ack()
+})
 
 // Home Tab Actions - Views
-app.event("app_home_opened", handleHomeOpen) //homeController.viewOpened
-// app.action("app_home_approve", homeController.manageSubscription)
+app.event("app_home_opened", handleHomeOpen)
 
 app.view("home_action_save", saveAction)
 app.view("home_instruction_save", saveInstruction)

@@ -1,7 +1,5 @@
 const stripe = require("stripe")(process.env.STRIPE_API_KEY, { apiVersion: "2023-10-16" })
 
-const STRIPE_STARTER_PLAN_PRICE = "price_1P87y7HhmESxggs6ILVZmNus"
-
 class StripeService {
   /**
    * @description create a new user in stripe
@@ -15,15 +13,18 @@ class StripeService {
 
   /**
    * @param {string} stripeCustomerId
-   * @param {number | undefined} trialPeriodDays
+   * @param {string} priceId
+   * @param {object} options
+   * @param {number | undefined} options.trialPeriodDays
+   * @param {object | undefined} options.metadata
    * @returns {Promise<any>}
    */
-  async createSubscription(stripeCustomerId, trialPeriodDays) {
+  async createStarterSubscription(stripeCustomerId, priceId, { trialPeriodDays, metadata } = {}) {
     return await stripe.subscriptions.create({
       customer: stripeCustomerId,
-      items: [{ price: STRIPE_STARTER_PLAN_PRICE, quantity: 1 }],
+      items: [{ price: priceId, quantity: 1 }],
       trial_period_days: trialPeriodDays,
-      // off_session: true,
+      metadata,
     })
   }
 
@@ -71,10 +72,8 @@ class StripeService {
    * @returns {Promise<any>}
    */
   async createBillingSession(id) {
-    return stripe.billingPortal.sessions.create({
-      customer: id,
-      return_url: "https://google.com/",
-    })
+    const returnUrl = "https://google.com/"
+    return stripe.billingPortal.sessions.create({ customer: id, return_url: returnUrl })
   }
 
   /**
