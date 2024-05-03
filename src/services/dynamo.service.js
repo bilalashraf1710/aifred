@@ -13,6 +13,7 @@ const {
   DeleteCommandOutput,
   TranslateConfig,
   UpdateCommand,
+  UpdateCommandInput,
   UpdateCommandOutput,
 } = require("@aws-sdk/lib-dynamodb")
 
@@ -110,12 +111,31 @@ class DynamoDB {
       return acc
     }, {})
 
-    const expressions = itemKeys.map((k) => `#${k} = :${k}`)
-    const UpdateExpression = `SET ${expressions.join(", ")}`
-
+    const UpdateExpression = `SET ${itemKeys.map((k) => `#${k} = :${k}`).join(", ")}`
     const ReturnValues = "ALL_NEW"
 
     const params = { TableName, Key, UpdateExpression, ExpressionAttributeNames, ExpressionAttributeValues, ReturnValues }
+    return this.client.send(new UpdateCommand(params))
+  }
+  /**
+   * @description Update item in DynamoDB table
+   * @param {string} TableName
+   * @param {object} Key
+   * @param {UpdateCommandInput} InputCommand
+   * @returns {Promise<UpdateCommandOutput>}
+   * @example
+   * await updateItem(
+   *   "TableName",
+   *   { entityType: "USER", id: "U06M832AP7G" },
+   *   {
+   *     ExpressionAttributesName = { "#orgId": 'orgId' },
+   *     ExpressionAttributesValue = { ":value": 'ORG' },
+   *     UpdateExpression = "SET #orgId = :value"
+   *   }
+   * })
+   */
+  updateByCommand(TableName = "", Key = {}, InputCommand = {}) {
+    const params = { TableName, Key, ...InputCommand }
     return this.client.send(new UpdateCommand(params))
   }
 
