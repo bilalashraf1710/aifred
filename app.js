@@ -27,6 +27,18 @@ const {
   ACTION_UPDATE,
   INSTRUCTION_UPDATE,
 } = require("./src/controllers/home.controller")
+const {
+  askAlfredAnythingCommand,
+  askAlfredAnythingShortcut,
+  askAlfredAnythingView,
+  translateView,
+  translateFreeTextAction,
+  translateFreeTextView,
+  translationResultView,
+  selectLanguageView,
+  radioSelectAction,
+  thinkingView,
+} = require("./src/controllers/askAnything.controller")
 
 const isOffline = process.env.IS_OFFLINE === "true"
 
@@ -93,5 +105,17 @@ app.view(/^home_delete_action_/, deleteCustomAction)
 app.view(new RegExp(`^${ACTION_UPDATE}`), updateAction)
 app.view(/^home_delete_instruction_/, deleteCustomInstruction)
 app.view(new RegExp(`^${INSTRUCTION_UPDATE}`), updateInstruction)
+
+// Ask Alfred Anything
+app.command("/ask-aifred-anything", askAlfredAnythingCommand)
+app.shortcut("ask-alfred-anything", askAlfredAnythingShortcut)
+app.view("askAlfredAnything", askAlfredAnythingView)
+app.view("translate_modal", translateView)
+app.action("translate_free_text_button", translateFreeTextAction)
+app.view("translateFreeTextModal", translateFreeTextView)
+app.view("selectLanguageModal", selectLanguageView)
+app.action("radio_button_select", radioSelectAction)
+app.view("translationResultModal", translationResultView)
+app.view("thinkingModal", thinkingView)
 
 module.exports = app

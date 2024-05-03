@@ -20,6 +20,20 @@ const offsetSlackTimestamp = (ts, offset) => {
 }
 
 /**
+ * @description Offset Slack timestamp by given amount (in seconds).
+ * @param {SlackTimestamp} ts
+ * @param {Number} offset in seconds
+ * @returns {SlackTimestamp}
+ * @throws {TypeError} if `ts` is not a valid Slack timestamp
+ */
+const reverseOffsetSlackTimestamp = (ts, offset) => {
+  if (!slackTimestampRegExp.test(ts || "")) {
+    throw TypeError(`${ts} is not a valid Slack Timestamp`)
+  }
+  return (Number(ts) - offset).toFixed(6).toString()
+}
+
+/**
  * @description Get the current timestamp in Slack format.
  * @returns {SlackTimestamp}
  */
@@ -32,4 +46,4 @@ const getCurrentSlackTimestamp = () => {
  */
 let SlackTimestamp
 
-module.exports = { SlackTimestamp, offsetSlackTimestamp, getCurrentSlackTimestamp }
+module.exports = { SlackTimestamp, offsetSlackTimestamp, getCurrentSlackTimestamp, reverseOffsetSlackTimestamp }

@@ -157,7 +157,7 @@ resources: # CloudFormation template syntax
           - AttributeName: id
             AttributeType: S
         KeySchema:
-          - AttributeName: entityType
+          - AttributeName: id
             KeyType: HASH
         BillingMode: PAY_PER_REQUEST
 
