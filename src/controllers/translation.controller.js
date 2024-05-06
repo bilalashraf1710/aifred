@@ -26,7 +26,9 @@ async function translateFreeTextAction({ ack, client, body, view }) {
   try {
     await ack()
 
-    const freeTextView = getFreeTextBlock(body?.view?.private_metadata)
+    const private_metadata = JSON.parse(body?.view?.private_metadata || "{}")
+    private_metadata.isFreeText = true
+    const freeTextView = getFreeTextBlock(JSON.stringify(private_metadata))
     await client.views.update({
       view_id: body.view.id,
       hash: body.view.hash,
@@ -57,7 +59,7 @@ async function translateFreeTextView({ view, ack, body, client }) {
           thread_ts: getCurrentSlackTimestamp(),
         },
       ],
-      "AIfredAsk",
+      "Translate",
       language
     )
     const newTranslation = translation.split("\n").filter((t) => t.length > 0)
@@ -105,7 +107,7 @@ async function selectLanguageView({ view, ack, body, client, context }) {
           ? result.messages.filter((reply) => reply.ts >= private_metadata.message)
           : result.messages.filter((reply) => reply.ts === private_metadata.message)
 
-      const translation = await invokeAgainstTarget({ text: "" }, replies, "AIfredAsk", language)
+      const translation = await invokeAgainstTarget({ text: "" }, replies, "Translate", language)
       const newTranslation = translation.split("\n").filter((t) => t.length > 0)
 
       private_metadata.response = JSON.stringify(newTranslation)
@@ -157,13 +159,13 @@ async function selectLanguageView({ view, ack, body, client, context }) {
               ],
             },
           ]
-          private_metadata.response = ""
+          private_metadata.response = "No unread Messages"
           await client.views.update({
             view_id: thinkingModal.view.id,
             view: getAskAifredResultModal(noUnread, JSON.stringify(private_metadata), private_metadata.selectedOption),
           })
         } else {
-          const messagePromises = replies.map((r) => invokeAgainstTarget({ text: "" }, r.messages, "AIfredAsk", language))
+          const messagePromises = replies.map((r) => invokeAgainstTarget({ text: "" }, r.messages, "Translate", language))
           const translation = await Promise.all(messagePromises)
           const elements = translation.map((text) => {
             return {
@@ -203,14 +205,14 @@ async function selectLanguageView({ view, ack, body, client, context }) {
               ],
             },
           ]
-          private_metadata.response = ""
+          private_metadata.response = "No Messages in the last 7 days"
 
           await client.views.update({
             view_id: thinkingModal.view.id,
             view: getAskAifredResultModal(noMessages, JSON.stringify(private_metadata), private_metadata.selectedOption),
           })
         } else {
-          const promises = conversation.messages.map((message) => invokeAgainstTarget({ text: "" }, [message], "AIfredAsk", language))
+          const promises = conversation.messages.map((message) => invokeAgainstTarget({ text: "" }, [message], "Translate", language))
           const newTranslation = await Promise.all(promises)
           const elements = newTranslation.map((text) => {
             return {
@@ -249,7 +251,7 @@ async function selectLanguageView({ view, ack, body, client, context }) {
               ],
             },
           ]
-          private_metadata.response = ""
+          private_metadata.response = "No Latest Messages"
 
           await client.views.update({
             view_id: thinkingModal.view.id,
@@ -267,7 +269,7 @@ async function selectLanguageView({ view, ack, body, client, context }) {
           const aiPromises = []
           replies.forEach((reply) => {
             reply.messages.forEach((message) => {
-              const promise = invokeAgainstTarget({ text: "" }, [message], "AIfredAsk", language)
+              const promise = invokeAgainstTarget({ text: "" }, [message], "Translate", language)
               aiPromises.push(promise)
             })
           })

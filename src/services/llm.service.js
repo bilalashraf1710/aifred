@@ -9,6 +9,7 @@ const requireText = require("require-text")
 const askPrompt = requireText("../assets/prompts/initial/askPrompt.txt", require)
 const rephrasePrompt = requireText("../assets/prompts/initial/rephrasePrompt.txt", require)
 const chatPrompt = requireText("../assets/prompts/initial/chatPrompt.txt", require)
+const translatePrompt = requireText("../assets/prompts/ask/translateITPrompt.txt", require)
 
 /**
  * @description LLM agent that rephrases target text with given user instructions
@@ -57,6 +58,8 @@ class LLM {
         return askPrompt
       case "AIfredChat":
         return chatPrompt
+      case "Translate":
+        return translatePrompt
       default:
         return rephrasePrompt
     }

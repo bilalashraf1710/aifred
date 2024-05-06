@@ -92,10 +92,9 @@ async function thinkingView({ ack }) {
   }
 }
 
-async function translationResultView({ ack, view, client, context }) {
+async function translationResultView({ ack, view, client, context, body }) {
   try {
     await ack()
-    const tableName = process.env.DYNAMO_SENTIMENT_TABLE_NAME
     const private_metadata = JSON.parse(view.private_metadata)
     const item = {
       userId: context.userId,
@@ -105,8 +104,20 @@ async function translationResultView({ ack, view, client, context }) {
       response: private_metadata.response,
       sentiment: view.state.values.feedback_select.feedback_action.selected_option.text.text,
     }
-    sentimentRepository.put(item)
+    await sentimentRepository.put(item)
     const response = JSON.parse(private_metadata.response)
+    //     if (private_metadata.isFreeText) {
+    //       if (response instanceof String) {
+    //         await client.chat.postMessage({ channel: body.user.id || "", text: response, token: context.userToken })
+    //       } else {
+    //         let text = ""
+    //         response.forEach((r) => {
+    //           text = "• " + text + r + "\n"
+    //         })
+    //         await client.chat.postMessage({ channel: body.user.id || "", text: response, token: context.userToken })
+    //       }
+    //       return
+    //     }
     if (private_metadata.type === AskAnythingType.GLOBAL) {
       if (response instanceof String) {
         await client.chat.postMessage({ channel: private_metadata.channel || "", text: response, token: context.userToken })
