@@ -1,12 +1,13 @@
 const { getAskAnythingBlock } = require("../utils/blocks/askAifredAnythingBlocks")
 const { getTranslateBlock } = require("../utils/blocks/translateBlocks")
-const { randomUUID } = require("node:crypto")
-// const { dynamoDB } = require("../services/dynamo.service")
+const { sentimentRepository } = require("../repositories/sentiment.repository")
+const { getCurrentSlackTimestamp } = require("../utils/slack")
+const { AskAnythingType } = require("../utils/enums/askAnything.enum")
 
 async function askAlfredAnythingCommand({ ack, client, body }) {
   try {
     await ack()
-    let private_metadata = { type: "command" }
+    let private_metadata = { type: AskAnythingType.COMMAND }
     await client.views.open({
       trigger_id: body.trigger_id,
       view: getAskAnythingBlock({ private_metadata: JSON.stringify(private_metadata) }),
@@ -26,12 +27,12 @@ async function askAlfredAnythingShortcut({ ack, client, body, shortcut }) {
       private_metadata = {
         channel: shortcut.channel.id,
         message: shortcut.message_ts,
-        type: "message",
+        type: AskAnythingType.MESSAGE,
         thread: body.message.thread_ts || body.message.ts,
       }
 
     //Global command
-    if (body.type === "shortcut") private_metadata = { type: "global" }
+    if (body.type === "shortcut") private_metadata = { type: AskAnythingType.GLOBAL }
 
     await client.views.open({
       trigger_id: shortcut.trigger_id,
@@ -46,7 +47,7 @@ async function askAlfredAnythingView({ ack, client, body, view }) {
   try {
     const private_metadata = JSON.parse(view.private_metadata)
     const selectedOption = view.state.values.g58kB.radio_button_select.selected_option.value
-    private_metadata.flow = selectedOption
+    private_metadata.selectedOption = selectedOption
 
     let flowView
     switch (selectedOption) {
@@ -94,23 +95,19 @@ async function thinkingView({ ack }) {
 async function translationResultView({ ack, view, client, context }) {
   try {
     await ack()
-    // save the sentiment
     const tableName = process.env.DYNAMO_SENTIMENT_TABLE_NAME
     const private_metadata = JSON.parse(view.private_metadata)
     const item = {
-      id: randomUUID(),
       userId: context.userId,
       teamId: context.teamId,
       type: "translate",
       message: private_metadata.thread || getCurrentSlackTimestamp(),
       response: private_metadata.response,
-      createdAt: new Date().toISOString(),
       sentiment: view.state.values.feedback_select.feedback_action.selected_option.text.text,
-      updatedAt: new Date().toISOString(),
     }
-    //     await dynamoDB.putItem(tableName, item)
+    sentimentRepository.put(item)
     const response = JSON.parse(private_metadata.response)
-    if (private_metadata.type === "global") {
+    if (private_metadata.type === AskAnythingType.GLOBAL) {
       if (response instanceof String) {
         await client.chat.postMessage({ channel: private_metadata.channel || "", text: response, token: context.userToken })
       } else {
@@ -140,7 +137,7 @@ async function translationResultView({ ack, view, client, context }) {
       }
     }
   } catch (e) {
-    console.log("Error Occurred in thinkingView:", e)
+    console.log("Error Occurred in translationResultView:", e)
   }
 }
 
@@ -151,4 +148,5 @@ module.exports = {
   translationResultView,
   acknowledgeOnly,
   thinkingView,
+  AskAnythingType,
 }

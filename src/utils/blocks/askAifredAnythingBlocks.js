@@ -4,7 +4,7 @@ const getAskAnythingBlock = ({ private_metadata }) => {
   return {
     type: "modal",
     private_metadata,
-    callback_id: "askAlfredAnything",
+    callback_id: "ask_aifred_anything",
     title: {
       type: "plain_text",
       text: "Ask Me Anything",

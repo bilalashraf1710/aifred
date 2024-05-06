@@ -1,70 +1,6 @@
+const { AskAnythingType, MessageContext } = require("../enums/askAnything.enum")
+
 const getTranslateBlock = ({ private_metadata, type }) => {
-  let initial_option, options
-
-  if (type === "message") {
-    options = [
-      {
-        text: {
-          type: "plain_text",
-          text: "This message",
-        },
-        value: "this_message",
-      },
-      {
-        text: {
-          type: "plain_text",
-          text: "This message and responses",
-        },
-        value: "message_and_response",
-      },
-    ]
-    initial_option = {
-      text: {
-        type: "plain_text",
-        text: "This message",
-      },
-      value: "this_message",
-    }
-  } else if (type === "global" || type === "command") {
-    options = [
-      {
-        text: {
-          type: "plain_text",
-          text: "Unread messages (and responses)",
-        },
-        value: "unread_messages",
-      },
-      {
-        text: {
-          type: "plain_text",
-          text: "Last 7 days",
-        },
-        value: "last_7_days",
-      },
-      {
-        text: {
-          type: "plain_text",
-          text: "Latest message (and responses)",
-        },
-        value: "latest_message",
-      },
-      {
-        text: {
-          type: "plain_text",
-          text: "Custom dates...",
-        },
-        value: "custom_dates",
-      },
-    ]
-    initial_option = {
-      text: {
-        type: "plain_text",
-        text: "Unread messages (and responses)",
-      },
-      value: "unread_messages",
-    }
-  }
-
   return {
     type: "modal",
     callback_id: "translate_modal",
@@ -137,8 +73,70 @@ const getTranslateBlock = ({ private_metadata, type }) => {
             type: "plain_text",
             text: "Select an option",
           },
-          initial_option,
-          options,
+          initial_option:
+            type === AskAnythingType.MESSAGE
+              ? {
+                  text: {
+                    type: "plain_text",
+                    text: "This message",
+                  },
+                  value: MessageContext.THIS_MESSAGE,
+                }
+              : {
+                  text: {
+                    type: "plain_text",
+                    text: "Unread messages (and responses)",
+                  },
+                  value: MessageContext.UNREAD_MESSAGES,
+                },
+          options:
+            type === AskAnythingType.MESSAGE
+              ? [
+                  {
+                    text: {
+                      type: "plain_text",
+                      text: "This message",
+                    },
+                    value: MessageContext.THIS_MESSAGE,
+                  },
+                  {
+                    text: {
+                      type: "plain_text",
+                      text: "This message and responses",
+                    },
+                    value: MessageContext.MESSAGE_AND_RESPONSE,
+                  },
+                ]
+              : [
+                  {
+                    text: {
+                      type: "plain_text",
+                      text: "Unread messages (and responses)",
+                    },
+                    value: MessageContext.UNREAD_MESSAGES,
+                  },
+                  {
+                    text: {
+                      type: "plain_text",
+                      text: "Last 7 days",
+                    },
+                    value: MessageContext.LAST_7_DAYS,
+                  },
+                  {
+                    text: {
+                      type: "plain_text",
+                      text: "Latest message (and responses)",
+                    },
+                    value: MessageContext.LATEST_MESSAGES,
+                  },
+                  {
+                    text: {
+                      type: "plain_text",
+                      text: "Custom dates...",
+                    },
+                    value: MessageContext.CUSTOM_DATES,
+                  },
+                ],
           action_id: "message_context_action",
         },
         label: {
