@@ -1,3 +1,5 @@
+const { feedbackBlocks, getResultDescription, getResultTitle, getRichBlockHeader } = require("./askAifredResultBlocks")
+
 const getAskAnythingBlock = ({ private_metadata }) => {
   return {
     type: "modal",
@@ -88,7 +90,7 @@ const getAskAnythingBlock = ({ private_metadata }) => {
 const getThinkingModal = () => {
   return {
     type: "modal",
-    callback_id: "thinkingModal",
+    callback_id: "thinking_modal",
     title: {
       type: "plain_text",
       text: "Thinking..",
@@ -131,4 +133,68 @@ const getThinkingModal = () => {
   }
 }
 
-module.exports = { getAskAnythingBlock, getThinkingModal }
+const getAskAifredResultModal = (elements = [], private_metadata, flow) => {
+  return {
+    type: "modal",
+    private_metadata,
+    callback_id: "translation_result_modal",
+    title: getResultTitle(flow),
+    submit: {
+      type: "plain_text",
+      text: "Send As Me, Alfred",
+    },
+    close: {
+      type: "plain_text",
+      text: "Close",
+    },
+    blocks: [
+      {
+        type: "section",
+        text: {
+          type: "mrkdwn",
+          text: getResultDescription(flow),
+        },
+      },
+      {
+        type: "input",
+        block_id: "rich_text_block",
+        label: {
+          type: "plain_text",
+          text: getRichBlockHeader(flow),
+        },
+        element: {
+          type: "rich_text_input",
+          action_id: "rich_text_input_action",
+          initial_value: {
+            type: "rich_text",
+            elements: [
+              {
+                type: "rich_text_list",
+                elements,
+                style: "bullet",
+                indent: 0,
+                border: 1,
+              },
+            ],
+          },
+          dispatch_action_config: {
+            trigger_actions_on: ["on_character_entered"],
+          },
+          focus_on_load: true,
+        },
+      },
+      ...feedbackBlocks,
+      {
+        type: "context",
+        elements: [
+          {
+            type: "mrkdwn",
+            text: "If you click *Send As Me, Alfred*, I'll post the text in the Slack channel *#xyz* as a *Reply in thread* written by you. It won't appear as me, Alfred, your AI-butler.",
+          },
+        ],
+      },
+    ],
+  }
+}
+
+module.exports = { getAskAnythingBlock, getThinkingModal, getAskAifredResultModal }

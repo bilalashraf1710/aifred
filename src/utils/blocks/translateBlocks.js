@@ -150,10 +150,11 @@ const getTranslateBlock = ({ private_metadata, type }) => {
   }
 }
 
-const getFreeTextBlock = () => {
+const getFreeTextBlock = (private_metadata = "") => {
   return {
     type: "modal",
-    callback_id: "translateFreeTextModal",
+    callback_id: "translate_free_text_modal",
+    private_metadata,
     title: {
       type: "plain_text",
       text: "Translate",
@@ -248,7 +249,7 @@ const getFreeTextBlock = () => {
 const getSelectLanguageModal = ({ private_metadata }) => {
   return {
     type: "modal",
-    callback_id: "selectLanguageModal",
+    callback_id: "select_language_modal",
     private_metadata,
     title: {
       type: "plain_text",
@@ -327,132 +328,4 @@ const getSelectLanguageModal = ({ private_metadata }) => {
   }
 }
 
-const getTranslationResultModal = (elements = [], private_metadata) => {
-  return {
-    type: "modal",
-    private_metadata,
-    callback_id: "translationResultModal",
-    title: {
-      type: "plain_text",
-      text: "Voilà, Your Answer!",
-    },
-    submit: {
-      type: "plain_text",
-      text: "Send As Me, Alfred",
-    },
-    close: {
-      type: "plain_text",
-      text: "Close",
-    },
-    blocks: [
-      {
-        type: "section",
-        text: {
-          type: "mrkdwn",
-          text: "Here's your translation!\nIf you need adjustments or more translations, just let me know.",
-        },
-      },
-      {
-        type: "input",
-        block_id: "rich_text_block",
-        label: {
-          type: "plain_text",
-          text: "Translated Text",
-        },
-        element: {
-          type: "rich_text_input",
-          action_id: "rich_text_input_action",
-          initial_value: {
-            type: "rich_text",
-            elements: [
-              {
-                type: "rich_text_list",
-                elements,
-                style: "bullet",
-                indent: 0,
-                border: 1,
-              },
-            ],
-          },
-          dispatch_action_config: {
-            trigger_actions_on: ["on_character_entered"],
-          },
-          focus_on_load: true,
-        },
-      },
-      {
-        type: "input",
-        block_id: "feedback_select",
-        element: {
-          type: "static_select",
-          placeholder: {
-            type: "plain_text",
-            text: "Select a rating",
-          },
-          options: [
-            {
-              text: {
-                type: "plain_text",
-                text: ":star-struck: Awesome",
-              },
-              value: "awesome",
-            },
-            {
-              text: {
-                type: "plain_text",
-                text: ":smile: Good",
-              },
-              value: "good",
-            },
-            {
-              text: {
-                type: "plain_text",
-                text: ":neutral_face: Okay",
-              },
-              value: "okay",
-            },
-            {
-              text: {
-                type: "plain_text",
-                text: ":slightly_frowning_face: Poor",
-              },
-              value: "poor",
-            },
-            {
-              text: {
-                type: "plain_text",
-                text: ":thumbsdown: Unhelpful",
-              },
-              value: "unhelpful",
-            },
-          ],
-          action_id: "feedback_action",
-        },
-        label: {
-          type: "plain_text",
-          text: "Curious to know, how well did I do?",
-        },
-      },
-      {
-        type: "context",
-        elements: [
-          {
-            type: "mrkdwn",
-            text: "\n\n",
-          },
-        ],
-      },
-      {
-        type: "context",
-        elements: [
-          {
-            type: "mrkdwn",
-            text: "If you click *Send As Me, Alfred*, I'll post the text in the Slack channel *#xyz* as a *Reply in thread* written by you. It won't appear as me, Alfred, your AI-butler.",
-          },
-        ],
-      },
-    ],
-  }
-}
-
-module.exports = { getTranslateBlock, getFreeTextBlock, getSelectLanguageModal, getTranslationResultModal }
+module.exports = { getTranslateBlock, getFreeTextBlock, getSelectLanguageModal }
