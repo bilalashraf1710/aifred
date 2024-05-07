@@ -17,6 +17,15 @@ class Cloudwatch {
 
    * const cw = new Cloudwatch()
    * await cw.sendEvent(logStreamName, event)
+   *
+   * Example sending event for newUsers:
+   * await cw.sendEvent("newUsers", {user: "123y", action:"newUsers", extraFields:"extraFields"})
+   *
+   * Example sending event for payments:
+   * await cw.sendEvent("payments", {user: "123y", action:"payments", extraFields:"extraFields"})
+   *
+   * Example sending event for commands:
+   * await cw.sendEvent("commands", {user: "123y", action:"commands", extraFields:"extraFields"})
    */
   async sendEvent(category, event) {
     try {
