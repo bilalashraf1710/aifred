@@ -96,16 +96,17 @@ async function translationResultView({ ack, view, client, context, body }) {
   try {
     await ack()
     const private_metadata = JSON.parse(view.private_metadata)
+    //TODO: Firstly, save response when it is generated. and here, get response from db
     const item = {
       userId: context.userId,
       teamId: context.teamId,
       type: "translate",
       message: private_metadata.thread || getCurrentSlackTimestamp(),
-      response: private_metadata.response,
+      response: "JSON.parse(private_metadata.response)",
       sentiment: view.state.values.feedback_select.feedback_action.selected_option.text.text,
     }
     await sentimentRepository.put(item)
-    const response = JSON.parse(private_metadata.response)
+    const response = "JSON.parse(private_metadata.response)"
     //     if (private_metadata.isFreeText) {
     //       if (response instanceof String) {
     //         await client.chat.postMessage({ channel: body.user.id || "", text: response, token: context.userToken })

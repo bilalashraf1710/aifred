@@ -197,4 +197,59 @@ const getAskAifredResultModal = (elements = [], private_metadata, flow) => {
   }
 }
 
-module.exports = { getAskAnythingBlock, getThinkingModal, getAskAifredResultModal }
+const getAskAifredAnswerModal = (elements = [], private_metadata, flow) => {
+  return {
+    type: "modal",
+    private_metadata,
+    callback_id: "translation_result_modal",
+    title: getResultTitle(flow),
+    submit: {
+      type: "plain_text",
+      text: "Send As Me, Alfred",
+    },
+    close: {
+      type: "plain_text",
+      text: "Close",
+    },
+    blocks: [
+      {
+        type: "section",
+        text: {
+          type: "mrkdwn",
+          text: getResultDescription(flow),
+        },
+      },
+      {
+        type: "input",
+        block_id: "rich_text_block",
+        label: {
+          type: "plain_text",
+          text: getRichBlockHeader(flow),
+        },
+        element: {
+          type: "rich_text_input",
+          action_id: "rich_text_input_action",
+          initial_value: {
+            type: "rich_text",
+            elements,
+          },
+          dispatch_action_config: {
+            trigger_actions_on: ["on_character_entered"],
+          },
+          focus_on_load: true,
+        },
+      },
+      ...feedbackBlocks,
+      {
+        type: "context",
+        elements: [
+          {
+            type: "mrkdwn",
+            text: "If you click *Send As Me, Alfred*, I'll post the text in the Slack channel *#xyz* as a *Reply in thread* written by you. It won't appear as me, Alfred, your AI-butler.",
+          },
+        ],
+      },
+    ],
+  }
+}
+module.exports = { getAskAnythingBlock, getThinkingModal, getAskAifredResultModal, getAskAifredAnswerModal }

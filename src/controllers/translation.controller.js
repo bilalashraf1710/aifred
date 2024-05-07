@@ -2,7 +2,7 @@ const { getThinkingModal } = require("../utils/blocks/askAifredAnythingBlocks")
 const { getFreeTextBlock, getSelectLanguageModal } = require("../utils/blocks/translateBlocks")
 const { invokeAgainstTarget } = require("../services/langChain")
 const { reverseOffsetSlackTimestamp, getCurrentSlackTimestamp } = require("../utils/slack")
-const { getAskAifredResultModal } = require("../utils/blocks/askAifredAnythingBlocks")
+const { getAskAifredResultModal, getAskAifredAnswerModal } = require("../utils/blocks/askAifredAnythingBlocks")
 const { AskAnythingType, MessageContext } = require("../utils/enums/askAnything.enum")
 
 async function translateView({ client, view, ack, body }) {
@@ -51,7 +51,7 @@ async function translateFreeTextView({ view, ack, body, client }) {
       { text: "" },
       [
         {
-          user: "I",
+          user: "User",
           type: AskAnythingType.MESSAGE,
           ts: getCurrentSlackTimestamp(),
           text,
@@ -77,7 +77,6 @@ async function translateFreeTextView({ view, ack, body, client }) {
     })
 
     const private_metadata = JSON.parse(view?.private_metadata)
-    private_metadata.response = JSON.stringify(newTranslation)
     await client.views.update({
       view_id: thinkingModal.view.id,
       view: getAskAifredResultModal(elements, JSON.stringify(private_metadata), private_metadata.selectedOption),
@@ -107,24 +106,61 @@ async function selectLanguageView({ view, ack, body, client, context }) {
           ? result.messages.filter((reply) => reply.ts >= private_metadata.message)
           : result.messages.filter((reply) => reply.ts === private_metadata.message)
 
-      const translation = await invokeAgainstTarget({ text: "" }, replies, "Translate", language)
-      const newTranslation = translation.split("\n").filter((t) => t.length > 0)
-
-      private_metadata.response = JSON.stringify(newTranslation)
-      const elements = newTranslation.map((text) => {
-        return {
+      const promises = replies.map((reply) => invokeAgainstTarget({ text: "" }, [reply], "Translate", language))
+      const answer = await Promise.all(promises)
+      const outerElement = [
+        {
           type: "rich_text_section",
           elements: [
             {
+              type: "user",
+              user_id: replies[0].user,
+            },
+            {
               type: "text",
-              text,
+              text: ` - ${answer[0]}\n`,
             },
           ],
-        }
-      })
+        },
+        //
+      ]
+      let innerElement = []
+      for (let i = 1; i < replies.length; i++) {
+        innerElement.push({
+          type: "rich_text_section",
+          elements: [
+            {
+              type: "user",
+              user_id: replies[i].user,
+            },
+            {
+              type: "text",
+              text: ` - ${answer[i]}\n`,
+            },
+          ],
+        })
+      }
+
+      const elements = [
+        {
+          type: "rich_text_list",
+          elements: outerElement,
+          style: "bullet",
+          indent: 0,
+          border: 1,
+        },
+        {
+          type: "rich_text_list",
+          elements: innerElement,
+          style: "bullet",
+          indent: 1,
+        },
+      ]
+      const answerView = getAskAifredAnswerModal(elements, JSON.stringify(private_metadata), private_metadata.selectedOption)
+      console.log("answerView", JSON.stringify(answerView))
       await client.views.update({
         view_id: thinkingModal.view.id,
-        view: getAskAifredResultModal(elements, JSON.stringify(private_metadata), private_metadata.selectedOption),
+        view: answerView,
       })
     } else {
       if (private_metadata.messageContext === MessageContext.UNREAD_MESSAGES) {
@@ -159,7 +195,6 @@ async function selectLanguageView({ view, ack, body, client, context }) {
               ],
             },
           ]
-          private_metadata.response = "No unread Messages"
           await client.views.update({
             view_id: thinkingModal.view.id,
             view: getAskAifredResultModal(noUnread, JSON.stringify(private_metadata), private_metadata.selectedOption),
@@ -178,7 +213,6 @@ async function selectLanguageView({ view, ack, body, client, context }) {
               ],
             }
           })
-          private_metadata.response = JSON.stringify(translation)
           await client.views.update({
             view_id: thinkingModal.view.id,
             view: getAskAifredResultModal(elements, JSON.stringify(private_metadata), private_metadata.selectedOption),
@@ -205,7 +239,6 @@ async function selectLanguageView({ view, ack, body, client, context }) {
               ],
             },
           ]
-          private_metadata.response = "No Messages in the last 7 days"
 
           await client.views.update({
             view_id: thinkingModal.view.id,
@@ -214,18 +247,23 @@ async function selectLanguageView({ view, ack, body, client, context }) {
         } else {
           const promises = conversation.messages.map((message) => invokeAgainstTarget({ text: "" }, [message], "Translate", language))
           const newTranslation = await Promise.all(promises)
+          let count = -1
           const elements = newTranslation.map((text) => {
+            count++
             return {
               type: "rich_text_section",
               elements: [
                 {
+                  type: "user",
+                  user_id: conversation.messages[count].user,
+                },
+                {
                   type: "text",
-                  text,
+                  text: ` - ${text}`,
                 },
               ],
             }
           })
-          private_metadata.response = JSON.stringify(newTranslation)
 
           await client.views.update({
             view_id: thinkingModal.view.id,
@@ -251,7 +289,6 @@ async function selectLanguageView({ view, ack, body, client, context }) {
               ],
             },
           ]
-          private_metadata.response = "No Latest Messages"
 
           await client.views.update({
             view_id: thinkingModal.view.id,
@@ -266,30 +303,65 @@ async function selectLanguageView({ view, ack, body, client, context }) {
             })
           )
           const replies = await Promise.all(promises)
-          const aiPromises = []
-          replies.forEach((reply) => {
-            reply.messages.forEach((message) => {
-              const promise = invokeAgainstTarget({ text: "" }, [message], "Translate", language)
-              aiPromises.push(promise)
-            })
-          })
-          const translation = await Promise.all(aiPromises)
-          const elements = translation.map((text) => {
-            return {
-              type: "rich_text_section",
-              elements: [
-                {
-                  type: "text",
-                  text,
-                },
-              ],
-            }
-          })
-          private_metadata.response = JSON.stringify(translation)
+          const promisesArray = replies.map((reply) =>
+            reply.messages.map((message) => invokeAgainstTarget({ text: "" }, [message], "Translate", language))
+          )
 
+          let count = -1
+          const elements = []
+          for (const arr of promisesArray) {
+            count++
+            const translations = await Promise.all(arr)
+            const outerElement = [
+              {
+                type: "rich_text_section",
+                elements: [
+                  {
+                    type: "user",
+                    user_id: replies[count].messages[0].user,
+                  },
+                  {
+                    type: "text",
+                    text: ` - ${translations[0]}\n`,
+                  },
+                ],
+              },
+            ]
+            let innerElement = []
+            for (let i = 1; i < translations.length; i++) {
+              innerElement.push({
+                type: "rich_text_section",
+                elements: [
+                  {
+                    type: "user",
+                    user_id: replies[count].messages[i].user,
+                  },
+                  {
+                    type: "text",
+                    text: ` - ${translations[i]}\n`,
+                  },
+                ],
+              })
+            }
+            elements.push(
+              {
+                type: "rich_text_list",
+                elements: outerElement,
+                style: "bullet",
+                indent: 0,
+                border: 1,
+              },
+              {
+                type: "rich_text_list",
+                elements: innerElement,
+                style: "bullet",
+                indent: 1,
+              }
+            )
+          }
           await client.views.update({
             view_id: thinkingModal.view.id,
-            view: getAskAifredResultModal(elements, JSON.stringify(private_metadata), private_metadata.selectedOption),
+            view: getAskAifredAnswerModal(elements, JSON.stringify(private_metadata), private_metadata.selectedOption),
           })
         }
       }
