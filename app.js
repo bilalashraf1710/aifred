@@ -113,7 +113,7 @@ app.view(/^home_delete_instruction_/, deleteCustomInstruction)
 app.view(new RegExp(`^${INSTRUCTION_UPDATE}`), updateInstruction)
 
 // Ask Alfred Anything
-app.command(/^\/ask_aifred_anything/, askAlfredAnythingCommand)
+app.command(/^\/ask_aifred_anything*/, askAlfredAnythingCommand)
 app.shortcut(/^ask_alfred_anything_.*/, askAlfredAnythingShortcut)
 app.view("ask_aifred_anything", askAlfredAnythingView)
 app.view("translate_modal", translateView)
