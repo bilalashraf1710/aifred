@@ -3,6 +3,7 @@ const { getTranslateBlock } = require("../utils/blocks/translateBlocks")
 const { sentimentRepository } = require("../repositories/sentiment.repository")
 const { getCurrentSlackTimestamp } = require("../utils/slack")
 const { AskAnythingType } = require("../utils/enums/askAnything.enum")
+const { dynamoDB } = require("../services/dynamo.service")
 
 async function askAlfredAnythingCommand({ ack, client, body }) {
   try {
@@ -95,58 +96,80 @@ async function thinkingView({ ack }) {
 async function translationResultView({ ack, view, client, context, body }) {
   try {
     await ack()
+    console.log("11")
+
     const private_metadata = JSON.parse(view.private_metadata)
+    console.log("12")
+
     //TODO: Firstly, save response when it is generated. and here, get response from db
+    const responseElement = await dynamoDB.getItem("responses-dev", { userId: body.user.id, ts: private_metadata.response })
+    console.log("13")
+
+    const blocks = JSON.parse(responseElement.Item.response)
+    console.log("responseElement", blocks)
     const item = {
       userId: context.userId,
       teamId: context.teamId,
       type: "translate",
       message: private_metadata.thread || getCurrentSlackTimestamp(),
-      response: "JSON.parse(private_metadata.response)",
+      response: private_metadata.response,
       sentiment: view.state.values.feedback_select.feedback_action.selected_option.text.text,
     }
+    console.log("14")
+
     await sentimentRepository.put(item)
-    const response = "JSON.parse(private_metadata.response)"
-    //     if (private_metadata.isFreeText) {
-    //       if (response instanceof String) {
-    //         await client.chat.postMessage({ channel: body.user.id || "", text: response, token: context.userToken })
-    //       } else {
-    //         let text = ""
-    //         response.forEach((r) => {
-    //           text = "• " + text + r + "\n"
-    //         })
-    //         await client.chat.postMessage({ channel: body.user.id || "", text: response, token: context.userToken })
-    //       }
-    //       return
-    //     }
+    console.log("1")
+    if (private_metadata?.isFreeText) {
+      await client.chat.postMessage({
+        channel: body.user.id || "",
+        blocks: [{ type: "rich_text", elements: blocks }],
+        token: context.userToken,
+      })
+      return
+    }
+    console.log("2")
+
     if (private_metadata.type === AskAnythingType.GLOBAL) {
-      if (response instanceof String) {
-        await client.chat.postMessage({ channel: private_metadata.channel || "", text: response, token: context.userToken })
-      } else {
-        const promises = response.map((r) =>
-          client.chat.postMessage({ channel: private_metadata.channel || "", text: r, token: context.userToken })
-        )
-        await Promise.all(promises)
-      }
+      await client.chat.postMessage({
+        channel: private_metadata.channel || "",
+        blocks: [{ type: "rich_text", elements: blocks }],
+        token: context.userToken,
+      })
+      //       if (response instanceof String) {
+      //         await client.chat.postMessage({ channel: private_metadata.channel || "", text: response, token: context.userToken })
+      //       } else {
+      //         const promises = response.map((r) =>
+      //           client.chat.postMessage({ channel: private_metadata.channel || "", text: r, token: context.userToken })
+      //         )
+      //         await Promise.all(promises)
+      //       }
     } else {
-      if (response instanceof String) {
-        await client.chat.postMessage({
-          channel: private_metadata.channel || "",
-          text: response,
-          token: context.userToken,
-          thread_ts: private_metadata.thread,
-        })
-      } else {
-        const promises = response.map((r) =>
-          client.chat.postMessage({
-            channel: private_metadata.channel || "",
-            text: r,
-            token: context.userToken,
-            thread_ts: private_metadata.thread,
-          })
-        )
-        await Promise.all(promises)
-      }
+      console.log("3")
+
+      await client.chat.postMessage({
+        channel: private_metadata.channel || "",
+        blocks: [{ type: "rich_text", elements: blocks }],
+        token: context.userToken,
+        thread_ts: private_metadata.thread,
+      })
+      //       if (response instanceof String) {
+      //         await client.chat.postMessage({
+      //           channel: private_metadata.channel || "",
+      //           text: response,
+      //           token: context.userToken,
+      //           thread_ts: private_metadata.thread,
+      //         })
+      //       } else {
+      //         const promises = response.map((r) =>
+      //           client.chat.postMessage({
+      //             channel: private_metadata.channel || "",
+      //             text: r,
+      //             token: context.userToken,
+      //             thread_ts: private_metadata.thread,
+      //           })
+      //         )
+      //         await Promise.all(promises)
+      //       }
     }
   } catch (e) {
     console.log("Error Occurred in translationResultView:", e)

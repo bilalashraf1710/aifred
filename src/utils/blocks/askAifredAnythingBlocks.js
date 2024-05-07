@@ -201,7 +201,7 @@ const getAskAifredAnswerModal = (elements = [], private_metadata, flow) => {
   return {
     type: "modal",
     private_metadata,
-    callback_id: "translation_result_modal",
+    callback_id: "translation_answer_modal",
     title: getResultTitle(flow),
     submit: {
       type: "plain_text",

@@ -113,7 +113,7 @@ app.view(/^home_delete_instruction_/, deleteCustomInstruction)
 app.view(new RegExp(`^${INSTRUCTION_UPDATE}`), updateInstruction)
 
 // Ask Alfred Anything
-app.command("/ask_aifred_anything", askAlfredAnythingCommand)
+app.command(/^\/ask_aifred_anything/, askAlfredAnythingCommand)
 app.shortcut(/^ask_alfred_anything_.*/, askAlfredAnythingShortcut)
 app.view("ask_aifred_anything", askAlfredAnythingView)
 app.view("translate_modal", translateView)
@@ -121,6 +121,7 @@ app.action("translate_free_text_button", translateFreeTextAction)
 app.view("translate_free_text_modal", translateFreeTextView)
 app.view("select_language_modal", selectLanguageView)
 app.action("radio_button_select", acknowledgeOnly)
+app.view("translation_answer_modal", translationResultView)
 app.view("translation_result_modal", translationResultView)
 app.view("thinking_modal", thinkingView)
 
