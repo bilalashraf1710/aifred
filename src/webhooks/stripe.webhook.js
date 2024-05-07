@@ -28,19 +28,18 @@ async function stripeWebhookHandler(req, res) {
 
   try {
     switch (type) {
-      case "customer.subscription.updated":
-        await planService.updatePlanFromStripe(event)
-        break
+      case "invoice.payment_failed":
       case "customer.subscription.deleted":
         await planService.cancelPlanFromStripe(event)
         break
-      case "invoice.paid":
+      case "invoice.payment_succeeded":
+        await planService.invoicePaymentSucceededFromStripe(event)
         break
       default:
-        throw new Error(`Unhandled event type ${event.type}`)
+        throw new Error(`Unhandled event type ${type}`)
     }
   } catch (error) {
-    console.log("stripe webhook - Error", error)
+    console.log("❌ [Stripe Webhook] - Error", error)
   }
 
   return res.send()

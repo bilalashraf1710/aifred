@@ -1,5 +1,6 @@
 const { Plan } = require("../models/plan.model")
 const { planRepository } = require("../repositories/plan.repository")
+const { getDateFromSeconds } = require("../utils/utils")
 const { stripeService } = require("./stripe.service")
 
 class PlanService {
@@ -21,8 +22,8 @@ class PlanService {
       subscriptionId: subscription.id,
       userId: slackId,
       name: product.name?.toUpperCase(),
-      startDate: new Date(subscription.current_period_start * 1000).toISOString(),
-      endDate: new Date(subscription.current_period_end * 1000).toISOString(),
+      startDate: getDateFromSeconds(subscription.current_period_start).toISOString(),
+      endDate: getDateFromSeconds(subscription.current_period_end).toISOString(),
       status: subscription.status?.toUpperCase(),
       interactions,
       interactionsLeft: interactions,
@@ -57,8 +58,8 @@ class PlanService {
         name: product.name,
         interactions,
         interactionsLeft: interactions,
-        startDate: new Date(event.current_period_start * 1000).toISOString(),
-        endDate: new Date(event.current_period_end * 1000).toISOString(),
+        startDate: getDateFromSeconds(event.current_period_start).toISOString(),
+        endDate: getDateFromSeconds(event.current_period_end).toISOString(),
         status: event.status,
       }
     }
@@ -71,16 +72,52 @@ class PlanService {
    * @returns {Promise<void>}
    */
   async cancelPlanFromStripe(event) {
-    const subscriptionId = event.id
-    const userId = event.metadata.slackId
+    try {
+      const userId = event.metadata?.slackId || event.subscription_details?.metadata.user
+      if (!userId) {
+        throw new Error("No userId in metadata")
+      }
 
-    if (!userId) {
-      console.log("X No Metadata with SlackId available")
-      throw new Error("X No Metadata with SlackId available")
+      await planRepository.update({ userId }, { status: "inactive" })
+    } catch (error) {
+      console.error(`❌ [PlanService] cancelPlanFromStripe - Error: `, error)
+      throw error
     }
+  }
 
-    const item = { status: "inactive" }
-    await planRepository.update({ userId, subscriptionId }, item)
+  /**
+   * @param {object} event
+   * @returns {Promise<void>}
+   */
+  async invoicePaymentSucceededFromStripe(event) {
+    try {
+      const subscriptionId = event.subscription
+      const subscription = await stripeService.getSubscription(subscriptionId)
+
+      const userId = subscription.metadata.slackId
+      if (!userId) {
+        throw new Error("No userId in metadata")
+      }
+
+      const productId = subscription.plan.product
+      const product = await stripeService.getProduct(productId)
+
+      const interactions = Number.parseInt(product.metadata.credits)
+      const item = {
+        subscriptionId,
+        interactions,
+        interactionsLeft: interactions,
+        name: product.name?.toUpperCase(),
+        startDate: getDateFromSeconds(subscription.current_period_start).toISOString(),
+        endDate: getDateFromSeconds(subscription.current_period_end).toISOString(),
+        status: "active",
+      }
+
+      await planRepository.update({ userId }, item)
+    } catch (error) {
+      console.error(`❌ [PlanService] invoicePaymentSucceededFromStripe - Error: `, error)
+      throw error
+    }
   }
 
   /**
