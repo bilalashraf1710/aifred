@@ -91,14 +91,15 @@ const getThinkingModal = () => {
   return {
     type: "modal",
     callback_id: "thinking_modal",
+    external_id: "thinking",
     title: {
       type: "plain_text",
       text: "Thinking..",
     },
-    submit: {
-      type: "plain_text",
-      text: "Ping Me Later, Alfred.",
-    },
+    //     submit: {
+    //       type: "plain_text",
+    //       text: "Ping Me Later, Alfred.",
+    //     },
     close: {
       type: "plain_text",
       text: "Stop, Alfred.",
@@ -120,15 +121,15 @@ const getThinkingModal = () => {
           },
         ],
       },
-      {
-        type: "context",
-        elements: [
-          {
-            type: "mrkdwn",
-            text: "If you click 'Ping Me Later, Alfred', I'll make sure to notify you in a DM once I've processed your request.",
-          },
-        ],
-      },
+      //       {
+      //         type: "context",
+      //         elements: [
+      //           {
+      //             type: "mrkdwn",
+      //             text: "If you click 'Ping Me Later, Alfred', I'll make sure to notify you in a DM once I've processed your request.",
+      //           },
+      //         ],
+      //       },
     ],
   }
 }

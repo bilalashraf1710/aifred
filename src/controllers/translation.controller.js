@@ -30,6 +30,7 @@ async function translateFreeTextAction({ ack, client, body, view }) {
     const private_metadata = JSON.parse(body?.view?.private_metadata || "{}")
     private_metadata.isFreeText = true
     const freeTextView = getFreeTextBlock(JSON.stringify(private_metadata))
+
     await client.views.update({
       view_id: body.view.id,
       hash: body.view.hash,
@@ -42,8 +43,8 @@ async function translateFreeTextAction({ ack, client, body, view }) {
 
 async function translateFreeTextView({ view, ack, body, client }) {
   try {
-    await ack()
-    const thinkingModal = await client.views.open({ trigger_id: body.trigger_id, view: getThinkingModal() })
+    const thinkingView = getThinkingModal()
+    await ack({ response_action: "update", view: thinkingView })
 
     const values = view.state.values
     const text = values.LmfV9?.plain_text_input_action?.value
@@ -89,14 +90,16 @@ async function translateFreeTextView({ view, ack, body, client }) {
       },
     ]
 
-    await dynamoDB.putItem("responses-dev", {
+    await dynamoDB.putItem("Responses-dev", {
       ts,
       userId: body.user.id,
       response: JSON.stringify(elements),
     })
+    const yours = getAskAifredAnswerModal(elements, JSON.stringify(private_metadata), private_metadata.selectedOption)
+    console.log("yours", JSON.stringify(yours))
     await client.views.update({
-      view_id: thinkingModal.view.id,
-      view: getAskAifredAnswerModal(elements, JSON.stringify(private_metadata), private_metadata.selectedOption),
+      external_id: thinkingView.external_id,
+      view: yours,
     })
   } catch (e) {
     console.log("Error Occurred in translateFreeTextView:", e)
@@ -104,14 +107,13 @@ async function translateFreeTextView({ view, ack, body, client }) {
 }
 async function selectLanguageView({ view, ack, body, client, context }) {
   try {
-    await ack()
-    const thinkingModal = await client.views.open({ trigger_id: body.trigger_id, view: getThinkingModal() })
+    const thinkingView = getThinkingModal()
+    await ack({ response_action: "update", view: thinkingView })
 
     const language = view.state.values.language_to.language_to_select.selected_option.text.text
     const private_metadata = JSON.parse(view.private_metadata)
 
     private_metadata.language = language
-    console.log("private_metadata", private_metadata)
     if (private_metadata.type === AskAnythingType.MESSAGE) {
       const result = await client.conversations.replies({
         token: context.userToken,
@@ -140,7 +142,6 @@ async function selectLanguageView({ view, ack, body, client, context }) {
             },
           ],
         },
-        //
       ]
       let innerElement = []
       for (let i = 1; i < replies.length; i++) {
@@ -159,32 +160,36 @@ async function selectLanguageView({ view, ack, body, client, context }) {
         })
       }
 
-      const elements = [
-        {
+      const elements = []
+      if (outerElement.length)
+        elements.push({
           type: "rich_text_list",
           elements: outerElement,
           style: "bullet",
           indent: 0,
           border: 1,
-        },
-        {
+        })
+
+      if (innerElement.length)
+        elements.push({
           type: "rich_text_list",
           elements: innerElement,
           style: "bullet",
           indent: 1,
-        },
-      ]
+        })
+
       const ts = getCurrentSlackTimestamp()
       private_metadata.response = ts
-      await dynamoDB.putItem("responses-dev", {
+      await dynamoDB.putItem("Responses-dev", {
         ts,
         userId: body.user.id,
         response: JSON.stringify(elements),
       })
-
+      const my = getAskAifredAnswerModal(elements, JSON.stringify(private_metadata), private_metadata.selectedOption)
+      console.log("\n\n\nmy", JSON.stringify(my))
       await client.views.update({
-        view_id: thinkingModal.view.id,
-        view: getAskAifredAnswerModal(elements, JSON.stringify(private_metadata), private_metadata.selectedOption),
+        external_id: thinkingView.external_id,
+        view: my,
       })
     } else {
       if (private_metadata.messageContext === MessageContext.UNREAD_MESSAGES) {
@@ -213,13 +218,13 @@ async function selectLanguageView({ view, ack, body, client, context }) {
           ]
           const ts = getCurrentSlackTimestamp()
           private_metadata.response = ts
-          await dynamoDB.putItem("responses-dev", {
+          await dynamoDB.putItem("Responses-dev", {
             ts,
             userId: body.user.id,
             response: JSON.stringify(noUnread),
           })
           await client.views.update({
-            view_id: thinkingModal.view.id,
+            external_id: thinkingView.external_id,
             view: getAskAifredResultModal(noUnread, JSON.stringify(private_metadata), private_metadata.selectedOption),
           })
         } else {
@@ -288,13 +293,13 @@ async function selectLanguageView({ view, ack, body, client, context }) {
           }
           const ts = getCurrentSlackTimestamp()
           private_metadata.response = ts
-          await dynamoDB.putItem("responses-dev", {
+          await dynamoDB.putItem("Responses-dev", {
             ts,
             userId: body.user.id,
             response: JSON.stringify(elements),
           })
           await client.views.update({
-            view_id: thinkingModal.view.id,
+            external_id: thinkingView.external_id,
             view: getAskAifredAnswerModal(elements, JSON.stringify(private_metadata), private_metadata.selectedOption),
           })
         }
@@ -321,13 +326,13 @@ async function selectLanguageView({ view, ack, body, client, context }) {
           ]
           const ts = getCurrentSlackTimestamp()
           private_metadata.response = ts
-          await dynamoDB.putItem("responses-dev", {
+          await dynamoDB.putItem("Responses-dev", {
             ts,
             userId: body.user.id,
             response: JSON.stringify(noMessages),
           })
           await client.views.update({
-            view_id: thinkingModal.view.id,
+            external_id: thinkingView.external_id,
             view: getAskAifredResultModal(noMessages, JSON.stringify(private_metadata), private_metadata.selectedOption),
           })
         } else {
@@ -352,13 +357,13 @@ async function selectLanguageView({ view, ack, body, client, context }) {
           })
           const ts = getCurrentSlackTimestamp()
           private_metadata.response = ts
-          await dynamoDB.putItem("responses-dev", {
+          await dynamoDB.putItem("Responses-dev", {
             ts,
             userId: body.user.id,
             response: JSON.stringify(elements),
           })
           await client.views.update({
-            view_id: thinkingModal.view.id,
+            external_id: thinkingView.external_id,
             view: getAskAifredResultModal(elements, JSON.stringify(private_metadata), private_metadata.selectedOption),
           })
         }
@@ -383,13 +388,13 @@ async function selectLanguageView({ view, ack, body, client, context }) {
           ]
           const ts = getCurrentSlackTimestamp()
           private_metadata.response = ts
-          await dynamoDB.putItem("responses-dev", {
+          await dynamoDB.putItem("Responses-dev", {
             ts,
             userId: body.user.id,
             response: JSON.stringify(noMessages),
           })
           await client.views.update({
-            view_id: thinkingModal.view.id,
+            external_id: thinkingView.external_id,
             view: getAskAifredResultModal(noMessages, JSON.stringify(private_metadata), private_metadata.selectedOption),
           })
         } else {
@@ -459,13 +464,13 @@ async function selectLanguageView({ view, ack, body, client, context }) {
           }
           const ts = getCurrentSlackTimestamp()
           private_metadata.response = ts
-          await dynamoDB.putItem("responses-dev", {
+          await dynamoDB.putItem("Responses-dev", {
             ts,
             userId: body.user.id,
             response: JSON.stringify(elements),
           })
           await client.views.update({
-            view_id: thinkingModal.view.id,
+            external_id: thinkingView.external_id,
             view: getAskAifredAnswerModal(elements, JSON.stringify(private_metadata), private_metadata.selectedOption),
           })
         }

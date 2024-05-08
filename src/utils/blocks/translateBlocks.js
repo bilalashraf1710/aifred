@@ -129,13 +129,13 @@ const getTranslateBlock = ({ private_metadata, type }) => {
                     },
                     value: MessageContext.LATEST_MESSAGES,
                   },
-                  {
-                    text: {
-                      type: "plain_text",
-                      text: "Custom dates...",
-                    },
-                    value: MessageContext.CUSTOM_DATES,
-                  },
+                  //   {
+                  //     text: {
+                  //       type: "plain_text",
+                  //       text: "Custom dates...",
+                  //     },
+                  //     value: MessageContext.CUSTOM_DATES,
+                  //   },
                 ],
           action_id: "message_context_action",
         },
@@ -152,6 +152,7 @@ const getFreeTextBlock = (private_metadata = "") => {
   return {
     type: "modal",
     callback_id: "translate_free_text_modal",
+    external_id: "free_text",
     private_metadata,
     title: {
       type: "plain_text",
