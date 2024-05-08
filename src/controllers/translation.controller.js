@@ -104,6 +104,89 @@ async function translateFreeTextView({ view, ack, body, client }) {
     console.log("Error Occurred in translateFreeTextView:", e)
   }
 }
+
+const getTranslations = async (replies, language) => {
+  const promises = replies.map((reply) => invokeAgainstTarget({ text: "" }, [reply], "Translate", language))
+  return Promise.all(promises)
+}
+
+const getOuterElement = (user_id, text) => {
+  return [
+    {
+      type: "rich_text_section",
+      elements: [
+        {
+          type: "user",
+          user_id,
+        },
+        {
+          type: "text",
+          text: ` - ${text}\n`,
+        },
+      ],
+    },
+  ]
+}
+
+const getInnerElements = (replies, answer) => {
+  let innerElement = []
+  for (let i = 1; i < replies.length; i++) {
+    innerElement.push({
+      type: "rich_text_section",
+      elements: [
+        {
+          type: "user",
+          user_id: replies[i].user,
+        },
+        {
+          type: "text",
+          text: ` - ${answer[i]}\n`,
+        },
+      ],
+    })
+  }
+  return innerElement
+}
+
+const createElement = (elements, border = 0) => {
+  return {
+    type: "rich_text_list",
+    elements,
+    style: "bullet",
+    indent: 0,
+    border,
+  }
+}
+
+const getElement = (outerElement, innerElement) => {
+  const elements = []
+  if (outerElement.length) elements.push(createElement(outerElement, 1))
+  if (innerElement.length) elements.push(createElement(innerElement))
+
+  return elements
+}
+
+const handleZeroMessages = async (message, userId) => {
+  const noMessages = [
+    {
+      type: "rich_text_section",
+      elements: [
+        {
+          type: "text",
+          text: message,
+        },
+      ],
+    },
+  ]
+  const ts = getCurrentSlackTimestamp()
+  private_metadata.response = ts
+  await dynamoDB.putItem("Responses-dev", {
+    ts,
+    userId,
+    response: JSON.stringify(noMessages),
+  })
+}
+
 async function selectLanguageView({ view, ack, body, client, context }) {
   try {
     const thinkingView = getThinkingModal()
@@ -111,71 +194,28 @@ async function selectLanguageView({ view, ack, body, client, context }) {
 
     const language = view.state.values.language_to.language_to_select.selected_option.text.text
     const private_metadata = JSON.parse(view.private_metadata)
-
     private_metadata.language = language
+
     if (private_metadata.type === AskAnythingType.MESSAGE) {
+      //Shortcut
       const result = await client.conversations.replies({
         token: context.userToken,
         channel: private_metadata.channel,
         ts: private_metadata.thread,
         inclusive: true,
       })
+
       const replies =
         private_metadata.messageContext === MessageContext.MESSAGE_AND_RESPONSE
           ? result.messages.filter((reply) => reply.ts >= private_metadata.message)
           : result.messages.filter((reply) => reply.ts === private_metadata.message)
 
-      const promises = replies.map((reply) => invokeAgainstTarget({ text: "" }, [reply], "Translate", language))
-      const answer = await Promise.all(promises)
-      const outerElement = [
-        {
-          type: "rich_text_section",
-          elements: [
-            {
-              type: "user",
-              user_id: replies[0].user,
-            },
-            {
-              type: "text",
-              text: ` - ${answer[0]}\n`,
-            },
-          ],
-        },
-      ]
-      let innerElement = []
-      for (let i = 1; i < replies.length; i++) {
-        innerElement.push({
-          type: "rich_text_section",
-          elements: [
-            {
-              type: "user",
-              user_id: replies[i].user,
-            },
-            {
-              type: "text",
-              text: ` - ${answer[i]}\n`,
-            },
-          ],
-        })
-      }
+      const answer = await getTranslations(replies, language)
+      const outerElement = getOuterElement(replies[0].user, answer[0])
 
-      const elements = []
-      if (outerElement.length)
-        elements.push({
-          type: "rich_text_list",
-          elements: outerElement,
-          style: "bullet",
-          indent: 0,
-          border: 1,
-        })
+      const innerElement = getInnerElements(replies, answer)
 
-      if (innerElement.length)
-        elements.push({
-          type: "rich_text_list",
-          elements: innerElement,
-          style: "bullet",
-          indent: 1,
-        })
+      const elements = getElement(outerElement, innerElement)
 
       const ts = getCurrentSlackTimestamp()
       private_metadata.response = ts
@@ -184,10 +224,11 @@ async function selectLanguageView({ view, ack, body, client, context }) {
         userId: body.user.id,
         response: JSON.stringify(elements),
       })
-      const my = getAskAifredAnswerModal(elements, JSON.stringify(private_metadata), private_metadata.selectedOption)
+
+      const resultView = getAskAifredAnswerModal(elements, JSON.stringify(private_metadata), private_metadata.selectedOption)
       await client.views.update({
         external_id: thinkingView.external_id,
-        view: my,
+        view: resultView,
       })
     } else {
       if (private_metadata.messageContext === MessageContext.UNREAD_MESSAGES) {
@@ -311,24 +352,25 @@ async function selectLanguageView({ view, ack, body, client, context }) {
         })
 
         if (!conversation.messages.length) {
-          const noMessages = [
-            {
-              type: "rich_text_section",
-              elements: [
-                {
-                  type: "text",
-                  text: "No Messages in the last 7 days",
-                },
-              ],
-            },
-          ]
-          const ts = getCurrentSlackTimestamp()
-          private_metadata.response = ts
-          await dynamoDB.putItem("Responses-dev", {
-            ts,
-            userId: body.user.id,
-            response: JSON.stringify(noMessages),
-          })
+          //   const noMessages = [
+          //     {
+          //       type: "rich_text_section",
+          //       elements: [
+          //         {
+          //           type: "text",
+          //           text: "No Messages in the last 7 days",
+          //         },
+          //       ],
+          //     },
+          //   ]
+          //   const ts = getCurrentSlackTimestamp()
+          //   private_metadata.response = ts
+          //   await dynamoDB.putItem("Responses-dev", {
+          //     ts,
+          //     userId: body.user.id,
+          //     response: JSON.stringify(noMessages),
+          //   })
+          handleZeroMessages("No Messages in the last 7 days", body.user.id)
           await client.views.update({
             external_id: thinkingView.external_id,
             view: getAskAifredResultModal(noMessages, JSON.stringify(private_metadata), private_metadata.selectedOption),
