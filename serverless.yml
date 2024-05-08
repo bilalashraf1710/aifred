@@ -225,6 +225,16 @@ resources: # CloudFormation template syntax
       Properties:
         LogGroupName: !Ref EventLogGroup
         LogStreamName: commands
+    ActionsLogStream:
+      Type: AWS::Logs::LogStream
+      Properties:
+        LogGroupName: !Ref EventLogGroup
+        LogStreamName: actions
+    BugsLogStream:
+      Type: AWS::Logs::LogStream
+      Properties:
+        LogGroupName: !Ref EventLogGroup
+        LogStreamName: bugs
 
 custom:
   serverless-offline-sqs:
