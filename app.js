@@ -41,6 +41,7 @@ const {
   translateFreeTextView,
   selectLanguageView,
 } = require("./src/controllers/translation.controller")
+const { askInAskAnything, chatButton } = require("./src/controllers/ask.askAnything.controller")
 
 const isOffline = process.env.IS_OFFLINE === "true"
 
@@ -124,5 +125,8 @@ app.action("radio_button_select", acknowledgeOnly)
 app.view("translation_answer_modal", translationResultView)
 app.view("translation_result_modal", translationResultView)
 app.view("thinking_modal", thinkingView)
+app.view("ask_block", thinkingView)
+app.view("ask_block", askInAskAnything)
+app.action("chat_button", chatButton)
 
 module.exports = app

@@ -4,6 +4,7 @@ const { sentimentRepository } = require("../repositories/sentiment.repository")
 const { getCurrentSlackTimestamp } = require("../utils/slack")
 const { AskAnythingType } = require("../utils/enums/askAnything.enum")
 const { dynamoDB } = require("../services/dynamo.service")
+const { getAskBlocks } = require("../utils/blocks/askBlocks")
 
 async function askAlfredAnythingCommand({ ack, client, body }) {
   try {
@@ -53,6 +54,8 @@ async function askAlfredAnythingView({ ack, client, body, view }) {
     let flowView
     switch (selectedOption) {
       case "reply":
+        flowView = getAskBlocks()
+        break
       case "chat":
       case "custom_actions":
       case "elaborate":
@@ -77,7 +80,7 @@ async function askAlfredAnythingView({ ack, client, body, view }) {
   }
 }
 
-async function acknowledgeOnly({ view, ack }) {
+async function acknowledgeOnly({ ack }) {
   try {
     await ack()
   } catch (e) {
