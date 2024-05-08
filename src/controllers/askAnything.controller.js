@@ -103,7 +103,6 @@ async function translationResultView({ ack, view, client, context, body }) {
     const responseElement = await dynamoDB.getItem("Responses-dev", { userId: body.user.id, ts: private_metadata.response })
 
     const blocks = JSON.parse(responseElement.Item.response)
-    console.log("responseElement", blocks)
     const item = {
       userId: context.userId,
       teamId: context.teamId,
@@ -122,7 +121,6 @@ async function translationResultView({ ack, view, client, context, body }) {
       })
       return
     }
-    console.log("2")
 
     if (private_metadata.type === AskAnythingType.GLOBAL) {
       await client.chat.postMessage({
@@ -131,8 +129,6 @@ async function translationResultView({ ack, view, client, context, body }) {
         token: context.userToken,
       })
     } else {
-      console.log("3")
-
       await client.chat.postMessage({
         channel: private_metadata.channel || "",
         blocks: [{ type: "rich_text", elements: blocks }],

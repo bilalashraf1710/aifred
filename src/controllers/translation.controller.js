@@ -47,7 +47,7 @@ async function translateFreeTextView({ view, ack, body, client }) {
     await ack({ response_action: "update", view: thinkingView })
 
     const values = view.state.values
-    const text = values.LmfV9?.plain_text_input_action?.value
+    const text = values.nq6xx?.plain_text_input_action?.value
     const language = values.language_to.language_to_select.selected_option.text.text
     const ts = getCurrentSlackTimestamp()
     const private_metadata = JSON.parse(view?.private_metadata)
@@ -96,7 +96,6 @@ async function translateFreeTextView({ view, ack, body, client }) {
       response: JSON.stringify(elements),
     })
     const yours = getAskAifredAnswerModal(elements, JSON.stringify(private_metadata), private_metadata.selectedOption)
-    console.log("yours", JSON.stringify(yours))
     await client.views.update({
       external_id: thinkingView.external_id,
       view: yours,
@@ -186,7 +185,6 @@ async function selectLanguageView({ view, ack, body, client, context }) {
         response: JSON.stringify(elements),
       })
       const my = getAskAifredAnswerModal(elements, JSON.stringify(private_metadata), private_metadata.selectedOption)
-      console.log("\n\n\nmy", JSON.stringify(my))
       await client.views.update({
         external_id: thinkingView.external_id,
         view: my,

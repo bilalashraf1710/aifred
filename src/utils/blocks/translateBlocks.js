@@ -1,5 +1,218 @@
 const { AskAnythingType, MessageContext } = require("../enums/askAnything.enum")
 
+const languages = [
+  {
+    text: {
+      type: "plain_text",
+      text: "Arabic",
+    },
+    value: "ar",
+  },
+  {
+    text: {
+      type: "plain_text",
+      text: "Bengali",
+    },
+    value: "bn",
+  },
+  {
+    text: {
+      type: "plain_text",
+      text: "English",
+    },
+    value: "en",
+  },
+  {
+    text: {
+      type: "plain_text",
+      text: "French",
+    },
+    value: "fr",
+  },
+  {
+    text: {
+      type: "plain_text",
+      text: "German",
+    },
+    value: "de",
+  },
+  {
+    text: {
+      type: "plain_text",
+      text: "Gujarati",
+    },
+    value: "gu",
+  },
+  {
+    text: {
+      type: "plain_text",
+      text: "Hindi",
+    },
+    value: "hi",
+  },
+  {
+    text: {
+      type: "plain_text",
+      text: "Indonesian",
+    },
+    value: "id",
+  },
+  {
+    text: {
+      type: "plain_text",
+      text: "Italian",
+    },
+    value: "it",
+  },
+  {
+    text: {
+      type: "plain_text",
+      text: "Japanese",
+    },
+    value: "ja",
+  },
+  {
+    text: {
+      type: "plain_text",
+      text: "Javanese",
+    },
+    value: "jv",
+  },
+  {
+    text: {
+      type: "plain_text",
+      text: "Korean",
+    },
+    value: "ko",
+  },
+  {
+    text: {
+      type: "plain_text",
+      text: "Malay",
+    },
+    value: "ms",
+  },
+  {
+    text: {
+      type: "plain_text",
+      text: "Mandarin Chinese",
+    },
+    value: "zh",
+  },
+  {
+    text: {
+      type: "plain_text",
+      text: "Marathi",
+    },
+    value: "mr",
+  },
+  {
+    text: {
+      type: "plain_text",
+      text: "Persian",
+    },
+    value: "fa",
+  },
+  {
+    text: {
+      type: "plain_text",
+      text: "Polish",
+    },
+    value: "pl",
+  },
+  {
+    text: {
+      type: "plain_text",
+      text: "Portuguese",
+    },
+    value: "pt",
+  },
+  {
+    text: {
+      type: "plain_text",
+      text: "Punjabi",
+    },
+    value: "pa",
+  },
+  {
+    text: {
+      type: "plain_text",
+      text: "Russian",
+    },
+    value: "ru",
+  },
+  {
+    text: {
+      type: "plain_text",
+      text: "Spanish",
+    },
+    value: "es",
+  },
+  {
+    text: {
+      type: "plain_text",
+      text: "Tamil",
+    },
+    value: "ta",
+  },
+  {
+    text: {
+      type: "plain_text",
+      text: "Telugu",
+    },
+    value: "te",
+  },
+  {
+    text: {
+      type: "plain_text",
+      text: "Thai",
+    },
+    value: "th",
+  },
+  {
+    text: {
+      type: "plain_text",
+      text: "Turkish",
+    },
+    value: "tr",
+  },
+  {
+    text: {
+      type: "plain_text",
+      text: "Ukrainian",
+    },
+    value: "uk",
+  },
+  {
+    text: {
+      type: "plain_text",
+      text: "Urdu",
+    },
+    value: "ur",
+  },
+  {
+    text: {
+      type: "plain_text",
+      text: "Vietnamese",
+    },
+    value: "vi",
+  },
+  {
+    text: {
+      type: "plain_text",
+      text: "Wu",
+    },
+    value: "wuu",
+  },
+  {
+    text: {
+      type: "plain_text",
+      text: "Yoruba",
+    },
+    value: "yo",
+  },
+]
+
 const getTranslateBlock = ({ private_metadata, type }) => {
   return {
     type: "modal",
@@ -197,43 +410,7 @@ const getFreeTextBlock = (private_metadata = "") => {
             type: "plain_text",
             text: "Select target language",
           },
-          options: [
-            {
-              text: {
-                type: "plain_text",
-                text: "English",
-              },
-              value: "en",
-            },
-            {
-              text: {
-                type: "plain_text",
-                text: "Spanish",
-              },
-              value: "es",
-            },
-            {
-              text: {
-                type: "plain_text",
-                text: "French",
-              },
-              value: "fr",
-            },
-            {
-              text: {
-                type: "plain_text",
-                text: "German",
-              },
-              value: "de",
-            },
-            {
-              text: {
-                type: "plain_text",
-                text: "Chinese",
-              },
-              value: "zh",
-            },
-          ],
+          options: languages,
           action_id: "language_to_select",
         },
         label: {
@@ -279,43 +456,7 @@ const getSelectLanguageModal = ({ private_metadata }) => {
             type: "plain_text",
             text: "Select target language",
           },
-          options: [
-            {
-              text: {
-                type: "plain_text",
-                text: "English",
-              },
-              value: "en",
-            },
-            {
-              text: {
-                type: "plain_text",
-                text: "Spanish",
-              },
-              value: "es",
-            },
-            {
-              text: {
-                type: "plain_text",
-                text: "French",
-              },
-              value: "fr",
-            },
-            {
-              text: {
-                type: "plain_text",
-                text: "German",
-              },
-              value: "de",
-            },
-            {
-              text: {
-                type: "plain_text",
-                text: "Chinese",
-              },
-              value: "zh",
-            },
-          ],
+          options: languages,
           action_id: "language_to_select",
         },
         label: {

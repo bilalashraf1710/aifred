@@ -42,7 +42,9 @@ const feedbackBlocks = [
   {
     type: "input",
     block_id: "feedback_select",
+    //     dispatch_action: true,
     element: {
+      action_id: "feedback_action",
       type: "static_select",
       placeholder: {
         type: "plain_text",
@@ -85,7 +87,24 @@ const feedbackBlocks = [
           value: "unhelpful",
         },
       ],
-      action_id: "feedback_action",
+      //       confirm: {
+      //         title: {
+      //           type: "plain_text",
+      //           text: "Are you sure?",
+      //         },
+      //         text: {
+      //           type: "plain_text",
+      //           text: "Wouldn't you prefer a good game of chess?",
+      //         },
+      //         confirm: {
+      //           type: "plain_text",
+      //           text: "Do it",
+      //         },
+      //         deny: {
+      //           type: "plain_text",
+      //           text: "Stop, I've changed my mind!",
+      //         },
+      //       },
     },
     label: {
       type: "plain_text",
