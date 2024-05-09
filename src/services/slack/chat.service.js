@@ -1,8 +1,8 @@
 const { Logger } = require("@slack/bolt")
 const { WebClient } = require("@slack/web-api")
-const { getRandomWaitingMessage } = require("../utils/message")
-const { delay } = require("../utils/utils")
-const { invokeAgainstTarget } = require("./langChain")
+const { getRandomWaitingMessage } = require("../../utils/message")
+const { delay } = require("../../utils/utils")
+const { invokeAgainstTarget } = require("../langChain")
 
 const SLACK_API_ERROR = "slack_webapi_platform_error"
 
@@ -93,6 +93,7 @@ async function chatAIfred({ text, channel, threadTS, logger, context, client }) 
 async function deleteChatAIfred({ channel, thread_ts, ts, context, logger, client }) {
   try {
     const replies = await client.conversations.replies({ channel, ts: thread_ts, oldest: ts })
+
     // the first message is the parent message.
     const messages = (replies.messages ?? []).slice(1)
 
@@ -101,12 +102,17 @@ async function deleteChatAIfred({ channel, thread_ts, ts, context, logger, clien
     )
     for (const message of messages) {
       try {
+        if (!message.bot_id) {
+          logger.info(`deleteChatAIfred - updating message metadata for user message ${message.ts}`)
+          const metadata = { event_type: "message_deleted", event_payload: { deletedBy: "aifred" } }
+          await client.chat.update({ channel, ...message, metadata, token: context.userToken })
+        }
+
         const token = message.bot_id ? context.botToken : context.userToken
         await client.chat.delete({ channel, ts: message.ts, token })
         await delay(1000)
       } catch (err) {
-        logger.warn(`deleteChatAIfred - Error in deleting chat message ${message.ts} in thread ${message.thread_ts}`)
-        // logger.error(`deleteChatAIfred - Error while iteration`, err)
+        logger.warn(`deleteChatAIfred - Error in deleting chat message ${message.ts} in thread ${message.thread_ts}`, err)
       }
     }
   } catch (err) {

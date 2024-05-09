@@ -1,6 +1,6 @@
 const { AllMiddlewareArgs, SlackEventMiddlewareArgs, SlackShortcutMiddlewareArgs, SlackViewMiddlewareArgs } = require("@slack/bolt")
 const { AIfredChatModal } = require("../utils/blocks/aifredChatBlocks")
-const { chatAIfred, deleteChatAIfred } = require("../services/chat.service")
+const { chatAIfred, deleteChatAIfred } = require("../services/slack/chat.service")
 
 /**
  * @param {SlackEventMiddlewareArgs<"message"> & AllMiddlewareArgs} message
@@ -9,13 +9,6 @@ async function chatWithAIfred({ event, logger, context, client }) {
   try {
     logger.info("ChatWithAIfred - chatting with bot", event)
 
-    if (event.headers["X-Slack-Retry-Num"]) {
-      logger.info("Retry Header found")
-      return {
-        statusCode: 200,
-        body: "",
-      }
-    }
     const { text, channel, ts, thread_ts } = event
     const thread = thread_ts || ts
 
@@ -32,13 +25,6 @@ async function chatWithAIfredModify({ event, client, logger, context }) {
   try {
     logger.info("chatWithAIfredModify - Updating a chat message", event)
 
-    if (event.headers["X-Slack-Retry-Num"]) {
-      logger.info("Retry Header found")
-      return {
-        statusCode: 200,
-        body: "",
-      }
-    }
     const { channel } = event
     const { thread_ts, ts, text, subtype } = event.message
     const threadTS = thread_ts || ts
@@ -68,19 +54,10 @@ async function chatWithAIfredDelete({ event, client, context, logger }) {
   try {
     logger.info("chatWithAIfredDelete - Deleting a chat message with bot", event)
 
-    if (event.headers["X-Slack-Retry-Num"]) {
-      logger.info("Retry Header found")
-      return {
-        statusCode: 200,
-        body: "",
-      }
-    }
-
     const { channel } = event
-    const { thread_ts, ts, bot_id } = event.previous_message
+    const { thread_ts, ts } = event.previous_message
     const threadTS = thread_ts || ts
 
-    if (bot_id) return
     await deleteChatAIfred({ channel, thread_ts: threadTS, ts, context, logger, client })
   } catch (error) {
     logger.info("chatWithAIfredDelete - Error: ", error)
@@ -90,7 +67,7 @@ async function chatWithAIfredDelete({ event, client, context, logger }) {
 /**
  * @param {SlackShortcutMiddlewareArgs & AllMiddlewareArgs<StringIndexed>} shortcut
  */
-async function chatWithAIfredShortcut({ ack, client, shortcut }) {
+async function chatWithAIfredShortcut({ ack, client, logger, shortcut }) {
   try {
     logger.info("chatWithAIfredShortcut - Opening modal for chat")
 

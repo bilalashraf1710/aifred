@@ -1,6 +1,8 @@
-const { DynamoDBClient, GetItemCommand, GetItemCommandOutput } = require("@aws-sdk/client-dynamodb")
+const { DynamoDBClient } = require("@aws-sdk/client-dynamodb")
 const {
   DynamoDBDocumentClient,
+  GetCommand,
+  GetCommandOutput,
   PutCommand,
   PutCommandOutput,
   QueryCommand,
@@ -11,6 +13,7 @@ const {
   DeleteCommandOutput,
   TranslateConfig,
   UpdateCommand,
+  UpdateCommandInput,
   UpdateCommandOutput,
 } = require("@aws-sdk/lib-dynamodb")
 
@@ -22,19 +25,19 @@ class DynamoDB {
   /**
    * @description Get item from DynamoDB table by primary key
    * @param {string} TableName
-   * @param {EntityKey | SentimentKey} Key
-   * @returns {Promise<GetItemCommandOutput>}
+   * @param {object} Key
+   * @returns {Promise<GetCommandOutput>}
    * @example
    * await getItem("TableName", { entityType: "USER", id: "U06M832AP7G" })
    */
   getItem(TableName = "", Key = {}) {
-    return this.client.send(new GetItemCommand({ TableName, Key }))
+    return this.client.send(new GetCommand({ TableName, Key }))
   }
 
   /**
    * @description Query items from DynamoDB table by entity type and id
    * @param {string} TableName
-   * @param {EntityKey | SentimentKey} Key
+   * @param {object} Key
    * @returns {Promise<QueryCommandOutput>}
    * @example
    * await query("TableName", { entityType: "USER", id: "U06M832AP7G" })
@@ -67,6 +70,7 @@ class DynamoDB {
    * @description Put item into DynamoDB table
    * @param {string} TableName
    * @param {Record<string, NativeAttributeValue>} Item
+   * @param {boolean} createItem default true
    * @returns {Promise<PutCommandOutput>}
    * @example
    * await putItem("TableName", {
@@ -75,14 +79,16 @@ class DynamoDB {
    *    userToken: { token: "****", scopes: ["chat:write"] }
    * })
    */
-  putItem(TableName = "", Item = {}) {
-    return this.client.send(new PutCommand({ TableName, Item }))
+  putItem(TableName = "", Item = {}, create = true) {
+    const ConditionExpression = create ? `attribute_not_exists(Id)` : undefined
+
+    return this.client.send(new PutCommand({ TableName, Item, ConditionExpression }))
   }
 
   /**
    * @description Update item in DynamoDB table
    * @param {string} TableName
-   * @param {EntityKey | SentimentKey} Key
+   * @param {object} Key
    * @param {Record<string, NativeAttributeValue>} Item
    * @returns {Promise<UpdateCommandOutput>}
    * @example
@@ -105,19 +111,38 @@ class DynamoDB {
       return acc
     }, {})
 
-    const expressions = itemKeys.map((k) => `#${k} = :${k}`)
-    const UpdateExpression = `SET ${expressions.join(", ")}`
-
+    const UpdateExpression = `SET ${itemKeys.map((k) => `#${k} = :${k}`).join(", ")}`
     const ReturnValues = "ALL_NEW"
 
     const params = { TableName, Key, UpdateExpression, ExpressionAttributeNames, ExpressionAttributeValues, ReturnValues }
+    return this.client.send(new UpdateCommand(params))
+  }
+  /**
+   * @description Update item in DynamoDB table
+   * @param {string} TableName
+   * @param {object} Key
+   * @param {UpdateCommandInput} InputCommand
+   * @returns {Promise<UpdateCommandOutput>}
+   * @example
+   * await updateItem(
+   *   "TableName",
+   *   { entityType: "USER", id: "U06M832AP7G" },
+   *   {
+   *     ExpressionAttributesName = { "#orgId": 'orgId' },
+   *     ExpressionAttributesValue = { ":value": 'ORG' },
+   *     UpdateExpression = "SET #orgId = :value"
+   *   }
+   * })
+   */
+  updateByCommand(TableName = "", Key = {}, InputCommand = {}) {
+    const params = { TableName, Key, ...InputCommand }
     return this.client.send(new UpdateCommand(params))
   }
 
   /**
    * @description Delete item from DynamoDB table by primary key
    * @param {string} TableName
-   * @param {EntityKey | SentimentKey} Key
+   * @param {object} Key
    * @returns {Promise<DeleteCommandOutput>}
    * @example
    * await deleteItem("TableName", { entityType: "USER", id: "U06M832AP7G" })
@@ -140,7 +165,7 @@ class DynamoDB {
           credentials: {
             accessKeyId: process.env.AWS_ACCESS_KEY_ID,
             secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
-            sessionToken: process.env.AWS_SESSION_TOKEN,
+            ...(process.env.AWS_SESSION_TOKEN ? { sessionToken: process.env.AWS_SESSION_TOKEN } : {}),
           },
         }
 
@@ -156,27 +181,5 @@ class DynamoDB {
     return DynamoDBDocumentClient.from(client, translateConfig)
   }
 }
-
-/**
- * @typedef {object} EntityKey
- * @property {string} id
- * @property {string} entityType
- */
-
-/**
- * @type {EntityKey} EntityKey
- */
-let EntityKey
-
-/**
- * @typedef {object} SentimentKey
- * @property {string} id
- * @property {string} userId
- */
-
-/**
- * @type {SentimentKey} SentimentKey
- */
-let SentimentKey
 
 module.exports = { dynamoDB: new DynamoDB() }

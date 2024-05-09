@@ -18,7 +18,7 @@ const invokeAgainstTarget = async (targetMessage, additionalContext, messageType
   let context = []
   if (additionalContext.length > 0) {
     // We have some additional context, so process it in a way that LangChain understands
-    const loader = new SlackMessageDocumentLoader(additionalContext)
+    const loader = new SlackMessageDocumentLoader(additionalContext, messageType)
     context = await loader.loadAndSplit()
   }
 

@@ -1,6 +1,6 @@
 const { Installation, InstallationStore, InstallationQuery } = require("@slack/oauth")
 const { Logger } = require("@slack/bolt")
-const { dynamoDB } = require("../services/dynamo.service")
+const { installationRepository } = require("../repositories/installation.repository")
 
 /**
  * @description Slack Bolt-compatible installation store backed by DynamoDB.
@@ -24,7 +24,7 @@ class DynamoDBInstallationStore {
       if (!installType) throw new Error("Failed saving installation data to installationStore")
 
       logger?.info(`Storing new ${isEnterpriseInstall ? "enterprise" : "team"} installation data for ${installType.id}`)
-      return await dynamoDB.putItem(process.env.DYNAMO_TABLE_NAME, {
+      return await installationRepository.put({
         entityType,
         id: installType.id,
         [dataType]: { name: installType.name },
@@ -53,12 +53,12 @@ class DynamoDBInstallationStore {
       if (!id) throw new Error("Failed fetching installation")
 
       logger?.info(`Fetching ${installationType} installation data for ${id}`)
-      const items = await dynamoDB.query(process.env.DYNAMO_TABLE_NAME, { entityType, id })
+      const items = await installationRepository.query({ entityType, id })
 
-      if (!items.Count) {
+      if (!items.length) {
         throw new Error(`Installation not found for ${installationType} ${id}`)
       }
-      return items.Items[0].installationData
+      return items[0].installationData
     } catch (error) {
       logger?.info("DynamoDBInstallationStore - Error in fetching installation data:: ", error)
       throw error
@@ -81,7 +81,7 @@ class DynamoDBInstallationStore {
       if (!id) throw new Error("Failed deleting installation")
 
       logger?.info(`Deleting ${isEnterpriseInstall ? "enterprise" : "team"} installation data for ${id}`)
-      return await dynamoDB.deleteItem(process.env.DYNAMO_TABLE_NAME, { entityType, id })
+      return await installationRepository.delete({ entityType, id })
     } catch (error) {
       logger?.warn("DynamoDBInstallationStore - Error in deleting installation data:: ", error)
       throw error

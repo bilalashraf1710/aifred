@@ -10,7 +10,7 @@ const {
 const { getAIfredAskAnswer, getAIfredAskModal } = require("../utils/blocks/aifredAskBlocks")
 const { getCurrentSlackTimestamp } = require("../utils/slack")
 const { AskAIfredBuiltInPrompt } = require("../utils/langchain/builtinPrompts")
-const { AskAIfred, AskAIfredMessageBody } = require("../services/ask.service")
+const { AskAIfred, AskAIfredMessageBody } = require("../services/slack/ask.service")
 const { dynamoDB } = require("../services/dynamo.service")
 
 /**

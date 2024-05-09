@@ -1,7 +1,9 @@
 {
   "scripts": {
     "postinstall": "patch-package",
-    "start": "node heroku.js"
+    "start": "node heroku.js",
+    "start:dynamo": "java -Djava.library.path=./.dynamodb/DynamoDBLocal_lib -jar ./.dynamodb/DynamoDBLocal.jar -sharedDb -disableTelemetry",
+    "start:elastic": "java -Dconfig.file=elasticmq.conf -jar elasticmq-server-1.4.2.jar"
   },
   "dependencies": {
     "@aws-sdk/client-cloudwatch-logs": "^3.525.0",
@@ -15,9 +17,11 @@
     "@slack/bolt": "^3.17.1",
     "aws-sdk": "^2.1572.0",
     "dotenv": "^16.4.5",
+    "express": "^4.19.2",
     "langchain": "^0.1.25",
     "require-text": "^0.0.1",
-    "serverless-http": "^3.2.0"
+    "serverless-http": "^3.2.0",
+    "stripe": "^15.3.0"
   },
   "devDependencies": {
     "@ngrok/ngrok": "^1.1.0",

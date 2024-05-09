@@ -20,21 +20,21 @@ const { spawn } = require("child_process")
 
   console.log(`ngrok running at ${listener.url()}`)
 })()
-;(async function () {
-  const queue_process = spawn("java", ["-Dconfig.file=elasticmq.conf", "-jar", "elasticmq-server-1.4.2.jar"])
-  queue_process.stdout.pipe(process.stdout)
+// ;(async function () {
+//   const queue_process = spawn("java", ["-Dconfig.file=elasticmq.conf", "-jar", "elasticmq-server-1.4.2.jar"])
+//   queue_process.stdout.pipe(process.stdout)
 
-  console.log("ElasticMQ running on http://localhost:9325")
-})()
-;(async function () {
-  const queue_process = spawn("java", [
-    "-Djava.library.path=./.dynamodb/DynamoDBLocal_lib",
-    "-jar",
-    "./.dynamodb/DynamoDBLocal.jar",
-    "-sharedDb",
-    "-disableTelemetry",
-  ])
-  queue_process.stdout.pipe(process.stdout)
+//   console.log("ElasticMQ running on http://localhost:9325")
+// })()
+// ;(async function () {
+//   const queue_process = spawn("java", [
+//     "-Djava.library.path=./.dynamodb/DynamoDBLocal_lib",
+//     "-jar",
+//     "./.dynamodb/DynamoDBLocal.jar",
+//     "-sharedDb",
+//     "-disableTelemetry",
+//   ])
+//   queue_process.stdout.pipe(process.stdout)
 
-  console.log("DynamoDB running on http://localhost:8000")
-})()
+//   console.log("DynamoDB running on http://localhost:8000")
+// })()
