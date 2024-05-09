@@ -71,7 +71,7 @@ const receiver = new ExpressReceiver({
   app: expressApp,
   scopes: SLACK_APP_SCOPES,
   installerOptions: {
-    userScopes: ["chat:write"],
+    userScopes: ["channels:history", "chat:write", "groups:history", "im:history", "im:read", "mpim:history", "mpim:read"],
     callbackOptions: { success: installer.success },
   },
   installationStore: isOffline ? new FileInstallationStore() : new DynamoDBInstallationStore(),
