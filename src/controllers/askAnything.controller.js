@@ -5,6 +5,7 @@ const { getCurrentSlackTimestamp } = require("../utils/slack")
 const { AskAnythingType } = require("../utils/enums/askAnything.enum")
 const { dynamoDB } = require("../services/dynamo.service")
 const { getAskBlocks } = require("../utils/blocks/askBlocks")
+const { SelectedOption } = require("../utils/enums/askAnything.enum")
 
 async function askAlfredAnythingCommand({ ack, client, body }) {
   try {
@@ -48,25 +49,26 @@ async function askAlfredAnythingShortcut({ ack, client, body, shortcut }) {
 async function askAlfredAnythingView({ ack, client, body, view }) {
   try {
     const private_metadata = JSON.parse(view.private_metadata)
-    const selectedOption = view.state.values.g58kB.radio_button_select.selected_option.value
+    let selectedOption = view.state.values["/J01h"]
+    selectedOption = selectedOption.radio_button_select.selected_option.value
     private_metadata.selectedOption = selectedOption
 
     let flowView
     switch (selectedOption) {
-      case "reply":
+      case SelectedOption.ASK:
         flowView = getAskBlocks()
         break
-      case "chat":
-      case "custom_actions":
-      case "elaborate":
-      case "translate":
+      case SelectedOption.CHAT:
+      case SelectedOption.CUSTOM_ACTIONS:
+      case SelectedOption.ELABORATE:
+      case SelectedOption.TRANSLATE:
         flowView = getTranslateBlock({
           private_metadata: JSON.stringify(private_metadata),
           type: private_metadata.type,
         })
         break
-      case "refine":
-      case "summarize":
+      case SelectedOption.REFINE:
+      case SelectedOption.SUMMARIZE:
       default:
         flowView = getTranslateBlock({
           private_metadata: JSON.stringify(private_metadata),
@@ -102,14 +104,13 @@ async function translationResultView({ ack, view, client, context, body }) {
 
     const private_metadata = JSON.parse(view.private_metadata)
 
-    //TODO: Firstly, save response when it is generated. and here, get response from db
+    //TODO: make response repo
     const responseElement = await dynamoDB.getItem("Responses-dev", { userId: body.user.id, ts: private_metadata.response })
-
     const blocks = JSON.parse(responseElement.Item.response)
     const item = {
       userId: context.userId,
       teamId: context.teamId,
-      type: "translate",
+      type: private_metadata.selectedOption,
       message: private_metadata.thread || getCurrentSlackTimestamp(),
       response: private_metadata.response,
       sentiment: view.state.values.feedback_select.feedback_action.selected_option.text.text,

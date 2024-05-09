@@ -13,4 +13,14 @@ const AskAnythingType = Object.freeze({
   GLOBAL: "global",
 })
 
-module.exports = { MessageContext, AskAnythingType }
+const SelectedOption = Object.freeze({
+  ASK: "ask",
+  CHAT: "chat",
+  CUSTOM_ACTIONS: "custom_actions",
+  ELABORATE: "elaborate",
+  TRANSLATE: "translate",
+  REFINE: "refine",
+  SUMMARIZE: "summarize",
+})
+
+module.exports = { MessageContext, AskAnythingType, SelectedOption }
