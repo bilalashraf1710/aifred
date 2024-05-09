@@ -48,14 +48,19 @@ const isOffline = process.env.IS_OFFLINE === "true"
 const SLACK_APP_SCOPES = [
   "app_mentions:read",
   "channels:history",
+  "channels:read",
   "chat:write",
   "commands",
   "groups:history",
+  "groups:read",
   "im:history",
+  "im:read",
   "im:write",
   "mpim:history",
+  "mpim:read",
   "users:read",
   "users:read.email",
+  "channels:manage",
 ]
 
 const receiver = new ExpressReceiver({
