@@ -5,8 +5,11 @@ const { reverseOffsetSlackTimestamp, getCurrentSlackTimestamp } = require("../ut
 const { getAskAifredAnswerModal } = require("../utils/blocks/askAifredAnythingBlocks")
 const { AskAnythingType, MessageContext } = require("../utils/enums/askAnything.enum")
 const { dynamoDB } = require("../services/dynamo.service")
+const { getAskBlocks } = require("../utils/blocks/askBlocks")
+const { SelectedOption } = require("../utils/enums/askAnything.enum")
+const { getChannelSelectBlock } = require("../utils/blocks/translateBlocks")
 
-async function translateView({ view, ack }) {
+async function channelSelectSubmission({ view, ack }) {
   try {
     const values = view.state.values
     const channel = values.channel_select.channel_select_action.selected_conversation
@@ -14,12 +17,28 @@ async function translateView({ view, ack }) {
     const private_metadata = JSON.parse(view?.private_metadata)
     private_metadata.channel = channel
     private_metadata.messageContext = messageContext
-    await ack({
+    let ackObject = {
       response_action: "update",
-      view: getSelectLanguageModal({ private_metadata: JSON.stringify(private_metadata) }),
-    })
+    }
+    switch (private_metadata.selectedOption) {
+      case SelectedOption.ASK:
+        ackObject.view = getAskBlocks({ private_metadata: JSON.stringify(private_metadata) })
+        break
+      case SelectedOption.CHAT:
+      case SelectedOption.CUSTOM_ACTIONS:
+      case SelectedOption.ELABORATE:
+      case SelectedOption.TRANSLATE:
+        ackObject.view = getSelectLanguageModal({ private_metadata: JSON.stringify(private_metadata) })
+        break
+      case SelectedOption.REFINE:
+      case SelectedOption.SUMMARIZE:
+      default:
+        ackObject.view = getSelectLanguageModal({ private_metadata: JSON.stringify(private_metadata) })
+    }
+
+    await ack(ackObject)
   } catch (e) {
-    console.log("Error Occurred in translateView:", e)
+    console.log("Error Occurred in channelSelectSubmission:", e)
   }
 }
 
@@ -312,7 +331,7 @@ async function selectLanguageView({ view, ack, body, client, context }) {
 }
 
 module.exports = {
-  translateView,
+  channelSelectSubmission,
   translateFreeTextAction,
   translateFreeTextView,
   selectLanguageView,

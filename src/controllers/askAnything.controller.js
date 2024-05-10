@@ -1,8 +1,7 @@
 const { getAskAnythingBlock } = require("../utils/blocks/askAifredAnythingBlocks")
-const { getTranslateBlock } = require("../utils/blocks/translateBlocks")
+const { getChannelSelectBlock } = require("../utils/blocks/translateBlocks")
 const { getCurrentSlackTimestamp } = require("../utils/slack")
 const { AskAnythingType } = require("../utils/enums/askAnything.enum")
-const { getAskBlocks } = require("../utils/blocks/askBlocks")
 const { SelectedOption } = require("../utils/enums/askAnything.enum")
 const { getResultTitle } = require("../utils/blocks/askAifredResultBlocks")
 const { sentimentRepository } = require("../repositories/sentiment.repository")
@@ -56,21 +55,26 @@ async function askAlfredAnythingView({ ack, view }) {
     let flowView
     switch (selectedOption) {
       case SelectedOption.ASK:
-        flowView = getAskBlocks()
+        flowView = getChannelSelectBlock({
+          private_metadata: JSON.stringify(private_metadata),
+          type: private_metadata.type,
+          selectedOption,
+        })
         break
       case SelectedOption.CHAT:
       case SelectedOption.CUSTOM_ACTIONS:
       case SelectedOption.ELABORATE:
       case SelectedOption.TRANSLATE:
-        flowView = getTranslateBlock({
+        flowView = getChannelSelectBlock({
           private_metadata: JSON.stringify(private_metadata),
           type: private_metadata.type,
+          selectedOption,
         })
         break
       case SelectedOption.REFINE:
       case SelectedOption.SUMMARIZE:
       default:
-        flowView = getTranslateBlock({
+        flowView = getChannelSelectBlock({
           private_metadata: JSON.stringify(private_metadata),
           type: private_metadata.type,
         })
