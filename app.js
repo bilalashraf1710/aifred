@@ -49,14 +49,19 @@ const isOffline = process.env.IS_OFFLINE === "true"
 const SLACK_APP_SCOPES = [
   "app_mentions:read",
   "channels:history",
+  "channels:read",
   "chat:write",
   "commands",
   "groups:history",
+  "groups:read",
   "im:history",
+  "im:read",
   "im:write",
   "mpim:history",
+  "mpim:read",
   "users:read",
   "users:read.email",
+  "channels:manage",
 ]
 
 const receiver = new ExpressReceiver({
@@ -67,7 +72,7 @@ const receiver = new ExpressReceiver({
   app: expressApp,
   scopes: SLACK_APP_SCOPES,
   installerOptions: {
-    userScopes: ["chat:write"],
+    userScopes: ["channels:history", "chat:write", "groups:history", "im:history", "im:read", "mpim:history", "mpim:read"],
     callbackOptions: { success: installer.success },
   },
   installationStore: isOffline ? new FileInstallationStore() : new DynamoDBInstallationStore(),
