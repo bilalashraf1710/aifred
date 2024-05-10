@@ -104,10 +104,9 @@ async function translationResultView({ ack, view, client, context, body }) {
 
     const private_metadata = JSON.parse(view.private_metadata)
 
-    const viewBlocks = body.view.blocks
-    console.log("blocks ", JSON.stringify(body))
     const blocks = []
-    blocks.push(viewBlocks[1].element.initial_value)
+    const element = body.view.state.values.rich_text_block.rich_text_input_action.rich_text_value
+    blocks.push(element)
 
     if (private_metadata?.isFreeText) {
       await client.chat.postMessage({
@@ -136,32 +135,30 @@ async function translationResultView({ ack, view, client, context, body }) {
     console.log("Error Occurred in translationResultView:", e)
   }
 }
-async function collectFeedback({ ack, client, body, context, action }) {
-  await ack()
-
-  let text
-  switch (action.selected_option.value) {
+function getAskAifredFeedbackText(selected_option) {
+  switch (selected_option) {
     case "awesome":
-      text = "Wow, thanks so much! I’m thrilled to hear you found my assistance awesome! 😄"
-      break
+      return "Wow, thanks so much! I’m thrilled to hear you found my assistance awesome! 😄"
+
     case "good":
-      text = "Thank you! I am glad to hear I was able to help well. Your feedback helps me keep improving!"
-      break
+      return "Thank you! I am glad to hear I was able to help well. Your feedback helps me keep improving!"
 
     case "okay":
-      text = "Thanks for letting me know! I am here to improve, so I appreciate your honesty."
-      break
+      return "Thanks for letting me know! I am here to improve, so I appreciate your honesty."
 
     case "poor":
-      text = "I appreciate your feedback. I am sorry to hear I did not meet your expectations and will work on doing better."
-      break
+      return "I appreciate your feedback. I am sorry to hear I did not meet your expectations and will work on doing better."
 
     case "helpful":
-      text = "Thank you for your honesty. I will use your feedback to learn and improve. Let’s get it right next time!"
-      break
+      return "Thank you for your honesty. I will use your feedback to learn and improve. Let’s get it right next time!"
     default:
-      text = "Thanks for using me"
+      return "Thanks for using me"
   }
+}
+async function askAifredAnythingFeedbackActionDispatch({ ack, client, body, context, action }) {
+  await ack()
+
+  const text = getAskAifredFeedbackText(action.selected_option.value)
   const block = {
     type: "context",
     elements: [
@@ -178,7 +175,7 @@ async function collectFeedback({ ack, client, body, context, action }) {
     teamId: context.teamId,
     type: private_metadata.selectedOption,
     message: private_metadata.thread || getCurrentSlackTimestamp(),
-    response: private_metadata.response,
+    response: JSON.stringify(body.view.blocks),
     sentiment: action.selected_option.value,
   }
   await sentimentRepository.put(item)
@@ -213,5 +210,5 @@ module.exports = {
   acknowledgeOnly,
   thinkingView,
   AskAnythingType,
-  collectFeedback,
+  askAifredAnythingFeedbackActionDispatch,
 }

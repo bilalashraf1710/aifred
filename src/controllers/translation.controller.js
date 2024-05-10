@@ -51,7 +51,6 @@ async function translateFreeTextView({ view, ack, body, client }) {
     const language = values.language_to.language_to_select.selected_option.text.text
     const ts = getCurrentSlackTimestamp()
     const private_metadata = JSON.parse(view?.private_metadata)
-    private_metadata.response = ts
     const translation = await invokeAgainstTarget(
       { text: "" },
       [
@@ -149,15 +148,14 @@ const getInnerElements = (replies, answer) => {
   }
 }
 
-const saveResponse = async (response, userId, private_metadata) => {
-  const ts = getCurrentSlackTimestamp()
-  private_metadata.response = ts
-  await dynamoDB.putItem("Responses-dev", {
-    ts,
-    userId,
-    response: JSON.stringify(response),
-  })
-}
+// const saveResponse = async (response, userId, private_metadata) => {
+//   const ts = getCurrentSlackTimestamp()
+//   await dynamoDB.putItem("Responses-dev", {
+//     ts,
+//     userId,
+//     response: JSON.stringify(response),
+//   })
+// }
 
 const translationShortcutHandler = async ({ client, context, private_metadata, userId, external_id }) => {
   const result = await client.conversations.replies({
@@ -167,7 +165,7 @@ const translationShortcutHandler = async ({ client, context, private_metadata, u
     inclusive: true,
   })
 
-  const replies =
+  let replies =
     private_metadata.messageContext === MessageContext.MESSAGE_AND_RESPONSE
       ? result.messages.filter((reply) => reply.ts >= private_metadata.message)
       : result.messages.filter((reply) => reply.ts === private_metadata.message)
@@ -177,7 +175,6 @@ const translationShortcutHandler = async ({ client, context, private_metadata, u
   const innerElement = getInnerElements(replies, answer)
   const elements = []
   elements.push(outerElement, innerElement)
-  await saveResponse(elements, userId, private_metadata)
   await client.views.update({
     external_id,
     view: getAskAifredAnswerModal(elements, JSON.stringify(private_metadata), private_metadata.selectedOption),
@@ -196,12 +193,12 @@ const last7DaysHandler = async ({ client, context, private_metadata, userId, ext
   if (!conversation.messages.length) {
     const noMessages = createZeroMessageSection("No Messages in the last 7 days")
 
-    await saveResponse(noMessages, userId, private_metadata)
     await client.views.update({
       external_id,
       view: getAskAifredAnswerModal(noMessages, JSON.stringify(private_metadata), private_metadata.selectedOption),
     })
   } else {
+    conversation.messages.reverse()
     const promises = conversation.messages.map((message) =>
       invokeAgainstTarget({ text: "" }, [message], "Translate", private_metadata.language)
     )
@@ -212,7 +209,6 @@ const last7DaysHandler = async ({ client, context, private_metadata, userId, ext
       return createRichText(conversation.messages[count].user, text)
     })
 
-    await saveResponse(elements, userId, private_metadata)
     await client.views.update({
       external_id,
       view: getAskAifredAnswerModal(elements, JSON.stringify(private_metadata), private_metadata.selectedOption),
@@ -227,12 +223,12 @@ const unreadAndLatestHandler = async ({ client, private_metadata, conversation, 
         ? createZeroMessageSection("No Latest Messages")
         : createZeroMessageSection("No unread Messages")
 
-    await saveResponse(noData, userId, private_metadata)
     await client.views.update({
       external_id,
       view: getAskAifredAnswerModal(noData, JSON.stringify(private_metadata), private_metadata.selectedOption),
     })
   } else {
+    conversation.messages.reverse()
     const promises = conversation.messages.map((message) =>
       client.conversations.replies({
         token: process.env.SLACK_BOT_TOKEN,
@@ -264,7 +260,6 @@ const unreadAndLatestHandler = async ({ client, private_metadata, conversation, 
       })
     }
 
-    await saveResponse(elements, userId, private_metadata)
     await client.views.update({
       external_id,
       view: getAskAifredAnswerModal(elements, JSON.stringify(private_metadata), private_metadata.selectedOption),

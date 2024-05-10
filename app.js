@@ -34,7 +34,7 @@ const {
   translationResultView,
   acknowledgeOnly,
   thinkingView,
-  collectFeedback,
+  askAifredAnythingFeedbackActionDispatch,
 } = require("./src/controllers/askAnything.controller")
 const {
   translateView,
@@ -133,6 +133,6 @@ app.view("thinking_modal", thinkingView)
 app.view("ask_block", thinkingView)
 app.view("ask_block", askInAskAnything)
 app.action("chat_button", chatButton)
-app.action("feedback_action", collectFeedback)
+app.action("ask_aifred_anything_feedback_action", askAifredAnythingFeedbackActionDispatch)
 
 module.exports = app
