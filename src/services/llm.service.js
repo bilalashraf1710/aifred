@@ -6,9 +6,12 @@ const { RunnableSequence } = require("@langchain/core/runnables")
 const { MessageType } = require("../utils/message")
 
 const requireText = require("require-text")
+// const { ConversationChain } = require("langchain/chains")
+
 const askPrompt = requireText("../assets/prompts/initial/askPrompt.txt", require)
 const rephrasePrompt = requireText("../assets/prompts/initial/rephrasePrompt.txt", require)
 const chatPrompt = requireText("../assets/prompts/initial/chatPrompt.txt", require)
+// const chatPrompt2 = `Answer the user's Question.\nQuestion: {input}\nHistory: {context}`
 const translatePrompt = requireText("../assets/prompts/ask/translateITPrompt.txt", require)
 
 /**
@@ -26,14 +29,15 @@ class LLM {
   }
 
   /**
+   * @param {string} template
    * @returns {Promise<RunnableSequence<Record<string, unknown>, Exclude<string, Error>>>}
    */
-  async _getDocumentChain() {
+  async _getDocumentChain(template) {
     return (
       this.documentChain ||
       (this.documentChain = await createStuffDocumentsChain({
         llm: this.model,
-        prompt: ChatPromptTemplate.fromTemplate(this._getInitialTemplate()),
+        prompt: ChatPromptTemplate.fromTemplate(template),
       }))
     )
   }
@@ -47,7 +51,12 @@ class LLM {
    * @returns {Promise<string>} rephrased message
    */
   async process(target, context, input) {
-    const chain = await this._getDocumentChain()
+    if (this.type === "AIfredChat") {
+      const chain = await this._getDocumentChain(chatPrompt)
+      return await chain.invoke({ input: target, context })
+    }
+
+    const chain = await this._getDocumentChain(this._getInitialTemplate())
     const response = await chain.invoke({ target, context, input })
     return response.replace("[END]", "").trimEnd()
   }

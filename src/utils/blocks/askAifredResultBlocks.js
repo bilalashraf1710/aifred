@@ -85,7 +85,7 @@ const feedbackBlocks = [
             value: "unhelpful",
           },
         ],
-        action_id: "feedback_action",
+        action_id: "ask_aifred_anything_feedback_action",
       },
     ],
   },

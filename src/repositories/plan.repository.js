@@ -9,6 +9,7 @@ class PlanRepository {
 
   /**
    * @param {PlanKey} key
+   * @returns {Promise<Plan>}
    */
   async get(key) {
     const item = await dynamoDB.getItem(this._tableName, key)
@@ -50,9 +51,9 @@ class PlanRepository {
   async decrementCredits(key) {
     const InputCommand = {
       UpdateExpression: `SET #il = #il - :dec`,
-      ConditionExpression: `#il > :limit`,
-      ExpressionAttributeNames: { "#il": "interactionsLeft" },
-      ExpressionAttributeValues: { ":dec": 1, ":limit": 0 },
+      ConditionExpression: `#il > :limit and #status <> :status`,
+      ExpressionAttributeNames: { "#il": "interactionsLeft", "#status": "status" },
+      ExpressionAttributeValues: { ":dec": 1, ":limit": 0, ":status": "inactive" },
       ReturnValues: "NONE",
     }
 

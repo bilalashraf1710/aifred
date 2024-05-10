@@ -29,7 +29,6 @@ const SLACK_API_ERROR = "slack_webapi_platform_error"
  * @returns {Promise<void>}
  */
 async function chatAIfred({ text, channel, threadTS, logger, context, client }) {
-  logger.info(`chatAIfred - Checking text trim()`)
   if (text.trim() === "") return
 
   try {
@@ -43,7 +42,7 @@ async function chatAIfred({ text, channel, threadTS, logger, context, client }) 
     const replies = await client.conversations.replies({ channel, ts: threadTS })
     if (!replies.ok) {
       logger.error(
-        `chatAIfred - No messages found in thread ${threadTS} in channel ${channel} for team ${context.teamId} and user ${context.userId}`,
+        `❌ chatAIfred - No messages found in thread ${threadTS} in channel ${channel} for team ${context.teamId} and user ${context.userId}`,
         replies.error
       )
       await client.chat.postMessage({ thread_ts: threadTS, channel, text: replies.error })
@@ -71,7 +70,7 @@ async function chatAIfred({ text, channel, threadTS, logger, context, client }) 
     await client.chat.delete({ channel, ts: thinkingMessage.ts })
     await client.chat.postMessage({ thread_ts: threadTS, channel, ...reply })
   } catch (err) {
-    logger.error(`chatAIfred - Error`, err)
+    logger.error(`❌ chatAIfred - Error`, err)
   }
 }
 
@@ -119,7 +118,7 @@ async function deleteChatAIfred({ channel, thread_ts, ts, context, logger, clien
     if (err.code === SLACK_API_ERROR && err.data?.error === "thread_not_found") return
 
     logger.error(
-      `deleteChatAIfred - Error in deleting chat message(s) in thread ${thread_ts} in channel ${channel} for team ${context.teamId}`,
+      `❌ deleteChatAIfred - Error in deleting chat message(s) in thread ${thread_ts} in channel ${channel} for team ${context.teamId}`,
       err
     )
   }

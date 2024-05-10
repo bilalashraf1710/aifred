@@ -1,12 +1,5 @@
 const onboardingBlock = [
-  {
-    type: "header",
-    text: {
-      type: "plain_text",
-      text: "Welcome to AIfred!",
-      emoji: true,
-    },
-  },
+  { type: "header", text: { type: "plain_text", text: "Welcome to AIfred!", emoji: true } },
   {
     type: "section",
     text: {
@@ -14,9 +7,7 @@ const onboardingBlock = [
       text: "Meet AIfred :wave:, your AI-butler designed to enhance your Slack experience. Discover how AIfred can transform your workflow:",
     },
   },
-  {
-    type: "divider",
-  },
+  { type: "divider" },
   {
     type: "section",
     text: {
@@ -38,9 +29,7 @@ const onboardingBlock = [
       text: ":three: *Rephrase with AIfred* \n_AIfred will help you communicate better with your team by rephrasing your messages into clear, actionable statements. Enhance clarity, promote action, and ensure your communication is on point. Make every message count with precision and understanding._",
     },
   },
-  {
-    type: "divider",
-  },
+  { type: "divider" },
   {
     type: "section",
     text: {

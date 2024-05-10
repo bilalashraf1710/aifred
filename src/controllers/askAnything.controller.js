@@ -1,11 +1,11 @@
 const { getAskAnythingBlock } = require("../utils/blocks/askAifredAnythingBlocks")
 const { getTranslateBlock } = require("../utils/blocks/translateBlocks")
-const { sentimentRepository } = require("../repositories/sentiment.repository")
 const { getCurrentSlackTimestamp } = require("../utils/slack")
 const { AskAnythingType } = require("../utils/enums/askAnything.enum")
-const { dynamoDB } = require("../services/dynamo.service")
 const { getAskBlocks } = require("../utils/blocks/askBlocks")
 const { SelectedOption } = require("../utils/enums/askAnything.enum")
+const { getResultTitle } = require("../utils/blocks/askAifredResultBlocks")
+const { sentimentRepository } = require("../repositories/sentiment.repository")
 
 async function askAlfredAnythingCommand({ ack, client, body }) {
   try {
@@ -46,7 +46,7 @@ async function askAlfredAnythingShortcut({ ack, client, body, shortcut }) {
   }
 }
 
-async function askAlfredAnythingView({ ack, client, body, view }) {
+async function askAlfredAnythingView({ ack, view }) {
   try {
     const private_metadata = JSON.parse(view.private_metadata)
     let selectedOption = view.state.values["/J01h"]
@@ -104,23 +104,14 @@ async function translationResultView({ ack, view, client, context, body }) {
 
     const private_metadata = JSON.parse(view.private_metadata)
 
-    //TODO: make response repo
-    const responseElement = await dynamoDB.getItem("Responses-dev", { userId: body.user.id, ts: private_metadata.response })
-    const blocks = JSON.parse(responseElement.Item.response)
-    const item = {
-      userId: context.userId,
-      teamId: context.teamId,
-      type: private_metadata.selectedOption,
-      message: private_metadata.thread || getCurrentSlackTimestamp(),
-      response: private_metadata.response,
-      sentiment: view.state.values.feedback_select.feedback_action.selected_option.text.text,
-    }
+    const blocks = []
+    const element = body.view.state.values.rich_text_block.rich_text_input_action.rich_text_value
+    blocks.push(element)
 
-    await sentimentRepository.put(item)
     if (private_metadata?.isFreeText) {
       await client.chat.postMessage({
         channel: body.user.id || "",
-        blocks: [{ type: "rich_text", elements: blocks }],
+        blocks,
         token: context.userToken,
       })
       return
@@ -129,13 +120,13 @@ async function translationResultView({ ack, view, client, context, body }) {
     if (private_metadata.type === AskAnythingType.GLOBAL) {
       await client.chat.postMessage({
         channel: private_metadata.channel || "",
-        blocks: [{ type: "rich_text", elements: blocks }],
+        blocks,
         token: context.userToken,
       })
     } else {
       await client.chat.postMessage({
         channel: private_metadata.channel || "",
-        blocks: [{ type: "rich_text", elements: blocks }],
+        blocks,
         token: context.userToken,
         thread_ts: private_metadata.thread,
       })
@@ -143,6 +134,72 @@ async function translationResultView({ ack, view, client, context, body }) {
   } catch (e) {
     console.log("Error Occurred in translationResultView:", e)
   }
+}
+function getAskAifredFeedbackText(selected_option) {
+  switch (selected_option) {
+    case "awesome":
+      return "Wow, thanks so much! I’m thrilled to hear you found my assistance awesome! 😄"
+
+    case "good":
+      return "Thank you! I am glad to hear I was able to help well. Your feedback helps me keep improving!"
+
+    case "okay":
+      return "Thanks for letting me know! I am here to improve, so I appreciate your honesty."
+
+    case "poor":
+      return "I appreciate your feedback. I am sorry to hear I did not meet your expectations and will work on doing better."
+
+    case "helpful":
+      return "Thank you for your honesty. I will use your feedback to learn and improve. Let’s get it right next time!"
+    default:
+      return "Thanks for using me"
+  }
+}
+async function askAifredAnythingFeedbackActionDispatch({ ack, client, body, context, action }) {
+  await ack()
+
+  const text = getAskAifredFeedbackText(action.selected_option.value)
+  const block = {
+    type: "context",
+    elements: [
+      {
+        type: "mrkdwn",
+        text,
+      },
+    ],
+  }
+  const private_metadata = JSON.parse(body.view.private_metadata)
+
+  const item = {
+    userId: context.userId,
+    teamId: context.teamId,
+    type: private_metadata.selectedOption,
+    message: private_metadata.thread || getCurrentSlackTimestamp(),
+    response: JSON.stringify(body.view.blocks),
+    sentiment: action.selected_option.value,
+  }
+  await sentimentRepository.put(item)
+  const flow = "translate"
+  body.view.blocks[2] = block
+  await client.views.update({
+    external_id: body.view.external_id,
+    view: {
+      type: "modal",
+      private_metadata: body?.view?.private_metadata || "",
+      callback_id: "translation_answer_modal",
+      external_id: "translation_result_after_feedback",
+      title: getResultTitle(flow),
+      submit: {
+        type: "plain_text",
+        text: "Send As Me, Alfred",
+      },
+      close: {
+        type: "plain_text",
+        text: "Close",
+      },
+      blocks: body.view.blocks,
+    },
+  })
 }
 
 module.exports = {
@@ -153,4 +210,5 @@ module.exports = {
   acknowledgeOnly,
   thinkingView,
   AskAnythingType,
+  askAifredAnythingFeedbackActionDispatch,
 }

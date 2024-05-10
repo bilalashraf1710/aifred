@@ -30,4 +30,12 @@ function removePrefix(str, prefix) {
   return str
 }
 
-module.exports = { delay, getTableName, removePrefix }
+/**
+ * @param {number} time
+ * @returns {Date}
+ */
+function getDateFromSeconds(time) {
+  return new Date(time * 1000)
+}
+
+module.exports = { delay, getTableName, removePrefix, getDateFromSeconds }
