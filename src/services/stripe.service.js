@@ -37,6 +37,14 @@ class StripeService {
   }
 
   /**
+   * @param {string} subscriptionId
+   * @returns {Promise<any>}
+   */
+  getSubscription(subscriptionId) {
+    return stripe.subscriptions.retrieve(subscriptionId)
+  }
+
+  /**
    * @param {string} linkId
    * @returns {Promise<any>}
    */

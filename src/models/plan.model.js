@@ -69,11 +69,6 @@ class PlanKey {
    * @type {string}
    */
   userId
-
-  /**
-   * @type {string}
-   */
-  subscriptionId
 }
 
 module.exports = { Plan, PlanKey, PlanStatus }
