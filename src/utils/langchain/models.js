@@ -35,7 +35,7 @@ const ModelConfigs = Object.freeze({
     return new OpenAI({
       modelName: "gpt-3.5-turbo",
       openAIApiKey: process.env.OPENAI_API_KEY,
-      temperature: 0.2,
+      temperature: 0.4,
     })
   },
   /**

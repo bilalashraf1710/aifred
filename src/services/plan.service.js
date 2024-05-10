@@ -99,14 +99,21 @@ class PlanService {
         throw new Error("No userId in metadata")
       }
 
+      const plan = await planRepository.get({ userId })
+
+      const usedInteractions = plan.interactions - plan.interactionsLeft
+      const isBillingPeriodEnd = new Date() > new Date(plan.endDate)
+
       const productId = subscription.plan.product
       const product = await stripeService.getProduct(productId)
 
       const interactions = Number.parseInt(product.metadata.credits)
+      const interactionsLeft = isBillingPeriodEnd ? interactions : interactions - usedInteractions
+
       const item = {
         subscriptionId,
         interactions,
-        interactionsLeft: interactions,
+        interactionsLeft: interactionsLeft > 0 ? interactionsLeft : 0,
         name: product.name?.toUpperCase(),
         startDate: getDateFromSeconds(subscription.current_period_start).toISOString(),
         endDate: getDateFromSeconds(subscription.current_period_end).toISOString(),

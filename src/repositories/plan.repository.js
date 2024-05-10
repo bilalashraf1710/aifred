@@ -9,6 +9,7 @@ class PlanRepository {
 
   /**
    * @param {PlanKey} key
+   * @returns {Promise<Plan>}
    */
   async get(key) {
     const item = await dynamoDB.getItem(this._tableName, key)
