@@ -1,8 +1,10 @@
+const { feedbackBlocks, getResultDescription, getResultTitle, getRichBlockHeader } = require("./askAifredResultBlocks")
+
 const getAskAnythingBlock = ({ private_metadata }) => {
   return {
     type: "modal",
     private_metadata,
-    callback_id: "askAlfredAnything",
+    callback_id: "ask_aifred_anything",
     title: {
       type: "plain_text",
       text: "Ask Me Anything",
@@ -33,7 +35,7 @@ const getAskAnythingBlock = ({ private_metadata }) => {
                 type: "mrkdwn",
                 text: ":question: *Ask* - Got questions about messages, channels, or threads? Just ask away and I'll get you the answers",
               },
-              value: "reply",
+              value: "ask",
             },
             {
               text: {
@@ -88,15 +90,16 @@ const getAskAnythingBlock = ({ private_metadata }) => {
 const getThinkingModal = () => {
   return {
     type: "modal",
-    callback_id: "thinkingModal",
+    callback_id: "thinking_modal",
+    external_id: "thinking",
     title: {
       type: "plain_text",
       text: "Thinking..",
     },
-    submit: {
-      type: "plain_text",
-      text: "Ping Me Later, Alfred.",
-    },
+    //     submit: {
+    //       type: "plain_text",
+    //       text: "Ping Me Later, Alfred.",
+    //     },
     close: {
       type: "plain_text",
       text: "Stop, Alfred.",
@@ -118,17 +121,72 @@ const getThinkingModal = () => {
           },
         ],
       },
+      //       {
+      //         type: "context",
+      //         elements: [
+      //           {
+      //             type: "mrkdwn",
+      //             text: "If you click 'Ping Me Later, Alfred', I'll make sure to notify you in a DM once I've processed your request.",
+      //           },
+      //         ],
+      //       },
+    ],
+  }
+}
+
+const getAskAifredAnswerModal = (elements = [], private_metadata, flow) => {
+  return {
+    type: "modal",
+    private_metadata,
+    callback_id: "translation_answer_modal",
+    title: getResultTitle(flow),
+    submit: {
+      type: "plain_text",
+      text: "Send As Me, Alfred",
+    },
+    close: {
+      type: "plain_text",
+      text: "Close",
+    },
+    blocks: [
+      {
+        type: "section",
+        text: {
+          type: "mrkdwn",
+          text: getResultDescription(flow),
+        },
+      },
+      {
+        type: "input",
+        block_id: "rich_text_block",
+        label: {
+          type: "plain_text",
+          text: getRichBlockHeader(flow),
+        },
+        element: {
+          type: "rich_text_input",
+          action_id: "rich_text_input_action",
+          initial_value: {
+            type: "rich_text",
+            elements,
+          },
+          dispatch_action_config: {
+            trigger_actions_on: ["on_character_entered"],
+          },
+          focus_on_load: true,
+        },
+      },
+      ...feedbackBlocks,
       {
         type: "context",
         elements: [
           {
             type: "mrkdwn",
-            text: "If you click 'Ping Me Later, Alfred', I'll make sure to notify you in a DM once I've processed your request.",
+            text: "If you click *Send As Me, Alfred*, I'll post the text in the Slack channel *#xyz* as a *Reply in thread* written by you. It won't appear as me, Alfred, your AI-butler.",
           },
         ],
       },
     ],
   }
 }
-
-module.exports = { getAskAnythingBlock, getThinkingModal }
+module.exports = { getAskAnythingBlock, getThinkingModal, getAskAifredAnswerModal }

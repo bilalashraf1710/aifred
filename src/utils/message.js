@@ -23,6 +23,7 @@ function getRandomWaitingMessage() {
 const MessageTypes = Object.freeze({
   AIfredAsk: "AIfredAsk",
   AIfredChat: "AIfredChat",
+  Translate: "Translate",
 })
 
 /**

@@ -24,10 +24,12 @@ class SlackMessageDocumentLoader extends BaseDocumentLoader {
   /**
    * @description Prepares a loader for Slack message history
    * @param {(ConvHistoryMessage & ConvRepliesMessage)[]} messageHistory
+   * @param {string} type
    */
-  constructor(messageHistory) {
+  constructor(messageHistory, type = "General") {
     super()
     this.messageHistory = messageHistory
+    this.type = type
   }
 
   /**
@@ -47,7 +49,7 @@ class SlackMessageDocumentLoader extends BaseDocumentLoader {
         // consider using `user.info` instead to fetch info for every user separately.
         const username = message.bot_id ? message.bot_profile.name : message.user || "User"
         return new Document({
-          pageContent: `${username} said: ${message.text}`,
+          pageContent: this.type === "Translate" ? `${message.text}` : `${username} said: ${message.text}`,
           metadata: {
             bot_id: message.bot_id,
             channel: message.channel,

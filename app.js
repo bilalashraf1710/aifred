@@ -5,7 +5,6 @@ const installer = require("./src/middleware/installerCallback")
 const { expressApp } = require("./src/customRouter")
 const { useInteractionMiddleware } = require("./src/middleware/interaction.middleware")
 const { messageMiddlewares, noUpdateMessage, noDeleteMessagesByBot } = require("./src/middleware/message.middleware")
-
 const { askAIfredCommand, askAIfredShortcut, askAIfredView, askAIfredViewOption } = require("./src/controllers/ask.controller")
 const {
   chatWithAIfred,
@@ -14,7 +13,6 @@ const {
   chatWithAIfredShortcut,
   chatWithAIfredView,
 } = require("./src/controllers/chat.controller")
-
 const {
   deleteCustomInstruction,
   deleteCustomAction,
@@ -33,28 +31,36 @@ const {
   askAlfredAnythingCommand,
   askAlfredAnythingShortcut,
   askAlfredAnythingView,
+  translationResultView,
+  acknowledgeOnly,
+  thinkingView,
+} = require("./src/controllers/askAnything.controller")
+const {
   translateView,
   translateFreeTextAction,
   translateFreeTextView,
-  translationResultView,
   selectLanguageView,
-  radioSelectAction,
-  thinkingView,
-} = require("./src/controllers/askAnything.controller")
+} = require("./src/controllers/translation.controller")
+const { askInAskAnything, chatButton } = require("./src/controllers/ask.askAnything.controller")
 
 const isOffline = process.env.IS_OFFLINE === "true"
 
 const SLACK_APP_SCOPES = [
   "app_mentions:read",
   "channels:history",
+  "channels:read",
   "chat:write",
   "commands",
   "groups:history",
+  "groups:read",
   "im:history",
+  "im:read",
   "im:write",
   "mpim:history",
+  "mpim:read",
   "users:read",
   "users:read.email",
+  "channels:manage",
 ]
 
 const receiver = new ExpressReceiver({
@@ -65,7 +71,7 @@ const receiver = new ExpressReceiver({
   app: expressApp,
   scopes: SLACK_APP_SCOPES,
   installerOptions: {
-    userScopes: ["chat:write"],
+    userScopes: ["channels:history", "chat:write", "groups:history", "im:history", "im:read", "mpim:history", "mpim:read"],
     callbackOptions: { success: installer.success },
   },
   installationStore: isOffline ? new FileInstallationStore() : new DynamoDBInstallationStore(),
@@ -113,15 +119,19 @@ app.view(/^home_delete_instruction_/, deleteCustomInstruction)
 app.view(new RegExp(`^${INSTRUCTION_UPDATE}`), updateInstruction)
 
 // Ask Alfred Anything
-app.command("/ask-aifred-anything", askAlfredAnythingCommand)
-app.shortcut("ask-alfred-anything", askAlfredAnythingShortcut)
-app.view("askAlfredAnything", askAlfredAnythingView)
+app.command(/^\/ask_aifred_anything*/, askAlfredAnythingCommand)
+app.shortcut(/^ask_alfred_anything_.*/, askAlfredAnythingShortcut)
+app.view("ask_aifred_anything", askAlfredAnythingView)
 app.view("translate_modal", translateView)
 app.action("translate_free_text_button", translateFreeTextAction)
-app.view("translateFreeTextModal", translateFreeTextView)
-app.view("selectLanguageModal", selectLanguageView)
-app.action("radio_button_select", radioSelectAction)
-app.view("translationResultModal", translationResultView)
-app.view("thinkingModal", thinkingView)
+app.view("translate_free_text_modal", translateFreeTextView)
+app.view("select_language_modal", selectLanguageView)
+app.action("radio_button_select", acknowledgeOnly)
+app.view("translation_answer_modal", translationResultView)
+app.view("translation_result_modal", translationResultView)
+app.view("thinking_modal", thinkingView)
+app.view("ask_block", thinkingView)
+app.view("ask_block", askInAskAnything)
+app.action("chat_button", chatButton)
 
 module.exports = app
