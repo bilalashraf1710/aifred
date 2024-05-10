@@ -1,7 +1,7 @@
 {
   "scripts": {
     "postinstall": "patch-package",
-    "start": "node heroku.js",
+    "start": "node herokuServer.js",
     "start:dynamo": "java -Djava.library.path=./.dynamodb/DynamoDBLocal_lib -jar ./.dynamodb/DynamoDBLocal.jar -sharedDb -disableTelemetry",
     "start:elastic": "java -Dconfig.file=elasticmq.conf -jar elasticmq-server-1.4.2.jar"
   },
