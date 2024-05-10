@@ -6,7 +6,7 @@ const { getAskAifredAnswerModal } = require("../utils/blocks/askAifredAnythingBl
 const { AskAnythingType, MessageContext } = require("../utils/enums/askAnything.enum")
 const { dynamoDB } = require("../services/dynamo.service")
 
-async function translateView({ client, view, ack, body }) {
+async function translateView({ view, ack }) {
   try {
     const values = view.state.values
     const channel = values.channel_select.channel_select_action.selected_conversation
@@ -23,7 +23,7 @@ async function translateView({ client, view, ack, body }) {
   }
 }
 
-async function translateFreeTextAction({ ack, client, body, view }) {
+async function translateFreeTextAction({ ack, client, body }) {
   try {
     await ack()
 
@@ -94,10 +94,10 @@ const createRichText = (user_id, text) => {
   return {
     type: "rich_text_section",
     elements: [
-      {
-        type: "user",
-        user_id,
-      },
+      //     {
+      //       type: "user",
+      //       user_id,
+      //     },
       {
         type: "text",
         text: ` - ${text}\n`,
@@ -282,7 +282,7 @@ async function selectLanguageView({ view, ack, body, client, context }) {
     private_metadata.language = language
 
     if (private_metadata.type === AskAnythingType.MESSAGE) {
-      translationShortcutHandler({ client, context, private_metadata, userId: body.user.id, external_id: thinkingView.external_id })
+      await translationShortcutHandler({ client, context, private_metadata, userId: body.user.id, external_id: thinkingView.external_id })
     } else {
       if (private_metadata.messageContext === MessageContext.UNREAD_MESSAGES) {
         const result = await client.conversations.info({
