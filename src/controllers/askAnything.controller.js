@@ -3,8 +3,9 @@ const { getChannelSelectBlock } = require("../utils/blocks/translateBlocks")
 const { getCurrentSlackTimestamp } = require("../utils/slack")
 const { AskAnythingType } = require("../utils/enums/askAnything.enum")
 const { SelectedOption } = require("../utils/enums/askAnything.enum")
-const { getResultTitle } = require("../utils/blocks/askAifredResultBlocks")
+const { getResultTitle, getFeedbackSubmittedBlock } = require("../utils/blocks/askAifredResultBlocks")
 const { sentimentRepository } = require("../repositories/sentiment.repository")
+const { chatMessageBlock } = require("../utils/blocks/askAifredAnythingBlocks")
 
 async function askAlfredAnythingCommand({ ack, client, body }) {
   try {
@@ -45,7 +46,18 @@ async function askAlfredAnythingShortcut({ ack, client, body, shortcut }) {
   }
 }
 
-async function askAlfredAnythingView({ ack, view }) {
+async function chatInAskAnything({ ack, client, userId }) {
+  await ack()
+  await client.chat.postEphemeral({
+    user: userId,
+    blocks: chatMessageBlock,
+    token: process.env.SLACK_BOT_TOKEN,
+    channel: userId,
+  })
+  return
+}
+
+async function askAlfredAnythingView({ ack, view, client, body }) {
   try {
     const private_metadata = JSON.parse(view.private_metadata)
     let selectedOption = view.state.values["/J01h"]
@@ -62,6 +74,8 @@ async function askAlfredAnythingView({ ack, view }) {
         })
         break
       case SelectedOption.CHAT:
+        await chatInAskAnything({ ack, client, userId: body.user.id })
+        return
       case SelectedOption.CUSTOM_ACTIONS:
       case SelectedOption.ELABORATE:
       case SelectedOption.TRANSLATE:
@@ -112,6 +126,8 @@ async function translationResultView({ ack, view, client, context, body }) {
     const element = body.view.state.values.rich_text_block.rich_text_input_action.rich_text_value
     blocks.push(element)
 
+    if (!blocks.length) return
+
     if (private_metadata?.isFreeText) {
       await client.chat.postMessage({
         channel: body.user.id || "",
@@ -139,71 +155,49 @@ async function translationResultView({ ack, view, client, context, body }) {
     console.log("Error Occurred in translationResultView:", e)
   }
 }
-function getAskAifredFeedbackText(selected_option) {
-  switch (selected_option) {
-    case "awesome":
-      return "Wow, thanks so much! I’m thrilled to hear you found my assistance awesome! 😄"
 
-    case "good":
-      return "Thank you! I am glad to hear I was able to help well. Your feedback helps me keep improving!"
-
-    case "okay":
-      return "Thanks for letting me know! I am here to improve, so I appreciate your honesty."
-
-    case "poor":
-      return "I appreciate your feedback. I am sorry to hear I did not meet your expectations and will work on doing better."
-
-    case "helpful":
-      return "Thank you for your honesty. I will use your feedback to learn and improve. Let’s get it right next time!"
-    default:
-      return "Thanks for using me"
-  }
-}
 async function askAifredAnythingFeedbackActionDispatch({ ack, client, body, context, action }) {
-  await ack()
+  try {
+    await ack()
 
-  const text = getAskAifredFeedbackText(action.selected_option.value)
-  const block = {
-    type: "context",
-    elements: [
-      {
-        type: "mrkdwn",
-        text,
-      },
-    ],
-  }
-  const private_metadata = JSON.parse(body.view.private_metadata)
+    const block = getFeedbackSubmittedBlock(action.selected_option.value)
 
-  const item = {
-    userId: context.userId,
-    teamId: context.teamId,
-    type: private_metadata.selectedOption,
-    message: private_metadata.thread || getCurrentSlackTimestamp(),
-    response: JSON.stringify(body.view.blocks),
-    sentiment: action.selected_option.value,
+    const private_metadata = JSON.parse(body.view.private_metadata)
+    const item = {
+      userId: context.userId,
+      teamId: context.teamId,
+      type: private_metadata.selectedOption,
+      message: private_metadata.thread || getCurrentSlackTimestamp(),
+      response: JSON.stringify(body.view.blocks),
+      sentiment: action.selected_option.value,
+    }
+    await sentimentRepository.put(item)
+    const blocks = body.view.blocks
+    for (let i = 0; i < blocks.length; i++) if (blocks[i].block_id === "feedback_action") blocks[i] = block
+
+    const external_id = body.view.external_id
+    await client.views.update({
+      external_id,
+      view: {
+        type: "modal",
+        private_metadata: body?.view?.private_metadata || "",
+        callback_id: "translation_answer_modal",
+        external_id,
+        title: getResultTitle(private_metadata.selectedOption),
+        submit: {
+          type: "plain_text",
+          text: "Send As Me, Alfred",
+        },
+        close: {
+          type: "plain_text",
+          text: "Close",
+        },
+        blocks,
+      },
+    })
+  } catch (e) {
+    console.log("Error Occurred in askAifredAnythingFeedbackActionDispatch:", e)
   }
-  await sentimentRepository.put(item)
-  const flow = "translate"
-  body.view.blocks[2] = block
-  await client.views.update({
-    external_id: body.view.external_id,
-    view: {
-      type: "modal",
-      private_metadata: body?.view?.private_metadata || "",
-      callback_id: "translation_answer_modal",
-      external_id: "translation_result_after_feedback",
-      title: getResultTitle(flow),
-      submit: {
-        type: "plain_text",
-        text: "Send As Me, Alfred",
-      },
-      close: {
-        type: "plain_text",
-        text: "Close",
-      },
-      blocks: body.view.blocks,
-    },
-  })
 }
 
 module.exports = {
@@ -215,4 +209,5 @@ module.exports = {
   thinkingView,
   AskAnythingType,
   askAifredAnythingFeedbackActionDispatch,
+  chatInAskAnything,
 }

@@ -42,7 +42,7 @@ const {
   translateFreeTextView,
   selectLanguageView,
 } = require("./src/controllers/translation.controller")
-const { askFlowSubmission, chatActionAskDispatch } = require("./src/controllers/ask.askAnything.controller")
+const { askFlowSubmission, chatActionAskDispatch, askAgainActionDispatch } = require("./src/controllers/ask.askAnything.controller")
 
 const isOffline = process.env.IS_OFFLINE === "true"
 
@@ -123,7 +123,7 @@ app.view(new RegExp(`^${INSTRUCTION_UPDATE}`), updateInstruction)
 app.command(/^\/ask_aifred_anything*/, askAlfredAnythingCommand)
 app.shortcut(/^ask_alfred_anything_.*/, askAlfredAnythingShortcut)
 app.view("ask_aifred_anything", askAlfredAnythingView)
-app.view("translate_modal", channelSelectSubmission)
+app.view("channel_select", channelSelectSubmission)
 app.action("translate_free_text_button", translateFreeTextAction)
 app.view("translate_free_text_modal", translateFreeTextView)
 app.view("select_language_modal", selectLanguageView)
@@ -133,5 +133,6 @@ app.view("thinking_modal", thinkingView)
 app.view("ask_block", askFlowSubmission)
 app.action("chat_action_ask_ask_everything", chatActionAskDispatch)
 app.action("ask_aifred_anything_feedback_action", askAifredAnythingFeedbackActionDispatch)
+app.action("ask_question_text_button", askAgainActionDispatch)
 
 module.exports = app

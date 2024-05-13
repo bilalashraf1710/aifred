@@ -166,15 +166,20 @@ const getChannelSelectBlock = ({ private_metadata, type, selectedOption }) => {
       { type: "divider" }
     )
   }
+  const title = getTitle(selectedOption)
   return {
     type: "modal",
-    callback_id: "translate_modal",
+    callback_id: "channel_select",
     private_metadata,
-    title: { type: "plain_text", text: "Translate" },
+    title,
     submit: { type: "plain_text", text: "Let's Go, Alfred" },
     close: { type: "plain_text", text: "Close" },
     blocks,
   }
+}
+
+const getTitle = (flow) => {
+  return { type: "plain_text", text: flow[0].toUpperCase() + flow.slice(1) }
 }
 
 const getFreeTextBlock = (private_metadata = "") => {
