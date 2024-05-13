@@ -1,6 +1,7 @@
-const getAskBlocks = () => {
+const getAskBlocks = ({ private_metadata }) => {
   return {
     type: "modal",
+    private_metadata,
     callback_id: "ask_block",
     external_id: "ask_block",
     title: {
@@ -51,7 +52,7 @@ const getAskBlocks = () => {
             type: "plain_text",
             text: "Let's Chat!",
           },
-          action_id: "chat_button",
+          action_id: "chat_action_ask_ask_everything",
         },
       },
     ],
