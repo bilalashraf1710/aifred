@@ -52,7 +52,7 @@ const getAskBlocks = ({ private_metadata }) => {
             type: "plain_text",
             text: "Let's Chat!",
           },
-          action_id: "chat_action_ask_ask_everything",
+          action_id: "ask_chat_action",
         },
       },
     ],

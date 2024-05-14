@@ -90,7 +90,7 @@ const getChannelSelectBlock = ({ private_metadata, type, selectedOption }) => {
     },
     {
       type: "input",
-      block_id: "channel_select",
+      block_id: "aaa_channel_select",
       element: {
         type: "conversations_select",
         default_to_current_conversation: true,
@@ -169,7 +169,7 @@ const getChannelSelectBlock = ({ private_metadata, type, selectedOption }) => {
   const title = getTitle(selectedOption)
   return {
     type: "modal",
-    callback_id: "channel_select",
+    callback_id: "aaa_channel_select",
     private_metadata,
     title,
     submit: { type: "plain_text", text: "Let's Go, Alfred" },
@@ -223,7 +223,7 @@ const getFreeTextBlock = (private_metadata = "") => {
 const getSelectLanguageModal = ({ private_metadata }) => {
   return {
     type: "modal",
-    callback_id: "select_language_modal",
+    callback_id: "translate_select_language_modal",
     private_metadata,
     title: { type: "plain_text", text: "Translate" },
     submit: { type: "plain_text", text: "Let's Go, Alfred!" },

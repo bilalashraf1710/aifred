@@ -123,7 +123,7 @@ const feedbackBlocks = [
             value: "unhelpful",
           },
         ],
-        action_id: "ask_aifred_anything_feedback_action",
+        action_id: "aaa_feedback_action",
       },
     ],
   },

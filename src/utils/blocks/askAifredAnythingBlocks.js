@@ -22,6 +22,7 @@ const getAskAnythingBlock = ({ private_metadata }) => {
     },
     blocks: [
       {
+        block_id: "aifred_features",
         type: "section",
         text: {
           type: "mrkdwn",
@@ -80,7 +81,7 @@ const getAskAnythingBlock = ({ private_metadata }) => {
               value: "summarize",
             },
           ],
-          action_id: "radio_button_select",
+          action_id: "aaa_radio_button_select",
         },
       },
     ],
@@ -90,7 +91,7 @@ const getAskAnythingBlock = ({ private_metadata }) => {
 const getThinkingModal = () => {
   return {
     type: "modal",
-    callback_id: "thinking_modal",
+    callback_id: "aaa_thinking_modal",
     external_id: "thinking",
     title: {
       type: "plain_text",
@@ -149,7 +150,7 @@ const askFlowChatButton = (flow) =>
               type: "plain_text",
               text: "Ask Question, Alfred",
             },
-            action_id: "ask_question_text_button",
+            action_id: "ask_again_action",
           },
         },
       ]
@@ -166,7 +167,7 @@ const getAskAifredAnswerModal = (elements = [], private_metadata, flow) => {
   return {
     type: "modal",
     private_metadata,
-    callback_id: "translation_answer_modal",
+    callback_id: "aaa_result_modal",
     external_id: "translation_result",
     title: getResultTitle(flow),
     submit: {
