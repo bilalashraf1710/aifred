@@ -77,53 +77,111 @@ const getHomeView = (stripe, plan, actionBlockKit, instructionBlockKit) => {
  * @param {string} callback_id
  * @returns {ModalView}
  */
-const getActionView = ({ name, description, prompt } = {}, callback_id = "home_action_save") => {
+const getActionView = ({ name, description, prompt, outputFormat } = {}, callback_id = "home_action_save") => {
   return {
     type: "modal",
     callback_id,
-    title: { type: "plain_text", text: "Tweak Your Action", emoji: true },
-    submit: { type: "plain_text", text: "Submit", emoji: true },
-    close: { type: "plain_text", text: "Cancel", emoji: true },
+    title: {
+      type: "plain_text",
+      text: "Tweak Your Action",
+      emoji: true,
+    },
+    submit: {
+      type: "plain_text",
+      text: "Save Action, Alfred",
+      emoji: true,
+    },
+    close: {
+      type: "plain_text",
+      text: "Cancel",
+      emoji: true,
+    },
     blocks: [
       {
         type: "section",
         text: {
           type: "mrkdwn",
-          text: "Here’s where you get to pick a name and a description for me. These details pop up whenever you call on me with the *Ask Alfred Anything* shortcut. The instructions? Those are the secret sauce—I use them along with my top-notch AI skills to take care of your requests.",
+          text: "Simply define the instructions for your custom action and choose your preferred response format. I’ll take care of the rest, ensuring your results are tailored just the way you like!",
         },
       },
       {
         type: "input",
         block_id: "name_input",
-        label: { type: "plain_text", text: "Action's Name" },
-        element: { type: "plain_text_input", action_id: "name_input_action", initial_value: name ?? "", max_length: 100 },
+        element: {
+          type: "plain_text_input",
+          action_id: "name_input_action",
+          initial_value: name ?? "",
+          placeholder: {
+            type: "plain_text",
+            text: "Enter a unique name for your action.",
+          },
+        },
+        label: {
+          type: "plain_text",
+          text: "Name Your Action",
+          emoji: true,
+        },
       },
       {
         type: "input",
         block_id: "short_description_input",
-        label: { type: "plain_text", text: "Short Description" },
+        optional: true,
         element: {
           type: "plain_text_input",
           action_id: "short_description_input_action",
           initial_value: description ?? "",
-          max_length: 300,
+          placeholder: {
+            type: "plain_text",
+            text: "Briefly describe what this action will achieve.",
+          },
+        },
+        label: {
+          type: "plain_text",
+          text: "Describe Your Action",
+          emoji: true,
         },
       },
       {
         type: "input",
         block_id: "instructions_input",
-        label: { type: "plain_text", text: "Alfred's Instructions" },
         element: {
           type: "plain_text_input",
           multiline: true,
           action_id: "plain_text_input_action",
           initial_value: prompt ?? "",
-          max_length: 800,
+          placeholder: {
+            type: "plain_text",
+            text: "Just type your instructions or questions here, and I'll apply them to the selected messages to create your custom action and deliver the results.",
+          },
+        },
+        label: {
+          type: "plain_text",
+          text: "Tell Me What I Need To Do",
+          emoji: true,
+        },
+      },
+      {
+        type: "input",
+        block_id: "output_format",
+        optional: true,
+        element: {
+          initial_value: outputFormat ?? "",
+          type: "plain_text_input",
+          multiline: true,
+          action_id: "format_input",
+          placeholder: {
+            type: "plain_text",
+            text: "Optional: Specify how you'd like the response, e.g., bullet points, JSON, XML, a concise title (up to 50 chars), or a detailed description.",
+          },
+        },
+        label: {
+          type: "plain_text",
+          text: "Choose Output Format",
+          emoji: true,
         },
       },
     ],
   }
-  r
 }
 
 /**
