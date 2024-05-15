@@ -5,28 +5,13 @@ const getAskAnythingBlock = ({ private_metadata }) => {
     type: "modal",
     private_metadata,
     callback_id: "ask_aifred_anything",
-    title: {
-      type: "plain_text",
-      text: "Ask Me Anything",
-      emoji: true,
-    },
-    submit: {
-      type: "plain_text",
-      text: "Let's Go, Alfred",
-      emoji: true,
-    },
-    close: {
-      type: "plain_text",
-      text: "Close",
-      emoji: true,
-    },
+    title: { type: "plain_text", text: "Ask Me Anything", emoji: true },
+    submit: { type: "plain_text", text: "Let's Go, Alfred", emoji: true },
+    close: { type: "plain_text", text: "Close", emoji: true },
     blocks: [
       {
         type: "section",
-        text: {
-          type: "mrkdwn",
-          text: "Hi, I'm Alfred :wave:, your AI-butler.\nHow can I help you today?",
-        },
+        text: { type: "mrkdwn", text: "Hi, I'm Alfred :wave:, your AI-butler.\nHow can I help you today?" },
         accessory: {
           type: "radio_buttons",
           options: [
@@ -92,18 +77,8 @@ const getThinkingModal = () => {
     type: "modal",
     callback_id: "thinking_modal",
     external_id: "thinking",
-    title: {
-      type: "plain_text",
-      text: "Thinking..",
-    },
-    //     submit: {
-    //       type: "plain_text",
-    //       text: "Ping Me Later, Alfred.",
-    //     },
-    close: {
-      type: "plain_text",
-      text: "Stop, Alfred.",
-    },
+    title: { type: "plain_text", text: "Thinking.." },
+    close: { type: "plain_text", text: "Stop, Alfred." },
     blocks: [
       {
         type: "section",
@@ -112,24 +87,7 @@ const getThinkingModal = () => {
           text: "Just working on your request now! :thinking_face:\nIt might take a little while, so hang tight.",
         },
       },
-      {
-        type: "context",
-        elements: [
-          {
-            type: "mrkdwn",
-            text: "\n\n",
-          },
-        ],
-      },
-      //       {
-      //         type: "context",
-      //         elements: [
-      //           {
-      //             type: "mrkdwn",
-      //             text: "If you click 'Ping Me Later, Alfred', I'll make sure to notify you in a DM once I've processed your request.",
-      //           },
-      //         ],
-      //       },
+      { type: "context", elements: [{ type: "mrkdwn", text: "\n\n" }] },
     ],
   }
 }
@@ -141,36 +99,18 @@ const getAskAifredAnswerModal = (elements = [], private_metadata, flow) => {
     callback_id: "translation_answer_modal",
     external_id: "translation_result",
     title: getResultTitle(flow),
-    submit: {
-      type: "plain_text",
-      text: "Send As Me, Alfred",
-    },
-    close: {
-      type: "plain_text",
-      text: "Close",
-    },
+    submit: { type: "plain_text", text: "Send As Me, Alfred" },
+    close: { type: "plain_text", text: "Close" },
     blocks: [
-      {
-        type: "section",
-        text: {
-          type: "mrkdwn",
-          text: getResultDescription(flow),
-        },
-      },
+      { type: "section", text: { type: "mrkdwn", text: getResultDescription(flow) } },
       {
         type: "input",
         block_id: "rich_text_block",
-        label: {
-          type: "plain_text",
-          text: getRichBlockHeader(flow),
-        },
+        label: { type: "plain_text", text: getRichBlockHeader(flow) },
         element: {
           type: "rich_text_input",
           action_id: "rich_text_input_action",
-          initial_value: {
-            type: "rich_text",
-            elements,
-          },
+          initial_value: { type: "rich_text", elements },
           dispatch_action_config: {
             trigger_actions_on: ["on_character_entered"],
           },

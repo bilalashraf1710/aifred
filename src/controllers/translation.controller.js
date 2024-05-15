@@ -1,46 +1,10 @@
 const { getThinkingModal } = require("../utils/blocks/askAifredAnythingBlocks")
-const { getFreeTextBlock, getSelectLanguageModal } = require("../utils/blocks/translateBlocks")
+const { getFreeTextBlock } = require("../utils/blocks/translateBlocks")
 const { invokeAgainstTarget } = require("../services/langChain")
 const { reverseOffsetSlackTimestamp, getCurrentSlackTimestamp } = require("../utils/slack")
 const { getAskAifredAnswerModal } = require("../utils/blocks/askAifredAnythingBlocks")
 const { AskAnythingType, MessageContext } = require("../utils/enums/askAnything.enum")
 const { dynamoDB } = require("../services/dynamo.service")
-const { getAskBlocks } = require("../utils/blocks/askBlocks")
-const { SelectedOption } = require("../utils/enums/askAnything.enum")
-const { getChannelSelectBlock } = require("../utils/blocks/translateBlocks")
-
-async function channelSelectSubmission({ view, ack }) {
-  try {
-    const values = view.state.values
-    const channel = values.channel_select.channel_select_action.selected_conversation
-    const messageContext = values.message_context.message_context_action.selected_option.value
-    const private_metadata = JSON.parse(view?.private_metadata)
-    private_metadata.channel = channel
-    private_metadata.messageContext = messageContext
-    let ackObject = {
-      response_action: "update",
-    }
-    switch (private_metadata.selectedOption) {
-      case SelectedOption.ASK:
-        ackObject.view = getAskBlocks({ private_metadata: JSON.stringify(private_metadata) })
-        break
-      case SelectedOption.CHAT:
-      case SelectedOption.CUSTOM_ACTIONS:
-      case SelectedOption.ELABORATE:
-      case SelectedOption.TRANSLATE:
-        ackObject.view = getSelectLanguageModal({ private_metadata: JSON.stringify(private_metadata) })
-        break
-      case SelectedOption.REFINE:
-      case SelectedOption.SUMMARIZE:
-      default:
-        ackObject.view = getSelectLanguageModal({ private_metadata: JSON.stringify(private_metadata) })
-    }
-
-    await ack(ackObject)
-  } catch (e) {
-    console.log("Error Occurred in channelSelectSubmission:", e)
-  }
-}
 
 async function translateFreeTextAction({ ack, client, body }) {
   try {
@@ -109,47 +73,15 @@ const getTranslations = async (replies, language) => {
 }
 
 const createRichText = (user_id, text) => {
-  return {
-    type: "rich_text_section",
-    elements: [
-      //     {
-      //       type: "user",
-      //       user_id,
-      //     },
-      {
-        type: "text",
-        text: ` - ${text}\n`,
-      },
-    ],
-  }
+  return { type: "rich_text_section", elements: [{ type: "text", text: ` - ${text}\n` }] }
 }
 
 const createZeroMessageSection = (text) => {
-  return [
-    {
-      type: "rich_text_section",
-      elements: [
-        {
-          type: "text",
-          text,
-        },
-      ],
-    },
-  ]
+  return [{ type: "rich_text_section", elements: [{ type: "text", text }] }]
 }
 
 const createRichTextSection = (text) => {
-  return [
-    {
-      type: "rich_text_section",
-      elements: [
-        {
-          type: "text",
-          text,
-        },
-      ],
-    },
-  ]
+  return [{ type: "rich_text_section", elements: [{ type: "text", text }] }]
 }
 
 const getOuterElement = (user_id, text) => createRichText(user_id, text)
@@ -331,7 +263,6 @@ async function selectLanguageView({ view, ack, body, client, context }) {
 }
 
 module.exports = {
-  channelSelectSubmission,
   translateFreeTextAction,
   translateFreeTextView,
   selectLanguageView,

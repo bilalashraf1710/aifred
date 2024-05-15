@@ -1,47 +1,23 @@
-const { App, ExpressReceiver, LogLevel, subtype } = require("@slack/bolt")
+const { App, ExpressReceiver, LogLevel, subtype, AllMiddlewareArgs } = require("@slack/bolt")
 const { FileInstallationStore } = require("@slack/oauth")
 const { DynamoDBInstallationStore } = require("./src/middleware/installationStore")
 const installer = require("./src/middleware/installerCallback")
 const { expressApp } = require("./src/customRouter")
 const { useInteractionMiddleware } = require("./src/middleware/interaction.middleware")
 const { messageMiddlewares, noUpdateMessage, noDeleteMessagesByBot } = require("./src/middleware/message.middleware")
-const { askAIfredCommand, askAIfredShortcut, askAIfredView, askAIfredViewOption } = require("./src/controllers/ask.controller")
-const {
-  chatWithAIfred,
-  chatWithAIfredModify,
-  chatWithAIfredDelete,
-  chatWithAIfredShortcut,
-  chatWithAIfredView,
-} = require("./src/controllers/chat.controller")
-const {
-  deleteCustomInstruction,
-  deleteCustomAction,
-  handleEditOrDeleteInstruction,
-  handleEditOrDeleteAction,
-  handleAddInstructionOrAction,
-  saveInstruction,
-  saveAction,
-  updateInstruction,
-  updateAction,
-  handleHomeOpen,
-  ACTION_UPDATE,
-  INSTRUCTION_UPDATE,
-} = require("./src/controllers/home.controller")
+const ask = require("./src/controllers/ask.controller")
+const chat = require("./src/controllers/chat.controller")
+const home = require("./src/controllers/home.controller")
 const {
   askAlfredAnythingCommand,
   askAlfredAnythingShortcut,
   askAlfredAnythingView,
   translationResultView,
-  acknowledgeOnly,
-  thinkingView,
   askAifredAnythingFeedbackActionDispatch,
-} = require("./src/controllers/askAnything.controller")
-const {
   channelSelectSubmission,
-  translateFreeTextAction,
-  translateFreeTextView,
-  selectLanguageView,
-} = require("./src/controllers/translation.controller")
+} = require("./src/controllers/askAnything.controller")
+const { translateFreeTextAction, translateFreeTextView, selectLanguageView } = require("./src/controllers/translation.controller")
+const elaborate = require("./src/controllers/elaborate.controller")
 const { askFlowSubmission, chatActionAskDispatch } = require("./src/controllers/ask.askAnything.controller")
 
 const isOffline = process.env.IS_OFFLINE === "true"
@@ -64,6 +40,8 @@ const SLACK_APP_SCOPES = [
   "channels:manage",
 ]
 
+const USER_SCOPES = ["channels:history", "chat:write", "groups:history", "im:history", "im:read", "mpim:history", "mpim:read"]
+
 const receiver = new ExpressReceiver({
   signingSecret: process.env.SLACK_SIGNING_SECRET,
   clientId: process.env.SLACK_CLIENT_ID,
@@ -72,7 +50,7 @@ const receiver = new ExpressReceiver({
   app: expressApp,
   scopes: SLACK_APP_SCOPES,
   installerOptions: {
-    userScopes: ["channels:history", "chat:write", "groups:history", "im:history", "im:read", "mpim:history", "mpim:read"],
+    userScopes: USER_SCOPES,
     callbackOptions: { success: installer.success },
   },
   installationStore: isOffline ? new FileInstallationStore() : new DynamoDBInstallationStore(),
@@ -85,53 +63,87 @@ const app = new App({
   signingSecret: process.env.SLACK_SIGNING_SECRET,
 })
 
-// chat
-app.message("", ...messageMiddlewares, useInteractionMiddleware, chatWithAIfred)
-app.event("app_mention", ...messageMiddlewares, useInteractionMiddleware, chatWithAIfred)
+registerChatListeners(app)
 
-app.shortcut("action_aifred_chat", chatWithAIfredShortcut)
-app.view(/chat_with_aifred_modal/, chatWithAIfredView)
+registerAskListeners(app)
 
-app.message(subtype("message_changed"), ...messageMiddlewares, noUpdateMessage, useInteractionMiddleware, chatWithAIfredModify)
-app.message(subtype("message_deleted"), ...messageMiddlewares, noDeleteMessagesByBot, chatWithAIfredDelete)
-
-// ask
-app.view(/aifred_ask_modal*/, askAIfredView)
-app.command(/\/aifred-ask*/, askAIfredCommand)
-app.shortcut("action_aifred_ask", askAIfredShortcut)
-app.action(/aifred_ask_option*/, askAIfredViewOption)
-
-// Home Tab Actions
-app.action("home_add_action_or_instruction", handleAddInstructionOrAction)
-app.action(/^home_edit_or_delete_action_/, handleEditOrDeleteAction)
-app.action(/^home_edit_or_delete_instruction_/, handleEditOrDeleteInstruction)
-app.action("stripe_billing_session", async ({ ack }) => {
-  await ack()
-})
-
-// Home Tab Actions - Views
-app.event("app_home_opened", handleHomeOpen)
-
-app.view("home_action_save", saveAction)
-app.view("home_instruction_save", saveInstruction)
-app.view(/^home_delete_action_/, deleteCustomAction)
-app.view(new RegExp(`^${ACTION_UPDATE}`), updateAction)
-app.view(/^home_delete_instruction_/, deleteCustomInstruction)
-app.view(new RegExp(`^${INSTRUCTION_UPDATE}`), updateInstruction)
+registerHomeListeners(app)
 
 // Ask Alfred Anything
 app.command(/^\/ask_aifred_anything*/, askAlfredAnythingCommand)
 app.shortcut(/^ask_alfred_anything_.*/, askAlfredAnythingShortcut)
+
 app.view("ask_aifred_anything", askAlfredAnythingView)
+
 app.view("translate_modal", channelSelectSubmission)
 app.action("translate_free_text_button", translateFreeTextAction)
 app.view("translate_free_text_modal", translateFreeTextView)
 app.view("select_language_modal", selectLanguageView)
-app.action("radio_button_select", acknowledgeOnly)
+
+app.action("radio_button_select", acknowledge)
+app.view("thinking_modal", acknowledge)
+
 app.view("translation_answer_modal", translationResultView)
-app.view("thinking_modal", thinkingView)
 app.view("ask_block", askFlowSubmission)
 app.action("chat_action_ask_ask_everything", chatActionAskDispatch)
 app.action("ask_aifred_anything_feedback_action", askAifredAnythingFeedbackActionDispatch)
 
+app.view("elaborate_options_modal", elaborate.optionsView)
+
 module.exports = app
+
+/**
+ * @param {App} app
+ */
+function registerChatListeners(app) {
+  app.message("", ...messageMiddlewares, useInteractionMiddleware, chat.chatWithAIfred)
+  app.event("app_mention", ...messageMiddlewares, useInteractionMiddleware, chat.chatWithAIfred)
+
+  app.shortcut("action_aifred_chat", chat.chatWithAIfredShortcut)
+  app.view(/chat_with_aifred_modal/, chat.chatWithAIfredView)
+
+  app.message(subtype("message_changed"), ...messageMiddlewares, noUpdateMessage, useInteractionMiddleware, chat.chatWithAIfredModify)
+  app.message(subtype("message_deleted"), ...messageMiddlewares, noDeleteMessagesByBot, chat.chatWithAIfredDelete)
+}
+
+/**
+ * @param {App} app
+ */
+function registerAskListeners(app) {
+  app.view(/aifred_ask_modal*/, ask.askAIfredView)
+  app.command(/\/aifred-ask*/, ask.askAIfredCommand)
+  app.shortcut("action_aifred_ask", ask.askAIfredShortcut)
+  app.action(/aifred_ask_option*/, ask.askAIfredViewOption)
+}
+
+/**
+ * @param {App} app
+ */
+function registerHomeListeners(app) {
+  app.event("app_home_opened", home.handleHomeOpen)
+  app.action("stripe_billing_session", acknowledge)
+
+  app.action("home_add_action_or_instruction", home.handleAddInstructionOrAction)
+  app.action(/^home_edit_or_delete_action_/, home.handleEditOrDeleteAction)
+  app.action(/^home_edit_or_delete_instruction_/, home.handleEditOrDeleteInstruction)
+
+  app.view("home_action_save", home.saveAction)
+  app.view(/^home_action_update_/, home.updateAction)
+  app.view(/^home_delete_action_/, home.deleteCustomAction)
+
+  app.view("home_instruction_save", home.saveInstruction)
+  app.view(/^home_delete_instruction_/, home.deleteCustomInstruction)
+  app.view(/^home_instruction_update_/, home.updateInstruction)
+}
+
+/**
+ * @param {AllMiddlewareArgs} param
+ * @returns {Promise<void>}
+ */
+async function acknowledge({ ack, body, logger }) {
+  try {
+    await ack()
+  } catch (error) {
+    logger.warn(` - Error: `, error, body)
+  }
+}

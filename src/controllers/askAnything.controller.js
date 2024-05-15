@@ -1,104 +1,109 @@
 const { getAskAnythingBlock } = require("../utils/blocks/askAifredAnythingBlocks")
-const { getChannelSelectBlock } = require("../utils/blocks/translateBlocks")
+const { getChannelSelectBlock } = require("../utils/blocks/askAnything/channelBlocks")
 const { getCurrentSlackTimestamp } = require("../utils/slack")
 const { AskAnythingType } = require("../utils/enums/askAnything.enum")
 const { SelectedOption } = require("../utils/enums/askAnything.enum")
 const { getResultTitle } = require("../utils/blocks/askAifredResultBlocks")
 const { sentimentRepository } = require("../repositories/sentiment.repository")
+const { sentimentResponses } = require("../utils/message")
+const { getAskBlocks } = require("../utils/blocks/askBlocks")
+const { getElaborateOptionsModal } = require("../utils/blocks/askAnything/elaborateBlocks")
+const { getSelectLanguageModal } = require("../utils/blocks/translateBlocks")
 
 async function askAlfredAnythingCommand({ ack, client, body }) {
   try {
     await ack()
-    let private_metadata = { type: AskAnythingType.COMMAND }
-    await client.views.open({
-      trigger_id: body.trigger_id,
-      view: getAskAnythingBlock({ private_metadata: JSON.stringify(private_metadata) }),
-    })
-  } catch (e) {
-    console.log("Error Occurred in askAlfredAnythingCommand:", e)
+
+    const private_metadata = JSON.stringify({ type: AskAnythingType.COMMAND })
+    const view = getAskAnythingBlock({ private_metadata })
+
+    await client.views.open({ trigger_id: body.trigger_id, view })
+  } catch (error) {
+    console.log("askAlfredAnythingCommand - Error: ", error)
   }
 }
 
 async function askAlfredAnythingShortcut({ ack, client, body, shortcut }) {
   try {
     await ack()
-    let private_metadata
 
+    let private_metadata = { type: AskAnythingType.GLOBAL } // Default global command
     // for a specific message
-    if (body.type === "message_action")
+    if (body.type === "message_action") {
       private_metadata = {
         channel: shortcut.channel.id,
         message: shortcut.message_ts,
         type: AskAnythingType.MESSAGE,
         thread: body.message.thread_ts || body.message.ts,
       }
+    }
 
-    //Global command
-    if (body.type === "shortcut") private_metadata = { type: AskAnythingType.GLOBAL }
-
-    await client.views.open({
-      trigger_id: shortcut.trigger_id,
-      view: getAskAnythingBlock({ private_metadata: JSON.stringify(private_metadata) }),
-    })
-  } catch (e) {
-    console.log("Error Occurred in askAlfredAnythingShortcut:", e)
+    const view = getAskAnythingBlock({ private_metadata: JSON.stringify(private_metadata) })
+    await client.views.open({ trigger_id: shortcut.trigger_id, view })
+  } catch (error) {
+    console.log("askAlfredAnythingShortcut - Error: ", error)
   }
 }
 
 async function askAlfredAnythingView({ ack, view }) {
   try {
-    const private_metadata = JSON.parse(view.private_metadata)
-    let selectedOption = view.state.values["/J01h"]
-    selectedOption = selectedOption.radio_button_select.selected_option.value
-    private_metadata.selectedOption = selectedOption
+    let selectedOption = view.state.values["/J01h"].radio_button_select.selected_option.value
+
+    const pm = JSON.parse(view.private_metadata)
+    const private_metadata = JSON.stringify({ ...pm, selectedOption })
 
     let flowView
     switch (selectedOption) {
       case SelectedOption.ASK:
-        flowView = getChannelSelectBlock({
-          private_metadata: JSON.stringify(private_metadata),
-          type: private_metadata.type,
-          selectedOption,
-        })
+      case SelectedOption.ELABORATE:
+      case SelectedOption.TRANSLATE:
+        flowView = getChannelSelectBlock({ private_metadata, type: pm.type, selectedOption })
+        break
+      case SelectedOption.CHAT:
+      case SelectedOption.CUSTOM_ACTIONS:
+      case SelectedOption.REFINE:
+      case SelectedOption.SUMMARIZE:
+      default:
+        flowView = getChannelSelectBlock({ private_metadata, type: pm.type })
+    }
+
+    await ack({ response_action: "update", view: flowView })
+  } catch (error) {
+    console.log("askAlfredAnythingView - Error: ", error)
+  }
+}
+
+async function channelSelectSubmission({ view, ack }) {
+  try {
+    const values = view.state.values
+    const channel = values.channel_select.channel_select_action.selected_conversation
+    const messageContext = values.message_context.message_context_action.selected_option.value
+
+    const pm = JSON.parse(view.private_metadata)
+    const private_metadata = JSON.stringify({ ...pm, channel, messageContext })
+
+    let updatedView
+    switch (pm.selectedOption) {
+      case SelectedOption.ASK:
+        updatedView = getAskBlocks({ private_metadata })
         break
       case SelectedOption.CHAT:
       case SelectedOption.CUSTOM_ACTIONS:
       case SelectedOption.ELABORATE:
+        updatedView = getElaborateOptionsModal(private_metadata)
+        break
       case SelectedOption.TRANSLATE:
-        flowView = getChannelSelectBlock({
-          private_metadata: JSON.stringify(private_metadata),
-          type: private_metadata.type,
-          selectedOption,
-        })
+        updatedView = getSelectLanguageModal({ private_metadata })
         break
       case SelectedOption.REFINE:
       case SelectedOption.SUMMARIZE:
       default:
-        flowView = getChannelSelectBlock({
-          private_metadata: JSON.stringify(private_metadata),
-          type: private_metadata.type,
-        })
+        updatedView = getSelectLanguageModal({ private_metadata })
     }
 
-    await ack({ response_action: "update", view: flowView })
-  } catch (e) {
-    console.log("Error Occurred in askAlfredAnythingView:", e)
-  }
-}
-
-async function acknowledgeOnly({ ack }) {
-  try {
-    await ack()
-  } catch (e) {
-    console.log("Error Occurred in acknowledgeOnly:", e)
-  }
-}
-
-async function thinkingView({ ack }) {
-  try {
-    await ack()
-  } catch (e) {
-    console.log("Error Occurred in thinkingView:", e)
+    await ack({ response_action: "update", view: updatedView })
+  } catch (error) {
+    console.log("channelSelectSubmission - Error:", error)
   }
 }
 
@@ -108,70 +113,29 @@ async function translationResultView({ ack, view, client, context, body }) {
 
     const private_metadata = JSON.parse(view.private_metadata)
 
-    const blocks = []
     const element = body.view.state.values.rich_text_block.rich_text_input_action.rich_text_value
-    blocks.push(element)
+    const blocks = [element]
 
     if (private_metadata?.isFreeText) {
-      await client.chat.postMessage({
-        channel: body.user.id || "",
-        blocks,
-        token: context.userToken,
-      })
+      await client.chat.postMessage({ channel: body.user.id || "", blocks, token: context.userToken })
       return
     }
 
-    if (private_metadata.type === AskAnythingType.GLOBAL) {
-      await client.chat.postMessage({
-        channel: private_metadata.channel || "",
-        blocks,
-        token: context.userToken,
-      })
-    } else {
-      await client.chat.postMessage({
-        channel: private_metadata.channel || "",
-        blocks,
-        token: context.userToken,
-        thread_ts: private_metadata.thread,
-      })
-    }
-  } catch (e) {
-    console.log("Error Occurred in translationResultView:", e)
+    const channel = private_metadata.channel || ""
+    const thread_ts = private_metadata.type === AskAnythingType.GLOBAL ? undefined : private_metadata.thread
+    await client.chat.postMessage({ channel, blocks, token: context.userToken, thread_ts })
+  } catch (error) {
+    console.log("translationResultView - Error: ", error)
   }
 }
-function getAskAifredFeedbackText(selected_option) {
-  switch (selected_option) {
-    case "awesome":
-      return "Wow, thanks so much! I’m thrilled to hear you found my assistance awesome! 😄"
 
-    case "good":
-      return "Thank you! I am glad to hear I was able to help well. Your feedback helps me keep improving!"
-
-    case "okay":
-      return "Thanks for letting me know! I am here to improve, so I appreciate your honesty."
-
-    case "poor":
-      return "I appreciate your feedback. I am sorry to hear I did not meet your expectations and will work on doing better."
-
-    case "helpful":
-      return "Thank you for your honesty. I will use your feedback to learn and improve. Let’s get it right next time!"
-    default:
-      return "Thanks for using me"
-  }
-}
 async function askAifredAnythingFeedbackActionDispatch({ ack, client, body, context, action }) {
   await ack()
 
-  const text = getAskAifredFeedbackText(action.selected_option.value)
-  const block = {
-    type: "context",
-    elements: [
-      {
-        type: "mrkdwn",
-        text,
-      },
-    ],
-  }
+  const selectedOption = action.selected_option.value
+  const text = sentimentResponses[selectedOption] ?? sentimentRepository[""]
+  const block = { type: "context", elements: [{ type: "mrkdwn", text }] }
+
   const private_metadata = JSON.parse(body.view.private_metadata)
 
   const item = {
@@ -182,7 +146,9 @@ async function askAifredAnythingFeedbackActionDispatch({ ack, client, body, cont
     response: JSON.stringify(body.view.blocks),
     sentiment: action.selected_option.value,
   }
+
   await sentimentRepository.put(item)
+
   const flow = "translate"
   body.view.blocks[2] = block
   await client.views.update({
@@ -193,26 +159,19 @@ async function askAifredAnythingFeedbackActionDispatch({ ack, client, body, cont
       callback_id: "translation_answer_modal",
       external_id: "translation_result_after_feedback",
       title: getResultTitle(flow),
-      submit: {
-        type: "plain_text",
-        text: "Send As Me, Alfred",
-      },
-      close: {
-        type: "plain_text",
-        text: "Close",
-      },
+      submit: { type: "plain_text", text: "Send As Me, Alfred" },
+      close: { type: "plain_text", text: "Close" },
       blocks: body.view.blocks,
     },
   })
 }
 
 module.exports = {
+  channelSelectSubmission,
   askAlfredAnythingCommand,
   askAlfredAnythingShortcut,
   askAlfredAnythingView,
   translationResultView,
-  acknowledgeOnly,
-  thinkingView,
   AskAnythingType,
   askAifredAnythingFeedbackActionDispatch,
 }

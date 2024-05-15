@@ -1,24 +1,20 @@
+const { ModalView } = require("@slack/bolt")
+
+/**
+ *
+ * @param {*} param
+ * @param {string} param.private_metadata
+ * @returns {ModalView}
+ */
 const getAskBlocks = ({ private_metadata }) => {
   return {
     type: "modal",
     private_metadata,
     callback_id: "ask_block",
     external_id: "ask_block",
-    title: {
-      type: "plain_text",
-      text: "How Can I Help?",
-      emoji: true,
-    },
-    submit: {
-      type: "plain_text",
-      text: "Alfred, Your Take?",
-      emoji: true,
-    },
-    close: {
-      type: "plain_text",
-      text: "Cancel",
-      emoji: true,
-    },
+    title: { type: "plain_text", text: "How Can I Help?", emoji: true },
+    submit: { type: "plain_text", text: "Alfred, Your Take?", emoji: true },
+    close: { type: "plain_text", text: "Cancel", emoji: true },
     blocks: [
       {
         type: "section",
@@ -30,15 +26,8 @@ const getAskBlocks = ({ private_metadata }) => {
       {
         type: "input",
         block_id: "question_input",
-        label: {
-          type: "plain_text",
-          text: "Your Question",
-        },
-        element: {
-          type: "plain_text_input",
-          multiline: true,
-          action_id: "question_input_action",
-        },
+        label: { type: "plain_text", text: "Your Question" },
+        element: { type: "plain_text_input", multiline: true, action_id: "question_input_action" },
       },
       {
         type: "section",
@@ -48,10 +37,7 @@ const getAskBlocks = ({ private_metadata }) => {
         },
         accessory: {
           type: "button",
-          text: {
-            type: "plain_text",
-            text: "Let's Chat!",
-          },
+          text: { type: "plain_text", text: "Let's Chat!" },
           action_id: "chat_action_ask_ask_everything",
         },
       },
