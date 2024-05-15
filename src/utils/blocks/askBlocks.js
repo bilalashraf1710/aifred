@@ -3,7 +3,6 @@ const getAskBlocks = ({ private_metadata }) => {
     type: "modal",
     private_metadata,
     callback_id: "ask_block",
-    external_id: "ask_block",
     title: {
       type: "plain_text",
       text: "How Can I Help?",

@@ -67,7 +67,7 @@ async function askFlowSubmission({ client, context, ack, view, body }) {
     const private_metadata = JSON.parse(view.private_metadata)
     private_metadata.question = question
     if (private_metadata.type === AskAnythingType.MESSAGE) {
-      askShortcutHandler({ client, context, private_metadata, userId: body.user.id, external_id: thinkingView.external_id })
+      await askShortcutHandler({ client, context, private_metadata, userId: body.user.id, external_id: thinkingView.external_id })
     } else {
       if (private_metadata.messageContext === MessageContext.UNREAD_MESSAGES) {
         const result = await client.conversations.info({
@@ -115,7 +115,7 @@ async function askFlowSubmission({ client, context, ack, view, body }) {
 const askAgainActionDispatch = async ({ ack, body, client }) => {
   try {
     await ack()
-    const external_id = "translation_result"
+    const external_id = "aaa_translation_result"
     await client.views.update({
       external_id,
       view: getAskBlocks({ private_metadata: body.view.private_metadata }),
