@@ -1,12 +1,15 @@
-const { getThinkingModal } = require("../utils/blocks/askAifredAnythingBlocks")
-const { getFreeTextBlock } = require("../utils/blocks/translateBlocks")
+const { getThinkingModal, getAskAifredAnswerModal } = require("../utils/blocks/askAifredAnythingBlocks")
+const { getFreeTextBlock, getSelectLanguageModal } = require("../utils/blocks/translateBlocks")
 const { invokeAgainstTarget } = require("../services/langChain")
 const { reverseOffsetSlackTimestamp, getCurrentSlackTimestamp } = require("../utils/slack")
-const { getAskAifredAnswerModal } = require("../utils/blocks/askAifredAnythingBlocks")
 const { AskAnythingType, MessageContext } = require("../utils/enums/askAnything.enum")
 const { dynamoDB } = require("../services/dynamo.service")
+const { getAskBlocks } = require("../utils/blocks/askBlocks")
+const { SelectedOption } = require("../utils/enums/askAnything.enum")
+const { getThreadReplies, getAllThreads } = require("../services/message.service")
+const { createRichText, createZeroMessageSection, getOuterElement, noDataView, updateView } = require("../utils/askAifredAnything/index")
 
-async function translateFreeTextAction({ ack, client, body }) {
+async function translationFreeTextActionDispatch({ ack, client, body }) {
   try {
     await ack()
 
@@ -20,11 +23,11 @@ async function translateFreeTextAction({ ack, client, body }) {
       view: freeTextView,
     })
   } catch (e) {
-    console.log("Error Occurred in translateFreeTextAction:", e)
+    console.log("Error Occurred in translationFreeTextActionDispatch:", e)
   }
 }
 
-async function translateFreeTextView({ view, ack, body, client }) {
+async function translationFreeTextSubmissionHandler({ view, ack, body, client }) {
   try {
     const thinkingView = getThinkingModal()
     await ack({ response_action: "update", view: thinkingView })
@@ -51,42 +54,36 @@ async function translateFreeTextView({ view, ack, body, client }) {
     )
 
     const newTranslation = translation.split("\n").filter((t) => t.length > 0)
-    const elements = newTranslation.map((text) => createRichTextSection(text)[0])
+    const elements = newTranslation.map((text) => translationCreateRichTextSection(text)[0])
     await dynamoDB.putItem("Responses-dev", {
       ts,
       userId: body.user.id,
       response: JSON.stringify(elements),
     })
-
-    await client.views.update({
-      external_id: thinkingView.external_id,
-      view: getAskAifredAnswerModal(elements, JSON.stringify(private_metadata), private_metadata.selectedOption),
-    })
+    await updateView({ client, external_id: thinkingView.external_id, private_metadata, elements })
   } catch (e) {
-    console.log("Error Occurred in translateFreeTextView:", e)
+    console.log("Error Occurred in translationFreeTextSubmissionHandler:", e)
   }
 }
 
-const getTranslations = async (replies, language) => {
+const translationGenerateAnswers = async (replies, language) => {
   const promises = replies.map((reply) => invokeAgainstTarget({ text: "" }, [reply], "Translate", language))
   return Promise.all(promises)
 }
 
-const createRichText = (user_id, text) => {
-  return { type: "rich_text_section", elements: [{ type: "text", text: ` - ${text}\n` }] }
-}
+const translationCreateRichTextSection = (text) => [
+  {
+    type: "rich_text_section",
+    elements: [
+      {
+        type: "text",
+        text,
+      },
+    ],
+  },
+]
 
-const createZeroMessageSection = (text) => {
-  return [{ type: "rich_text_section", elements: [{ type: "text", text }] }]
-}
-
-const createRichTextSection = (text) => {
-  return [{ type: "rich_text_section", elements: [{ type: "text", text }] }]
-}
-
-const getOuterElement = (user_id, text) => createRichText(user_id, text)
-
-const getInnerElements = (replies, answer) => {
+const translationCreateNestedListElements = (replies, answer) => {
   let innerElement = []
   for (let i = 1; i < replies.length; i++) {
     innerElement.push(createRichText(replies[i].user, answer[i]))
@@ -109,30 +106,17 @@ const getInnerElements = (replies, answer) => {
 // }
 
 const translationShortcutHandler = async ({ client, context, private_metadata, userId, external_id }) => {
-  const result = await client.conversations.replies({
-    token: context.userToken,
-    channel: private_metadata.channel,
-    ts: private_metadata.thread,
-    inclusive: true,
-  })
+  const replies = await getThreadReplies({ client, token: context.userToken, private_metadata })
 
-  let replies =
-    private_metadata.messageContext === MessageContext.MESSAGE_AND_RESPONSE
-      ? result.messages.filter((reply) => reply.ts >= private_metadata.message)
-      : result.messages.filter((reply) => reply.ts === private_metadata.message)
+  const answer = await translationGenerateAnswers(replies, private_metadata.language)
+  const elements = getOuterElement(replies[0].user, answer[0])
+  const innerElement = translationCreateNestedListElements(replies, answer)
+  elements.push(innerElement)
 
-  const answer = await getTranslations(replies, private_metadata.language)
-  const outerElement = getOuterElement(replies[0].user, answer[0])
-  const innerElement = getInnerElements(replies, answer)
-  const elements = []
-  elements.push(outerElement, innerElement)
-  await client.views.update({
-    external_id,
-    view: getAskAifredAnswerModal(elements, JSON.stringify(private_metadata), private_metadata.selectedOption),
-  })
+  await updateView({ client, external_id, private_metadata, elements })
 }
 
-const last7DaysHandler = async ({ client, context, private_metadata, userId, external_id }) => {
+const translationLast7DaysHandler = async ({ client, context, private_metadata, userId, external_id }) => {
   const ts = reverseOffsetSlackTimestamp(getCurrentSlackTimestamp(), 604800)
   const conversation = await client.conversations.history({
     token: context.userToken,
@@ -141,14 +125,8 @@ const last7DaysHandler = async ({ client, context, private_metadata, userId, ext
     inclusive: true,
   })
 
-  if (!conversation.messages.length) {
-    const noMessages = createZeroMessageSection("No Messages in the last 7 days")
-
-    await client.views.update({
-      external_id,
-      view: getAskAifredAnswerModal(noMessages, JSON.stringify(private_metadata), private_metadata.selectedOption),
-    })
-  } else {
+  if (!conversation.messages.length) await noDataView({ client, external_id, private_metadata })
+  else {
     conversation.messages.reverse()
     const promises = conversation.messages.map((message) =>
       invokeAgainstTarget({ text: "" }, [message], "Translate", private_metadata.language)
@@ -159,35 +137,17 @@ const last7DaysHandler = async ({ client, context, private_metadata, userId, ext
       count++
       return createRichText(conversation.messages[count].user, text)
     })
-
-    await client.views.update({
-      external_id,
-      view: getAskAifredAnswerModal(elements, JSON.stringify(private_metadata), private_metadata.selectedOption),
-    })
+    await updateView({ client, external_id, private_metadata, elements })
   }
 }
 
-const unreadAndLatestHandler = async ({ client, private_metadata, conversation, external_id, userId }) => {
-  if (!conversation.messages.length) {
-    const noData =
-      private_metadata.messageContext === MessageContext.LATEST_MESSAGES
-        ? createZeroMessageSection("No Latest Messages")
-        : createZeroMessageSection("No unread Messages")
-
-    await client.views.update({
-      external_id,
-      view: getAskAifredAnswerModal(noData, JSON.stringify(private_metadata), private_metadata.selectedOption),
-    })
-  } else {
+const translationUnreadAndLatestHandler = async ({ client, private_metadata, conversation, external_id, userId }) => {
+  if (!conversation.messages.length) await noDataView({ client, external_id, private_metadata })
+  else {
     conversation.messages.reverse()
-    const promises = conversation.messages.map((message) =>
-      client.conversations.replies({
-        token: process.env.SLACK_BOT_TOKEN,
-        channel: private_metadata.channel,
-        ts: message.ts,
-      })
-    )
-    const replies = await Promise.all(promises)
+
+    const replies = await getAllThreads({ conversation, client, channel: private_metadata.channel })
+
     const promisesArray = replies.map((reply) =>
       reply.messages.map((message) => invokeAgainstTarget({ text: "" }, [message], "Translate", private_metadata.language))
     )
@@ -197,7 +157,7 @@ const unreadAndLatestHandler = async ({ client, private_metadata, conversation, 
     for (const arr of promisesArray) {
       count++
       const translations = await Promise.all(arr)
-      const outerElement = getOuterElement(replies[count].messages[0].user, translations[0])
+      const outerElement = getOuterElement(replies[count].messages[0].user, translations[0])[0]
 
       let innerElement = []
       for (let i = 1; i < translations.length; i++) {
@@ -211,14 +171,11 @@ const unreadAndLatestHandler = async ({ client, private_metadata, conversation, 
       })
     }
 
-    await client.views.update({
-      external_id,
-      view: getAskAifredAnswerModal(elements, JSON.stringify(private_metadata), private_metadata.selectedOption),
-    })
+    await updateView({ client, external_id, private_metadata, elements })
   }
 }
 
-async function selectLanguageView({ view, ack, body, client, context }) {
+async function translationGenerateResults({ view, ack, body, client, context }) {
   try {
     const thinkingView = getThinkingModal()
     await ack({ response_action: "update", view: thinkingView })
@@ -243,9 +200,21 @@ async function selectLanguageView({ view, ack, body, client, context }) {
           inclusive: false,
         })
 
-        unreadAndLatestHandler({ client, private_metadata, conversation, external_id: thinkingView.external_id, userId: body.user.id })
+        await translationUnreadAndLatestHandler({
+          client,
+          private_metadata,
+          conversation,
+          external_id: thinkingView.external_id,
+          userId: body.user.id,
+        })
       } else if (private_metadata.messageContext === MessageContext.LAST_7_DAYS) {
-        last7DaysHandler({ client, context, private_metadata, userId: body.user.id, external_id: thinkingView.external_id })
+        await translationLast7DaysHandler({
+          client,
+          context,
+          private_metadata,
+          userId: body.user.id,
+          external_id: thinkingView.external_id,
+        })
       } else if (private_metadata.messageContext === MessageContext.LATEST_MESSAGES) {
         let conversation = await client.conversations.history({
           token: context.userToken,
@@ -254,17 +223,23 @@ async function selectLanguageView({ view, ack, body, client, context }) {
           inclusive: true,
         })
 
-        unreadAndLatestHandler({ client, private_metadata, conversation, external_id: thinkingView.external_id, userId: body.user.id })
+        await translationUnreadAndLatestHandler({
+          client,
+          private_metadata,
+          conversation,
+          external_id: thinkingView.external_id,
+          userId: body.user.id,
+        })
       }
     }
   } catch (e) {
-    console.log("Error Occurred in selectLanguageView:", e)
+    console.log("Error Occurred in translationGenerateResults:", e)
   }
 }
 
 module.exports = {
-  translateFreeTextAction,
-  translateFreeTextView,
-  selectLanguageView,
+  translationFreeTextActionDispatch,
+  translationFreeTextSubmissionHandler,
+  translationGenerateResults,
   MessageContext,
 }

@@ -1,13 +1,146 @@
-async function askFlowSubmission({ ack, view }) {
-  await ack()
+const { getThinkingModal, getAskAifredAnswerModal } = require("../utils/blocks/askAifredAnythingBlocks")
+const { invokeAgainstTarget } = require("../services/langChain")
+const { reverseOffsetSlackTimestamp, getCurrentSlackTimestamp } = require("../utils/slack")
+const { AskAnythingType, MessageContext } = require("../utils/enums/askAnything.enum")
+const { getAskBlocks } = require("../utils/blocks/askBlocks")
+const { getThreadReplies, getAllThreads } = require("../services/message.service")
+const { chatDispatchMessage } = require("./askAnything.controller")
+const { createRichText, createZeroMessageSection, getOuterElement, noDataView, updateView } = require("../utils/askAifredAnything/index")
 
-  console.log("\n\nview", JSON.stringify(view.private_metadata))
-  console.log("\n\nview", view.state.values)
+const askShortcutHandler = async ({ client, context, private_metadata, userId, external_id }) => {
+  const replies = await getThreadReplies({ client, token: context.userToken, private_metadata })
+  const elements = await askGetResults({ messages: replies, question: private_metadata.question, userId: replies[0].user })
+  await updateView({ client, external_id, elements, private_metadata })
 }
 
-async function chatActionAskDispatch({ ack }) {
-  await ack()
-  console.log("in chat button action ")
+const askGetResults = async ({ messages, question, userId }) => {
+  const answer = await invokeAgainstTarget({ text: "" }, messages, "AskInAskAnything", question)
+  return getOuterElement(userId, answer)
 }
 
-module.exports = { askFlowSubmission, chatActionAskDispatch }
+const askUnreadAndLatestHandler = async ({ client, private_metadata, conversation, external_id, userId }) => {
+  if (!conversation.messages.length) {
+    await noDataView({ client, external_id, private_metadata })
+  } else {
+    conversation.messages.reverse()
+
+    const replies = await getAllThreads({ conversation, client, channel: private_metadata.channel })
+
+    const messages = replies.reduce((accumulator, currentObject) => [...accumulator, ...currentObject.messages], [])
+    const elements = await askGetResults({ messages, question: private_metadata.question, userId: replies[0].user })
+
+    await updateView({ client, external_id, elements, private_metadata })
+  }
+}
+
+const askLast7DaysHandler = async ({ client, context, private_metadata, userId, external_id }) => {
+  const ts = reverseOffsetSlackTimestamp(getCurrentSlackTimestamp(), 604800)
+  const conversation = await client.conversations.history({
+    token: context.userToken,
+    channel: private_metadata.channel,
+    oldest: ts,
+    inclusive: true,
+  })
+
+  if (!conversation.messages.length) {
+    await noDataView({ client, external_id, private_metadata })
+  } else {
+    conversation.messages.reverse()
+
+    const elements = await askGetResults({
+      messages: conversation.messages,
+      question: private_metadata.question,
+      userId: conversation.messages[0].user,
+    })
+
+    await updateView({ client, external_id, elements, private_metadata })
+  }
+}
+
+async function askFlowSubmission({ client, context, ack, view, body }) {
+  try {
+    const thinkingView = getThinkingModal()
+    await ack({ response_action: "update", view: thinkingView })
+
+    const question = view.state.values.question_input.question_input_action.value
+
+    const private_metadata = JSON.parse(view.private_metadata)
+    private_metadata.question = question
+    if (private_metadata.type === AskAnythingType.MESSAGE) {
+      askShortcutHandler({ client, context, private_metadata, userId: body.user.id, external_id: thinkingView.external_id })
+    } else {
+      if (private_metadata.messageContext === MessageContext.UNREAD_MESSAGES) {
+        const result = await client.conversations.info({
+          channel: private_metadata.channel,
+          token: context.userToken,
+        })
+
+        const conversation = await client.conversations.history({
+          token: context.userToken,
+          channel: private_metadata.channel,
+          oldest: result.channel.last_read,
+          inclusive: false,
+        })
+        await askUnreadAndLatestHandler({
+          client,
+          private_metadata,
+          conversation,
+          external_id: thinkingView.external_id,
+          userId: body.user.id,
+        })
+      } else if (private_metadata.messageContext === MessageContext.LATEST_MESSAGES) {
+        let conversation = await client.conversations.history({
+          token: context.userToken,
+          channel: private_metadata.channel,
+          limit: 5,
+          inclusive: true,
+        })
+
+        await askUnreadAndLatestHandler({
+          client,
+          private_metadata,
+          conversation,
+          external_id: thinkingView.external_id,
+          userId: body.user.id,
+        })
+      } else if (private_metadata.messageContext === MessageContext.LAST_7_DAYS) {
+        await askLast7DaysHandler({ client, context, private_metadata, userId: body.user.id, external_id: thinkingView.external_id })
+      }
+    }
+  } catch (e) {
+    console.log("ERROR OCCURRED IN askFlowSubmission: ", e)
+  }
+}
+
+const askAgainActionDispatch = async ({ ack, body, client }) => {
+  try {
+    await ack()
+    const external_id = "translation_result"
+    await client.views.update({
+      external_id,
+      view: getAskBlocks({ private_metadata: body.view.private_metadata }),
+    })
+  } catch (e) {
+    console.log("ERROR OCCURRED IN askAgainActionDispatch: ", e)
+  }
+}
+
+async function askChatActionDispatch({ ack, body, client, context }) {
+  try {
+    chatDispatchMessage({ ack, client, userId: body.user.id, token: context.botToken })
+    return
+  } catch (e) {
+    console.log("ERROR OCCURRED IN askChatActionDispatch: ", e)
+  }
+}
+
+module.exports = {
+  askFlowSubmission,
+  askChatActionDispatch,
+  askAgainActionDispatch,
+  createRichText,
+  createZeroMessageSection,
+  getOuterElement,
+  noDataView,
+  updateView,
+}

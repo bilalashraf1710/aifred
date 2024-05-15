@@ -1,0 +1,15 @@
+You will be give a context (history) of a conversation in 3 backticks. The context can contain one or more messages. 
+And you'll be asked a question about it. Carefully analyze the question, If the questions seems relevant to the provided context, answer it according to the provided context. 
+Otherwise, just say that the questions is not relevant to the  provided context.
+
+To answer the question, use the same language in which the question was asked.
+
+Here are the details: 
+
+Question: {input}
+
+Context: 
+
+```  
+{context}
+```

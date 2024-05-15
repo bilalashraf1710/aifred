@@ -9,16 +9,20 @@ const ask = require("./src/controllers/ask.controller")
 const chat = require("./src/controllers/chat.controller")
 const home = require("./src/controllers/home.controller")
 const {
-  askAlfredAnythingCommand,
-  askAlfredAnythingShortcut,
-  askAlfredAnythingView,
-  translationResultView,
-  askAifredAnythingFeedbackActionDispatch,
-  channelSelectSubmission,
+  aaaCommand,
+  aaaShortcut,
+  aaaFlowSelected,
+  aaaSendAsMeAifred,
+  aaaAcknowledgeOnly,
+  aaaFeedbackActionDispatch,
+  aaaChannelSelectSubmission,
 } = require("./src/controllers/askAnything.controller")
-const { translateFreeTextAction, translateFreeTextView, selectLanguageView } = require("./src/controllers/translation.controller")
-const elaborate = require("./src/controllers/elaborate.controller")
-const { askFlowSubmission, chatActionAskDispatch } = require("./src/controllers/ask.askAnything.controller")
+const {
+  translationFreeTextActionDispatch,
+  translationFreeTextSubmissionHandler,
+  translationGenerateResults,
+} = require("./src/controllers/translation.askAnything.controller")
+const { askFlowSubmission, askChatActionDispatch, askAgainActionDispatch } = require("./src/controllers/ask.askAnything.controller")
 
 const isOffline = process.env.IS_OFFLINE === "true"
 
@@ -70,23 +74,20 @@ registerAskListeners(app)
 registerHomeListeners(app)
 
 // Ask Alfred Anything
-app.command(/^\/ask_aifred_anything*/, askAlfredAnythingCommand)
-app.shortcut(/^ask_alfred_anything_.*/, askAlfredAnythingShortcut)
-
-app.view("ask_aifred_anything", askAlfredAnythingView)
-
-app.view("translate_modal", channelSelectSubmission)
-app.action("translate_free_text_button", translateFreeTextAction)
-app.view("translate_free_text_modal", translateFreeTextView)
-app.view("select_language_modal", selectLanguageView)
-
-app.action("radio_button_select", acknowledge)
-app.view("thinking_modal", acknowledge)
-
-app.view("translation_answer_modal", translationResultView)
+app.command(/^\/ask_aifred_anything*/, aaaCommand)
+app.shortcut(/^ask_alfred_anything_.*/, aaaShortcut)
+app.view("ask_aifred_anything", aaaFlowSelected)
+app.view("aaa_channel_select", aaaChannelSelectSubmission)
+app.action("translate_free_text_button", translationFreeTextActionDispatch)
+app.view("translate_free_text_modal", translationFreeTextSubmissionHandler)
+app.view("translate_select_language_modal", translationGenerateResults)
+app.action("aaa_radio_button_select", aaaAcknowledgeOnly)
+app.view("aaa_result_modal", aaaSendAsMeAifred)
+app.view("aaa_thinking_modal", aaaAcknowledgeOnly)
 app.view("ask_block", askFlowSubmission)
-app.action("chat_action_ask_ask_everything", chatActionAskDispatch)
-app.action("ask_aifred_anything_feedback_action", askAifredAnythingFeedbackActionDispatch)
+app.action("ask_chat_action", askChatActionDispatch)
+app.action("aaa_feedback_action", aaaFeedbackActionDispatch)
+app.action("ask_again_action", askAgainActionDispatch)
 
 app.view("elaborate_options_modal", elaborate.optionsView)
 

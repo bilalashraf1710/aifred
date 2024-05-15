@@ -1,4 +1,4 @@
-const { feedbackBlocks, getResultDescription, getResultTitle, getRichBlockHeader } = require("./askAifredResultBlocks")
+const { feedbackBlocks, getResultDescription, getResultTitle, getRichTextBlock, buttonDescription } = require("./askAifredResultBlocks")
 
 const getAskAnythingBlock = ({ private_metadata }) => {
   return {
@@ -10,6 +10,7 @@ const getAskAnythingBlock = ({ private_metadata }) => {
     close: { type: "plain_text", text: "Close", emoji: true },
     blocks: [
       {
+        block_id: "aifred_features",
         type: "section",
         text: { type: "mrkdwn", text: "Hi, I'm Alfred :wave:, your AI-butler.\nHow can I help you today?" },
         accessory: {
@@ -65,7 +66,7 @@ const getAskAnythingBlock = ({ private_metadata }) => {
               value: "summarize",
             },
           ],
-          action_id: "radio_button_select",
+          action_id: "aaa_radio_button_select",
         },
       },
     ],
@@ -75,7 +76,7 @@ const getAskAnythingBlock = ({ private_metadata }) => {
 const getThinkingModal = () => {
   return {
     type: "modal",
-    callback_id: "thinking_modal",
+    callback_id: "aaa_thinking_modal",
     external_id: "thinking",
     title: { type: "plain_text", text: "Thinking.." },
     close: { type: "plain_text", text: "Stop, Alfred." },
@@ -92,42 +93,82 @@ const getThinkingModal = () => {
   }
 }
 
+const askFlowChatButton = (flow) =>
+  flow === "ask"
+    ? [
+        {
+          type: "section",
+          text: {
+            type: "mrkdwn",
+            text: "Do you have another question? Just ask!",
+          },
+          accessory: {
+            type: "button",
+            text: {
+              type: "plain_text",
+              text: "Ask Question, Alfred",
+            },
+            action_id: "ask_again_action",
+          },
+        },
+      ]
+    : []
+
 const getAskAifredAnswerModal = (elements = [], private_metadata, flow) => {
+  const blocks = [
+    ...getResultDescription(flow),
+    ...getRichTextBlock({ flow, elements }),
+    ...askFlowChatButton(flow),
+    ...feedbackBlocks,
+    ...buttonDescription,
+  ]
   return {
     type: "modal",
     private_metadata,
-    callback_id: "translation_answer_modal",
+    callback_id: "aaa_result_modal",
     external_id: "translation_result",
     title: getResultTitle(flow),
     submit: { type: "plain_text", text: "Send As Me, Alfred" },
     close: { type: "plain_text", text: "Close" },
-    blocks: [
-      { type: "section", text: { type: "mrkdwn", text: getResultDescription(flow) } },
-      {
-        type: "input",
-        block_id: "rich_text_block",
-        label: { type: "plain_text", text: getRichBlockHeader(flow) },
-        element: {
-          type: "rich_text_input",
-          action_id: "rich_text_input_action",
-          initial_value: { type: "rich_text", elements },
-          dispatch_action_config: {
-            trigger_actions_on: ["on_character_entered"],
-          },
-          focus_on_load: true,
-        },
-      },
-      ...feedbackBlocks,
-      {
-        type: "context",
-        elements: [
-          {
-            type: "mrkdwn",
-            text: "If you click *Send As Me, Alfred*, I'll post the text in the Slack channel *#xyz* as a *Reply in thread* written by you. It won't appear as me, Alfred, your AI-butler.",
-          },
-        ],
-      },
-    ],
+    // blocks: [
+    //   { type: "section", text: { type: "mrkdwn", text: getResultDescription(flow) } },
+    //   {
+    //     type: "input",
+    //     block_id: "rich_text_block",
+    //     label: { type: "plain_text", text: getRichBlockHeader(flow) },
+    //     element: {
+    //       type: "rich_text_input",
+    //       action_id: "rich_text_input_action",
+    //       initial_value: { type: "rich_text", elements },
+    //       dispatch_action_config: {
+    //         trigger_actions_on: ["on_character_entered"],
+    //       },
+    //       focus_on_load: true,
+    //     },
+    //   },
+    //   ...feedbackBlocks,
+    //   {
+    //     type: "context",
+    //     elements: [
+    //       {
+    //         type: "mrkdwn",
+    //         text: "If you click *Send As Me, Alfred*, I'll post the text in the Slack channel *#xyz* as a *Reply in thread* written by you. It won't appear as me, Alfred, your AI-butler.",
+    //       },
+    //     ],
+    //   },
+    // ],
+    blocks,
   }
 }
-module.exports = { getAskAnythingBlock, getThinkingModal, getAskAifredAnswerModal }
+
+const chatMessageBlock = [
+  {
+    type: "section",
+    text: {
+      type: "mrkdwn",
+      text: "Hi :wave: I'm Alfred, your AI-butler!\n\nFeel free to DM me just like any other colleague, and I'll get back to you in a thread. If you edit your original message, I'll update my response to match. This \"hidden channel\" is your secret tool to access my full range of knowledge, for anything at all—not just messages. Think of it as a private chat with your buddy :handshake:.\n\nWhy not drop me a line right below? Let's get chatting, mate! :rocket:",
+    },
+  },
+]
+
+module.exports = { getAskAnythingBlock, getThinkingModal, getAskAifredAnswerModal, chatMessageBlock }
