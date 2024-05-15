@@ -115,7 +115,7 @@ async function askFlowSubmission({ client, context, ack, view, body }) {
 const askAgainActionDispatch = async ({ ack, body, client }) => {
   try {
     await ack()
-    const external_id = "aaa_translation_result"
+    const external_id = "aaa_result_modal"
     await client.views.update({
       external_id,
       view: getAskBlocks({ private_metadata: body.view.private_metadata }),
