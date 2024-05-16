@@ -1,13 +1,11 @@
-const { getThinkingModal, getAskAifredAnswerModal } = require("../utils/blocks/askAifredAnythingBlocks")
-const { getFreeTextBlock, getSelectLanguageModal } = require("../utils/blocks/translateBlocks")
+const { getThinkingModal } = require("../utils/blocks/askAifredAnythingBlocks")
+const { getFreeTextBlock } = require("../utils/blocks/translateBlocks")
 const { invokeAgainstTarget } = require("../services/langChain")
 const { reverseOffsetSlackTimestamp, getCurrentSlackTimestamp } = require("../utils/slack")
 const { AskAnythingType, MessageContext } = require("../utils/enums/askAnything.enum")
 const { dynamoDB } = require("../services/dynamo.service")
-const { getAskBlocks } = require("../utils/blocks/askBlocks")
-const { SelectedOption } = require("../utils/enums/askAnything.enum")
 const { getThreadReplies, getAllThreads } = require("../services/message.service")
-const { createRichText, createZeroMessageSection, getOuterElement, noDataView, updateView } = require("../utils/askAifredAnything/index")
+const { createRichText, getOuterElement, noDataView, updateView } = require("../utils/askAifredAnything/index")
 
 async function translationFreeTextActionDispatch({ ack, client, body }) {
   try {
