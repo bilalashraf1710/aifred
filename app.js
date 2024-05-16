@@ -35,6 +35,7 @@ const {
   aaaAcknowledgeOnly,
   aaaFeedbackActionDispatch,
   aaaChannelSelectSubmission,
+  aaaReportResponse,
 } = require("./src/controllers/askAnything.controller")
 const {
   translationFreeTextActionDispatch,
@@ -121,17 +122,18 @@ app.view(new RegExp(`^${INSTRUCTION_UPDATE}`), updateInstruction)
 // Ask Alfred Anything
 app.command(/^\/ask_aifred_anything*/, aaaCommand)
 app.shortcut(/^ask_alfred_anything_.*/, aaaShortcut)
-app.view("ask_aifred_anything", aaaFlowSelected)
-app.view("aaa_channel_select", aaaChannelSelectSubmission)
 app.action("translate_free_text_button", translationFreeTextActionDispatch)
-app.view("translate_free_text_modal", translationFreeTextSubmissionHandler)
-app.view("translate_select_language_modal", translationGenerateResults)
 app.action("aaa_radio_button_select", aaaAcknowledgeOnly)
-app.view("aaa_result_modal", aaaSendAsMeAifred)
-app.view("aaa_thinking_modal", aaaAcknowledgeOnly)
-app.view("ask_block", askFlowSubmission)
 app.action("ask_chat_action", askChatActionDispatch)
 app.action("aaa_feedback_action", aaaFeedbackActionDispatch)
 app.action("ask_again_action", askAgainActionDispatch)
+app.view("ask_aifred_anything", aaaFlowSelected)
+app.view("aaa_channel_select", aaaChannelSelectSubmission)
+app.view("translate_free_text_modal", translationFreeTextSubmissionHandler)
+app.view("translate_select_language_modal", translationGenerateResults)
+app.view("aaa_result_modal", aaaSendAsMeAifred)
+app.view("aaa_thinking_modal", aaaAcknowledgeOnly)
+app.view("aaa_report_modal", aaaReportResponse)
+app.view("ask_block", askFlowSubmission)
 
 module.exports = app

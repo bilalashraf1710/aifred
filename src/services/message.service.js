@@ -13,10 +13,10 @@ const getThreadReplies = async ({ client, token, private_metadata }) => {
     : result.messages.filter((reply) => reply.ts === private_metadata.message)
 }
 
-const getAllThreads = async ({ conversation, client, channel }) => {
+const getAllThreads = async ({ conversation, client, channel, token }) => {
   const promises = conversation.messages.map((message) =>
     client.conversations.replies({
-      token: process.env.SLACK_BOT_TOKEN,
+      token,
       channel,
       ts: message.ts,
     })

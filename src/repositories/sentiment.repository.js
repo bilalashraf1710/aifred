@@ -30,13 +30,15 @@ class SentimentRepository {
    * @param {SentimentInput} obj
    */
   async put(obj) {
+    const id = randomUUID()
     const item = {
       ...obj,
       updatedAt: new Date().toISOString(),
-      id: randomUUID(),
+      id,
       createdAt: new Date().toISOString(),
     }
-    return await dynamoDB.putItem(this._tableName, item)
+    const sentimentData = await dynamoDB.putItem(this._tableName, item)
+    return { id, sentimentData }
   }
 
   /**

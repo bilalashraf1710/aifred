@@ -3,11 +3,12 @@ const { getChannelSelectBlock } = require("../utils/blocks/translateBlocks")
 const { getCurrentSlackTimestamp } = require("../utils/slack")
 const { AskAnythingType } = require("../utils/enums/askAnything.enum")
 const { SelectedOption } = require("../utils/enums/askAnything.enum")
-const { getResultTitle, getFeedbackSubmittedBlock } = require("../utils/blocks/askAifredResultBlocks")
+const { getFeedbackSubmittedBlock, getUpdatedResultModal, getReportModal } = require("../utils/blocks/askAifredResultBlocks")
 const { sentimentRepository } = require("../repositories/sentiment.repository")
 const { chatMessageBlock } = require("../utils/blocks/askAifredAnythingBlocks")
 const { getAskBlocks } = require("../utils/blocks/askBlocks")
 const { getSelectLanguageModal } = require("../utils/blocks/translateBlocks")
+const { cloudWatch } = require("../services/cloudwatch.service")
 
 async function aaaCommand({ ack, client, body }) {
   try {
@@ -141,8 +142,10 @@ async function aaaSendAsMeAifred({ ack, view, client, context, body }) {
 async function aaaFeedbackActionDispatch({ ack, client, body, context, action }) {
   try {
     await ack()
+    const external_id = body.view.external_id
 
-    const block = getFeedbackSubmittedBlock(action.selected_option.value)
+    const selectedOption = action.selected_option.value
+    const block = getFeedbackSubmittedBlock(selectedOption)
 
     const private_metadata = JSON.parse(body.view.private_metadata)
     const item = {
@@ -151,31 +154,24 @@ async function aaaFeedbackActionDispatch({ ack, client, body, context, action })
       type: private_metadata.selectedOption,
       message: private_metadata.thread || getCurrentSlackTimestamp(),
       response: JSON.stringify(body.view.blocks),
-      sentiment: action.selected_option.value,
+      sentiment: selectedOption,
     }
-    await sentimentRepository.put(item)
+    const { id } = await sentimentRepository.put(item)
+    private_metadata.sentimentId = id
+    if (selectedOption === "bug") {
+      await client.views.update({
+        external_id,
+        view: getReportModal(JSON.stringify(private_metadata)),
+      })
+      return
+    }
+
     const blocks = body.view.blocks
     for (let i = 0; i < blocks.length; i++) if (blocks[i].block_id === "feedback_action") blocks[i] = block
-
-    const external_id = body.view.external_id
+    const updatedModal = getUpdatedResultModal({ blocks, external_id, private_metadata: JSON.stringify(private_metadata) })
     await client.views.update({
       external_id,
-      view: {
-        type: "modal",
-        private_metadata: body?.view?.private_metadata || "",
-        callback_id: "aaa_result_modal",
-        external_id,
-        title: getResultTitle(private_metadata.selectedOption),
-        submit: {
-          type: "plain_text",
-          text: "Send As Me, Alfred",
-        },
-        close: {
-          type: "plain_text",
-          text: "Close",
-        },
-        blocks,
-      },
+      view: updatedModal,
     })
   } catch (e) {
     console.log("Error Occurred in aaaFeedbackActionDispatch:", e)
@@ -228,6 +224,23 @@ async function aaaChannelSelectSubmission({ view, ack }) {
   }
 }
 
+async function aaaReportResponse({ ack, view, context }) {
+  await ack()
+  const private_metadata = JSON.parse(view.private_metadata)
+  const values = view.state.values
+  const issueDescription = values?.expected_result?.expected_result_input?.value
+  const shouldShareTemporarilyFlag = values.should_share_temporarily.share_request_checkbox.selected_options.length > 0
+  const { sentimentId, selectedOption } = private_metadata
+  const reportEvent = {
+    userId: context.userId,
+    sentimentId,
+    selectedOption,
+    message: issueDescription,
+    temporary_flag: shouldShareTemporarilyFlag,
+  }
+  return cloudWatch.sendEvent("bugs", reportEvent)
+}
+
 module.exports = {
   aaaCommand,
   aaaShortcut,
@@ -237,5 +250,6 @@ module.exports = {
   AskAnythingType,
   aaaFeedbackActionDispatch,
   chatDispatchMessage,
+  aaaReportResponse,
   aaaChannelSelectSubmission,
 }

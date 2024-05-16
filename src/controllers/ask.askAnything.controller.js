@@ -18,13 +18,13 @@ const askGetResults = async ({ messages, question, userId }) => {
   return getOuterElement(userId, answer)
 }
 
-const askUnreadAndLatestHandler = async ({ client, private_metadata, conversation, external_id, userId }) => {
+const askUnreadAndLatestHandler = async ({ client, private_metadata, conversation, external_id, context }) => {
   if (!conversation.messages.length) {
     await noDataView({ client, external_id, private_metadata })
   } else {
     conversation.messages.reverse()
 
-    const replies = await getAllThreads({ conversation, client, channel: private_metadata.channel })
+    const replies = await getAllThreads({ conversation, client, channel: private_metadata.channel, token: context.botToken })
 
     const messages = replies.reduce((accumulator, currentObject) => [...accumulator, ...currentObject.messages], [])
     const elements = await askGetResults({ messages, question: private_metadata.question, userId: replies[0].user })
@@ -87,6 +87,7 @@ async function askFlowSubmission({ client, context, ack, view, body }) {
           conversation,
           external_id: thinkingView.external_id,
           userId: body.user.id,
+          context,
         })
       } else if (private_metadata.messageContext === MessageContext.LATEST_MESSAGES) {
         let conversation = await client.conversations.history({
@@ -102,6 +103,7 @@ async function askFlowSubmission({ client, context, ack, view, body }) {
           conversation,
           external_id: thinkingView.external_id,
           userId: body.user.id,
+          context,
         })
       } else if (private_metadata.messageContext === MessageContext.LAST_7_DAYS) {
         await askLast7DaysHandler({ client, context, private_metadata, userId: body.user.id, external_id: thinkingView.external_id })
