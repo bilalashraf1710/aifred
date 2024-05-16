@@ -1,21 +1,23 @@
-const { getThinkingModal, getAskAifredAnswerModal } = require("../utils/blocks/askAifredAnythingBlocks")
-const { getFreeTextBlock, getSelectLanguageModal } = require("../utils/blocks/translateBlocks")
+const { getThinkingModal } = require("../utils/blocks/askAifredAnythingBlocks")
+const { getFreeTextBlock } = require("../utils/blocks/translateBlocks")
 const { invokeAgainstTarget } = require("../services/langChain")
 const { reverseOffsetSlackTimestamp, getCurrentSlackTimestamp } = require("../utils/slack")
 const { AskAnythingType, MessageContext } = require("../utils/enums/askAnything.enum")
 const { dynamoDB } = require("../services/dynamo.service")
-const { getAskBlocks } = require("../utils/blocks/askBlocks")
-const { SelectedOption } = require("../utils/enums/askAnything.enum")
 const { getThreadReplies, getAllThreads } = require("../services/message.service")
-const { createRichText, createZeroMessageSection, getOuterElement, noDataView, updateView } = require("../utils/askAifredAnything/index")
+const { createRichText, getOuterElement, noDataView, updateView } = require("../utils/askAifredAnything/index")
+const { aaaMetaRepository } = require("../repositories/aaa-meta.repository")
 
-async function translationFreeTextActionDispatch({ ack, client, body }) {
+async function translationFreeTextActionDispatch({ ack, client, body, view }) {
   try {
     await ack()
-
     const private_metadata = JSON.parse(body?.view?.private_metadata || "{}")
+    const channel = body?.view?.state?.values?.aaa_channel_select?.channel_select_action?.selected_conversation
+
     private_metadata.isFreeText = true
-    const freeTextView = getFreeTextBlock(JSON.stringify(private_metadata))
+    private_metadata.channel = channel
+
+    const freeTextView = getFreeTextBlock(private_metadata)
 
     await client.views.update({
       view_id: body.view.id,
@@ -33,10 +35,13 @@ async function translationFreeTextSubmissionHandler({ view, ack, body, client })
     await ack({ response_action: "update", view: thinkingView })
 
     const values = view.state.values
-    const text = values.nq6xx?.plain_text_input_action?.value
+    const text = values.free_text?.plain_text_input_action?.value
     const language = values.language_to.language_to_select.selected_option.text.text
     const ts = getCurrentSlackTimestamp()
     const private_metadata = JSON.parse(view?.private_metadata)
+
+    await aaaMetaRepository.update({ userId: body.user.id }, { language })
+
     const translation = await invokeAgainstTarget(
       { text: "" },
       [
@@ -183,6 +188,14 @@ async function translationGenerateResults({ view, ack, body, client, context }) 
     const language = view.state.values.language_to.language_to_select.selected_option.text.text
     const private_metadata = JSON.parse(view.private_metadata)
     private_metadata.language = language
+
+    await aaaMetaRepository.update(
+      { userId: body.user.id },
+      {
+        language,
+        messageContext: private_metadata.messageContext,
+      }
+    )
 
     if (private_metadata.type === AskAnythingType.MESSAGE) {
       await translationShortcutHandler({ client, context, private_metadata, userId: body.user.id, external_id: thinkingView.external_id })

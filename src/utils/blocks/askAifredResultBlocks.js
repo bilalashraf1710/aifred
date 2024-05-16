@@ -1,3 +1,5 @@
+const { Sentiments } = require("../enums/askAnything.enum")
+
 const getResultTitle = (flow) => {
   let text
   switch (flow) {
@@ -92,42 +94,42 @@ const feedbackBlocks = [
               type: "plain_text",
               text: ":star-struck: Awesome",
             },
-            value: "awesome",
+            value: Sentiments.AWESOME,
           },
           {
             text: {
               type: "plain_text",
               text: ":smile: Good",
             },
-            value: "good",
+            value: Sentiments.GOOD,
           },
           {
             text: {
               type: "plain_text",
               text: ":neutral_face: Okay",
             },
-            value: "okay",
+            value: Sentiments.OKAY,
           },
           {
             text: {
               type: "plain_text",
               text: ":slightly_frowning_face: Poor",
             },
-            value: "poor",
+            value: Sentiments.POOR,
           },
           {
             text: {
               type: "plain_text",
               text: ":thumbsdown: Unhelpful",
             },
-            value: "unhelpful",
+            value: Sentiments.UNHELPFUL,
           },
           {
             text: {
               type: "plain_text",
               text: ":ladybug: Report a bug",
             },
-            value: "bug",
+            value: Sentiments.BUG,
           },
         ],
         action_id: "aaa_feedback_action",
@@ -159,19 +161,19 @@ const buttonDescription = [
 
 function getAskAifredFeedbackText(selected_option) {
   switch (selected_option) {
-    case "awesome":
+    case Sentiments.AWESOME:
       return "Wow, thanks so much! I’m thrilled to hear you found my assistance awesome! 😄"
 
-    case "good":
+    case Sentiments.GOOD:
       return "Thank you! I am glad to hear I was able to help well. Your feedback helps me keep improving!"
 
-    case "okay":
+    case Sentiments.OKAY:
       return "Thanks for letting me know! I am here to improve, so I appreciate your honesty."
 
-    case "poor":
+    case Sentiments.POOR:
       return "I appreciate your feedback. I am sorry to hear I did not meet your expectations and will work on doing better."
 
-    case "unhelpful":
+    case Sentiments.UNHELPFUL:
       return "Thank you for your honesty. I will use your feedback to learn and improve. Let’s get it right next time!"
     default:
       return "Thanks for using me"

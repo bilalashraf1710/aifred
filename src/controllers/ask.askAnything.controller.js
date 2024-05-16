@@ -1,4 +1,4 @@
-const { getThinkingModal, getAskAifredAnswerModal } = require("../utils/blocks/askAifredAnythingBlocks")
+const { getThinkingModal } = require("../utils/blocks/askAifredAnythingBlocks")
 const { invokeAgainstTarget } = require("../services/langChain")
 const { reverseOffsetSlackTimestamp, getCurrentSlackTimestamp } = require("../utils/slack")
 const { AskAnythingType, MessageContext } = require("../utils/enums/askAnything.enum")
@@ -6,6 +6,7 @@ const { getAskBlocks } = require("../utils/blocks/askBlocks")
 const { getThreadReplies, getAllThreads } = require("../services/message.service")
 const { chatDispatchMessage } = require("./askAnything.controller")
 const { createRichText, createZeroMessageSection, getOuterElement, noDataView, updateView } = require("../utils/askAifredAnything/index")
+const { aaaMetaRepository } = require("../repositories/aaa-meta.repository")
 
 const askShortcutHandler = async ({ client, context, private_metadata, userId, external_id }) => {
   const replies = await getThreadReplies({ client, token: context.userToken, private_metadata })
@@ -66,6 +67,9 @@ async function askFlowSubmission({ client, context, ack, view, body }) {
 
     const private_metadata = JSON.parse(view.private_metadata)
     private_metadata.question = question
+
+    await aaaMetaRepository.update({ userId: body.user.id }, { messageContext: private_metadata.messageContext })
+
     if (private_metadata.type === AskAnythingType.MESSAGE) {
       await askShortcutHandler({ client, context, private_metadata, userId: body.user.id, external_id: thinkingView.external_id })
     } else {

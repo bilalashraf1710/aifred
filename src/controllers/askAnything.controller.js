@@ -1,14 +1,14 @@
 const { getAskAnythingBlock } = require("../utils/blocks/askAifredAnythingBlocks")
 const { getChannelSelectBlock } = require("../utils/blocks/translateBlocks")
 const { getCurrentSlackTimestamp } = require("../utils/slack")
-const { AskAnythingType } = require("../utils/enums/askAnything.enum")
-const { SelectedOption } = require("../utils/enums/askAnything.enum")
+const { AskAnythingType, SelectedOption, Sentiments } = require("../utils/enums/askAnything.enum")
 const { getFeedbackSubmittedBlock, getUpdatedResultModal, getReportModal } = require("../utils/blocks/askAifredResultBlocks")
 const { sentimentRepository } = require("../repositories/sentiment.repository")
 const { chatMessageBlock } = require("../utils/blocks/askAifredAnythingBlocks")
 const { getAskBlocks } = require("../utils/blocks/askBlocks")
 const { getSelectLanguageModal } = require("../utils/blocks/translateBlocks")
 const { cloudWatch } = require("../services/cloudwatch.service")
+const { aaaMetaRepository } = require("../repositories/aaa-meta.repository")
 
 async function aaaCommand({ ack, client, body }) {
   try {
@@ -55,11 +55,17 @@ async function aaaFlowSelected({ ack, view, client, body, context }) {
     const selectedOption = view.state.values.aifred_features.aaa_radio_button_select.selected_option.value
     private_metadata.selectedOption = selectedOption
 
+    const meta = await aaaMetaRepository.get({ userId: body.user.id })
+    const language = meta?.language
+    const messageContext = meta?.messageContext
+    private_metadata.metaLanguage = language
+    private_metadata.metaMessageContext = messageContext
+
     let flowView
     switch (selectedOption) {
       case SelectedOption.ASK:
         flowView = getChannelSelectBlock({
-          private_metadata: JSON.stringify(private_metadata),
+          private_metadata,
           type: private_metadata.type,
           selectedOption,
         })
@@ -71,7 +77,7 @@ async function aaaFlowSelected({ ack, view, client, body, context }) {
       case SelectedOption.ELABORATE:
       case SelectedOption.TRANSLATE:
         flowView = getChannelSelectBlock({
-          private_metadata: JSON.stringify(private_metadata),
+          private_metadata,
           type: private_metadata.type,
           selectedOption,
         })
@@ -80,7 +86,7 @@ async function aaaFlowSelected({ ack, view, client, body, context }) {
       case SelectedOption.SUMMARIZE:
       default:
         flowView = getChannelSelectBlock({
-          private_metadata: JSON.stringify(private_metadata),
+          private_metadata,
           type: private_metadata.type,
         })
     }
@@ -113,7 +119,7 @@ async function aaaSendAsMeAifred({ ack, view, client, context, body }) {
 
     if (private_metadata?.isFreeText) {
       await client.chat.postMessage({
-        channel: body.user.id || "",
+        channel: private_metadata.channel || "",
         blocks,
         token: context.userToken,
       })
@@ -158,7 +164,7 @@ async function aaaFeedbackActionDispatch({ ack, client, body, context, action })
     }
     const { id } = await sentimentRepository.put(item)
     private_metadata.sentimentId = id
-    if (selectedOption === "bug") {
+    if (selectedOption === Sentiments.BUG) {
       await client.views.update({
         external_id,
         view: getReportModal(JSON.stringify(private_metadata)),
@@ -210,12 +216,12 @@ async function aaaChannelSelectSubmission({ view, ack }) {
       case SelectedOption.CUSTOM_ACTIONS:
       case SelectedOption.ELABORATE:
       case SelectedOption.TRANSLATE:
-        ackObject.view = getSelectLanguageModal({ private_metadata: JSON.stringify(private_metadata) })
+        ackObject.view = getSelectLanguageModal({ private_metadata })
         break
       case SelectedOption.REFINE:
       case SelectedOption.SUMMARIZE:
       default:
-        ackObject.view = getSelectLanguageModal({ private_metadata: JSON.stringify(private_metadata) })
+        ackObject.view = getSelectLanguageModal({ private_metadata })
     }
 
     await ack(ackObject)
