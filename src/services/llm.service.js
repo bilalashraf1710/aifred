@@ -52,6 +52,12 @@ class LLM {
    * @returns {Promise<string>} rephrased message
    */
   async process(target, context, input) {
+    if (this.type === "Elaborate") {
+      const chain = await this._getDocumentChain(input)
+      const response = await chain.invoke({ context })
+      return response.replace("[END]", "").trimEnd()
+    }
+
     if (this.type === "AIfredChat") {
       const chain = await this._getDocumentChain(chatPrompt)
       return await chain.invoke({ input: target, context })

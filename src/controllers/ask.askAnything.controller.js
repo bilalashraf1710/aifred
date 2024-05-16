@@ -1,11 +1,11 @@
-const { getThinkingModal, getAskAifredAnswerModal } = require("../utils/blocks/askAifredAnythingBlocks")
+const { AllMiddlewareArgs, SlackActionMiddlewareArgs, SlackViewMiddlewareArgs } = require("@slack/bolt")
+const { getThinkingModal, chatMessageBlock } = require("../utils/blocks/askAifredAnythingBlocks")
 const { invokeAgainstTarget } = require("../services/langChain")
 const { reverseOffsetSlackTimestamp, getCurrentSlackTimestamp } = require("../utils/slack")
 const { AskAnythingType, MessageContext } = require("../utils/enums/askAnything.enum")
-const { getAskBlocks } = require("../utils/blocks/askBlocks")
+const { getAskModal } = require("../utils/blocks/askBlocks")
 const { getThreadReplies, getAllThreads } = require("../services/message.service")
-const { chatDispatchMessage } = require("./askAnything.controller")
-const { createRichText, createZeroMessageSection, getOuterElement, noDataView, updateView } = require("../utils/askAifredAnything/index")
+const { getOuterElement, noDataView, updateView } = require("../utils/askAifredAnything/index")
 
 const askShortcutHandler = async ({ client, context, private_metadata, userId, external_id }) => {
   const replies = await getThreadReplies({ client, token: context.userToken, private_metadata })
@@ -57,6 +57,10 @@ const askLast7DaysHandler = async ({ client, context, private_metadata, userId, 
   }
 }
 
+/**
+ *
+ * @param {SlackViewMiddlewareArgs & AllMiddlewareArgs} param0
+ */
 async function askFlowSubmission({ client, context, ack, view, body }) {
   try {
     const thinkingView = getThinkingModal()
@@ -107,40 +111,37 @@ async function askFlowSubmission({ client, context, ack, view, body }) {
         await askLast7DaysHandler({ client, context, private_metadata, userId: body.user.id, external_id: thinkingView.external_id })
       }
     }
-  } catch (e) {
-    console.log("ERROR OCCURRED IN askFlowSubmission: ", e)
+  } catch (error) {
+    console.log("askFlowSubmission - Error: ", error)
   }
 }
 
+/**
+ * @param {SlackActionMiddlewareArgs & AllMiddlewareArgs} param
+ */
 const askAgainActionDispatch = async ({ ack, body, client }) => {
   try {
     await ack()
-    const external_id = "translation_result"
-    await client.views.update({
-      external_id,
-      view: getAskBlocks({ private_metadata: body.view.private_metadata }),
-    })
-  } catch (e) {
-    console.log("ERROR OCCURRED IN askAgainActionDispatch: ", e)
+
+    const view = getAskModal({ private_metadata: body.view.private_metadata })
+    await client.views.update({ external_id: "aaa_result_modal_external", view })
+  } catch (error) {
+    console.log("askAgainActionDispatch - Error: ", error)
   }
 }
 
-async function askChatActionDispatch({ ack, body, client, context }) {
+/**
+ * @param {SlackActionMiddlewareArgs & AllMiddlewareArgs} param
+ */
+async function askChatActionDispatch({ ack, body, client }) {
   try {
-    chatDispatchMessage({ ack, client, userId: body.user.id, token: context.botToken })
-    return
-  } catch (e) {
-    console.log("ERROR OCCURRED IN askChatActionDispatch: ", e)
+    await ack()
+    const userId = body.user.id
+
+    await client.chat.postEphemeral({ user: userId, blocks: [chatMessageBlock], channel: userId })
+  } catch (error) {
+    console.log("askChatActionDispatch - Error: ", error)
   }
 }
 
-module.exports = {
-  askFlowSubmission,
-  askChatActionDispatch,
-  askAgainActionDispatch,
-  createRichText,
-  createZeroMessageSection,
-  getOuterElement,
-  noDataView,
-  updateView,
-}
+module.exports = { askFlowSubmission, askChatActionDispatch, askAgainActionDispatch }

@@ -4,7 +4,7 @@ const { WebClient } = require("@slack/web-api")
 const { MessageElement: ConvHistoryMessage } = require("@slack/web-api/dist/response/ConversationsHistoryResponse")
 const { MessageElement: ConvRepliesMessage } = require("@slack/web-api/dist/response/ConversationsRepliesResponse")
 const { SlackTimestamp } = require("../../utils/slack")
-const { BuiltInPrompts, AskAIfredBuiltInPrompt } = require("../../utils/langchain/builtinPrompts")
+const { BuiltInPrompts, AskAIfredBuiltInPrompt } = require("../../utils/prompts/builtinPrompts")
 const { invokeAgainstTarget } = require("../langChain")
 
 /**

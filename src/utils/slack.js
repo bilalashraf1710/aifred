@@ -46,4 +46,12 @@ const getCurrentSlackTimestamp = () => {
  */
 let SlackTimestamp
 
-module.exports = { SlackTimestamp, offsetSlackTimestamp, getCurrentSlackTimestamp, reverseOffsetSlackTimestamp }
+const slackUserIdRegex = /<@([A-Z0-9]+)>/
+
+module.exports = {
+  SlackTimestamp,
+  slackUserIdRegex,
+  offsetSlackTimestamp,
+  getCurrentSlackTimestamp,
+  reverseOffsetSlackTimestamp,
+}

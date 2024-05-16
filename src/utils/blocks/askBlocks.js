@@ -1,4 +1,4 @@
-const { ModalView } = require("@slack/bolt")
+const { ModalView, SectionBlock } = require("@slack/bolt")
 
 /**
  *
@@ -6,12 +6,12 @@ const { ModalView } = require("@slack/bolt")
  * @param {string} param.private_metadata
  * @returns {ModalView}
  */
-const getAskBlocks = ({ private_metadata }) => {
+const getAskModal = ({ private_metadata }) => {
   return {
     type: "modal",
     private_metadata,
     callback_id: "ask_block",
-    external_id: "ask_block",
+    external_id: "ask_block_external",
     title: { type: "plain_text", text: "How Can I Help?", emoji: true },
     submit: { type: "plain_text", text: "Alfred, Your Take?", emoji: true },
     close: { type: "plain_text", text: "Cancel", emoji: true },
@@ -45,4 +45,17 @@ const getAskBlocks = ({ private_metadata }) => {
   }
 }
 
-module.exports = { getAskBlocks }
+/**
+ * @type {SectionBlock}
+ */
+const askChatSection = {
+  type: "section",
+  text: { type: "mrkdwn", text: "Do you have another question? Just ask!" },
+  accessory: {
+    type: "button",
+    text: { type: "plain_text", text: "Ask Question, Alfred" },
+    action_id: "ask_again_action",
+  },
+}
+
+module.exports = { getAskModal, askChatSection }

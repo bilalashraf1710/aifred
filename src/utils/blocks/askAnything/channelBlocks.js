@@ -1,4 +1,8 @@
-const { SelectedOption, AskAnythingType, MessageContext } = require("../../enums/askAnything.enum")
+const { Block } = require("@slack/bolt")
+const { SelectedOption, AskAnythingType } = require("../../enums/askAnything.enum")
+const { ASK_ANYTHING_RESPONSE_OPTIONS, ASK_ANYTHING_MESSAGE_OPTIONS, ASK_ANYTHING_MESSAGE_RESPONSE_OPTIONS } = require("../../constants")
+
+const ASK_AND_CUSTOM_ACTIONS = [SelectedOption.ASK, SelectedOption.CUSTOM_ACTIONS]
 
 /**
  * @param {string} selectedOption
@@ -7,86 +11,71 @@ const { SelectedOption, AskAnythingType, MessageContext } = require("../../enums
 const getDescription = (selectedOption) => {
   const text = "Please let me know where and what messages I should"
 
-  switch (selectedOption) {
-    case SelectedOption.ASK:
-    case SelectedOption.CUSTOM_ACTIONS:
-      return `${text} focus on`
-    case SelectedOption.ELABORATE:
-      return `${text} elaborate`
-    case SelectedOption.TRANSLATE:
-      return `${text} translate`
-    case SelectedOption.SUMMARIZE:
-      return `${text} summarize`
+  if (ASK_AND_CUSTOM_ACTIONS.includes(selectedOption)) {
+    return `${text} focus on`
   }
+
+  return `${text} ${selectedOption.toLowerCase()}`
 }
 
 /**
- * @param {string} selectedOption
+ * @param {string} option
  * @returns {string}
  */
-const getChannelSelectText = (selectedOption) => {
+const getChannelSelectText = (option) => {
   const text = "Which channel or conversation should I"
-  switch (selectedOption) {
-    case SelectedOption.ASK:
-    case SelectedOption.CUSTOM_ACTIONS:
-      return `${text} check`
-    case SelectedOption.ELABORATE:
-      return `${text} elaborate`
-    case SelectedOption.TRANSLATE:
-      return `${text} translate`
-    case SelectedOption.SUMMARIZE:
-      return `${text} summarize`
+
+  if (ASK_AND_CUSTOM_ACTIONS.includes(option)) {
+    return `${text} check`
   }
+
+  return `${text} ${option.toLowerCase()}`
 }
 
 /**
- * @param {string} selectedOption
+ * @param {string} option
  * @returns {string}
  */
-const getMessageSelectText = (selectedOption) => {
+const getMessageSelectText = (option) => {
   const text = "Which messages should I"
-  switch (selectedOption) {
-    case SelectedOption.ASK:
-    case SelectedOption.CUSTOM_ACTIONS:
-      return `${text} look at`
-    case SelectedOption.ELABORATE:
-      return `${text} elaborate`
-    case SelectedOption.TRANSLATE:
-      return `${text} translate`
-    case SelectedOption.SUMMARIZE:
-      return `${text} summarize`
+
+  if (ASK_AND_CUSTOM_ACTIONS.includes(option)) {
+    return `${text} look at`
   }
+
+  return `${text} ${option.toLowerCase()}`
+}
+/**
+ *
+ * @param {string} option
+ * @returns {string}
+ */
+const getTitle = (option) => {
+  return option[0].toUpperCase() + option.slice(1)
 }
 
 /**
  *
  * @param {AskAnythingType} type
+ * @param {boolean} isResponse
  */
-const getChannelOptions = (type) => {
-  if (type === AskAnythingType.MESSAGE) {
-    return [
-      { text: { type: "plain_text", text: "This message" }, value: MessageContext.THIS_MESSAGE },
-      {
-        text: { type: "plain_text", text: "This message and responses" },
-        value: MessageContext.MESSAGE_AND_RESPONSE,
-      },
-    ]
-  }
+const getChannelOptions = (type, isResponse) => {
+  if (type === AskAnythingType.MESSAGE && isResponse) return ASK_ANYTHING_RESPONSE_OPTIONS
+  if (type === AskAnythingType.MESSAGE) return ASK_ANYTHING_MESSAGE_OPTIONS
+  return ASK_ANYTHING_MESSAGE_RESPONSE_OPTIONS
+}
 
-  return [
-    {
-      text: { type: "plain_text", text: "Unread messages (and responses)" },
-      value: MessageContext.UNREAD_MESSAGES,
-    },
-    {
-      text: { type: "plain_text", text: "Last 7 days" },
-      value: MessageContext.LAST_7_DAYS,
-    },
-    {
-      text: { type: "plain_text", text: "Latest message (and responses)" },
-      value: MessageContext.LATEST_MESSAGES,
-    },
-  ]
+/**
+ * @type {Block}
+ */
+const freeTextBlock = {
+  type: "section",
+  text: { type: "mrkdwn", text: "Do you want to translate a free text?" },
+  accessory: {
+    action_id: "translate_free_text_button",
+    type: "button",
+    text: { type: "plain_text", text: "Yes, Alfred" },
+  },
 }
 
 /**
@@ -95,15 +84,34 @@ const getChannelOptions = (type) => {
  * @param {object} param.private_metadata
  * @param {AskAnythingType} param.type
  * @param {string} param.selectedOption
+ * @param {boolean | undefined} param.showFreeText
  * @returns
  */
-const getChannelSelectBlock = ({ private_metadata, type, selectedOption }) => {
+const getChannelSelectBlock = ({ private_metadata, type, selectedOption, showFreeText }) => {
   const description = getDescription(selectedOption)
   const channelSelectText = getChannelSelectText(selectedOption)
   const messageSelectText = getMessageSelectText(selectedOption)
-  const channelOptions = getChannelOptions(type)
+  const title = getTitle(selectedOption)
+  const { thread, message } = JSON.parse(private_metadata)
+
+  const isResponse = thread !== message
+  const channelOptions = getChannelOptions(type, isResponse)
 
   const blocks = [
+    ...(showFreeText
+      ? [
+          {
+            type: "section",
+            text: { type: "mrkdwn", text: "Do you want to translate a free text?" },
+            accessory: {
+              action_id: "translate_free_text_button",
+              type: "button",
+              text: { type: "plain_text", text: "Yes, Alfred" },
+            },
+          },
+          { type: "divider" },
+        ]
+      : []),
     { type: "section", text: { type: "mrkdwn", text: description } },
     {
       type: "input",
@@ -131,27 +139,11 @@ const getChannelSelectBlock = ({ private_metadata, type, selectedOption }) => {
     },
   ]
 
-  //FIXME: instead of hardcoding this send this as parameter.
-  if (selectedOption === SelectedOption.TRANSLATE) {
-    blocks.unshift(
-      {
-        type: "section",
-        text: { type: "mrkdwn", text: "Do you want to translate a free text?" },
-        accessory: {
-          action_id: "translate_free_text_button",
-          type: "button",
-          text: { type: "plain_text", text: "Yes, Alfred" },
-        },
-      },
-      { type: "divider" }
-    )
-  }
-
   return {
     type: "modal",
-    callback_id: "translate_modal",
+    callback_id: "aaa_channel_select",
     private_metadata,
-    title: { type: "plain_text", text: "Translate" },
+    title: { type: "plain_text", text: title },
     submit: { type: "plain_text", text: "Let's Go, Alfred" },
     close: { type: "plain_text", text: "Close" },
     blocks,

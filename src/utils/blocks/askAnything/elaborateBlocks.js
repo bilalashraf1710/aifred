@@ -1,7 +1,6 @@
 const { Block, ModalView } = require("@slack/bolt")
 
 /**
- *
  * @param {string} private_metadata
  * @type {ModalView}
  */
@@ -60,16 +59,14 @@ function getElaborateOptionsModal(private_metadata) {
               value: "steps",
             },
           ],
-          action_id: "selection_action",
+          action_id: "elaborate_option_select",
         },
       },
     ],
   }
 }
 
-/**
- * @type {Block[]}
- */
+/** @type {Block[]} */
 const elaborateMiddleSections = [
   {
     type: "section",
@@ -86,7 +83,7 @@ const elaborateMiddleSections = [
     accessory: {
       type: "button",
       text: { type: "plain_text", text: "Ask Question, Alfred" },
-      action_id: "ask_question",
+      action_id: "elaborate_ask_question",
     },
   },
 ]

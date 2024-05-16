@@ -1,3 +1,5 @@
+const { Block } = require("@slack/bolt")
+
 const getResultTitle = (flow) => {
   let text
   switch (flow) {
@@ -36,22 +38,14 @@ const getResultDescription = (flow) => {
     case "ask":
       text = "Here is the response for your question.\nIf there's anything more you need, just let me know!"
       break
-    case "translate":
-      description = "This is the elaborated text, I hope that it helps you understand better."
+    case "elaborate":
+      text = "This is the elaborated text, I hope that it helps you understand better."
       break
     default:
       text = "Here's your answer"
   }
 
-  return [
-    {
-      type: "section",
-      text: {
-        type: "mrkdwn",
-        text,
-      },
-    },
-  ]
+  return [{ type: "section", text: { type: "mrkdwn", text } }]
 }
 
 const getRichBlockHeader = (flow) => {
@@ -71,14 +65,12 @@ const getRichTextBlock = ({ flow, elements }) => [
   {
     type: "input",
     block_id: "rich_text_block",
-    label: {
-      type: "plain_text",
-      text: getRichBlockHeader(flow),
-    },
+    label: { type: "plain_text", text: getRichBlockHeader(flow) },
     element: getElement(elements),
   },
 ]
 
+/** @type {Block[]} */
 const feedbackBlocks = [
   {
     type: "actions",
@@ -101,48 +93,24 @@ const feedbackBlocks = [
   { type: "context", elements: [{ type: "mrkdwn", text: "\n\n" }] },
 ]
 
-const buttonDescription = [
-  {
-    type: "context",
-    elements: [
-      {
-        type: "mrkdwn",
-        text: "If you click *Send As Me, Alfred*, I'll post the text in the Slack channel *#xyz* as a *Reply in thread* written by you. It won't appear as me, Alfred, your AI-butler.",
-      },
-    ],
-  },
-]
-
-function getAskAifredFeedbackText(selected_option) {
-  switch (selected_option) {
-    case "awesome":
-      return "Wow, thanks so much! I’m thrilled to hear you found my assistance awesome! 😄"
-
-    case "good":
-      return "Thank you! I am glad to hear I was able to help well. Your feedback helps me keep improving!"
-
-    case "okay":
-      return "Thanks for letting me know! I am here to improve, so I appreciate your honesty."
-
-    case "poor":
-      return "I appreciate your feedback. I am sorry to hear I did not meet your expectations and will work on doing better."
-
-    case "unhelpful":
-      return "Thank you for your honesty. I will use your feedback to learn and improve. Let’s get it right next time!"
-    default:
-      return "Thanks for using me"
-  }
-}
-
-const getFeedbackSubmittedBlock = (selected_option) => ({
+/** @type {Block} */
+const sendAsMeButtonBlock = {
   type: "context",
   elements: [
     {
       type: "mrkdwn",
-      text: getAskAifredFeedbackText(selected_option),
+      text: "If you click *Send As Me, Alfred*, I'll post the text in the Slack channel *#xyz* as a *Reply in thread* written by you. It won't appear as me, Alfred, your AI-butler.",
     },
   ],
-})
+}
+
+/**
+ * @param {string} text
+ * @returns {Block}
+ */
+function mkdContextBlock(text) {
+  return { type: "context", elements: [{ type: "mrkdwn", text }] }
+}
 
 module.exports = {
   feedbackBlocks,
@@ -151,6 +119,6 @@ module.exports = {
   getRichBlockHeader,
   getElement,
   getRichTextBlock,
-  buttonDescription,
-  getFeedbackSubmittedBlock,
+  sendAsMeButtonBlock,
+  mkdContextBlock,
 }

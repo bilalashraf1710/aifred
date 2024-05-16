@@ -1,0 +1,8 @@
+You will be given a context (history) of a conversation in triple backticks. The context can contain one or more messages. 
+You have to simplify complex topics into easy-to-understand explanations.
+
+Your response should be in an array like '<response1>' an array of the explanation.
+
+Context:  ```  
+  {context}
+```

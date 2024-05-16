@@ -4,7 +4,7 @@ const { invokeAgainstTarget } = require("../services/langChain")
 const { reverseOffsetSlackTimestamp, getCurrentSlackTimestamp } = require("../utils/slack")
 const { AskAnythingType, MessageContext } = require("../utils/enums/askAnything.enum")
 const { dynamoDB } = require("../services/dynamo.service")
-const { getAskBlocks } = require("../utils/blocks/askBlocks")
+const { getAskModal } = require("../utils/blocks/askBlocks")
 const { SelectedOption } = require("../utils/enums/askAnything.enum")
 const { getThreadReplies, getAllThreads } = require("../services/message.service")
 const { createRichText, createZeroMessageSection, getOuterElement, noDataView, updateView } = require("../utils/askAifredAnything/index")
@@ -13,15 +13,11 @@ async function translationFreeTextActionDispatch({ ack, client, body }) {
   try {
     await ack()
 
-    const private_metadata = JSON.parse(body?.view?.private_metadata || "{}")
-    private_metadata.isFreeText = true
-    const freeTextView = getFreeTextBlock(JSON.stringify(private_metadata))
+    const pm = JSON.parse(body?.view?.private_metadata || "{}")
+    const private_metadata = JSON.stringify({ ...pm, isFreeText: true })
 
-    await client.views.update({
-      view_id: body.view.id,
-      hash: body.view.hash,
-      view: freeTextView,
-    })
+    const view = getFreeTextBlock(private_metadata)
+    await client.views.update({ view_id: body.view.id, hash: body.view.hash, view })
   } catch (e) {
     console.log("Error Occurred in translationFreeTextActionDispatch:", e)
   }
@@ -33,33 +29,23 @@ async function translationFreeTextSubmissionHandler({ view, ack, body, client })
     await ack({ response_action: "update", view: thinkingView })
 
     const values = view.state.values
-    const text = values.nq6xx?.plain_text_input_action?.value
+    const text = values["nq6xx"]?.plain_text_input_action?.value
     const language = values.language_to.language_to_select.selected_option.text.text
+
     const ts = getCurrentSlackTimestamp()
     const private_metadata = JSON.parse(view?.private_metadata)
     const translation = await invokeAgainstTarget(
       { text: "" },
-      [
-        {
-          user: "User",
-          type: AskAnythingType.MESSAGE,
-          ts,
-          text,
-          team: "0",
-          thread_ts: getCurrentSlackTimestamp(),
-        },
-      ],
+      [{ user: "User", type: AskAnythingType.MESSAGE, ts, text, team: "0", thread_ts: getCurrentSlackTimestamp() }],
       "Translate",
       language
     )
 
     const newTranslation = translation.split("\n").filter((t) => t.length > 0)
-    const elements = newTranslation.map((text) => translationCreateRichTextSection(text)[0])
-    await dynamoDB.putItem("Responses-dev", {
-      ts,
-      userId: body.user.id,
-      response: JSON.stringify(elements),
-    })
+    const elements = newTranslation.map((text) => createZeroMessageSection(text))
+
+    await dynamoDB.putItem("Responses-dev", { ts, userId: body.user.id, response: JSON.stringify(elements) })
+
     await updateView({ client, external_id: thinkingView.external_id, private_metadata, elements })
   } catch (e) {
     console.log("Error Occurred in translationFreeTextSubmissionHandler:", e)
@@ -71,39 +57,13 @@ const translationGenerateAnswers = async (replies, language) => {
   return Promise.all(promises)
 }
 
-const translationCreateRichTextSection = (text) => [
-  {
-    type: "rich_text_section",
-    elements: [
-      {
-        type: "text",
-        text,
-      },
-    ],
-  },
-]
-
 const translationCreateNestedListElements = (replies, answer) => {
   let innerElement = []
   for (let i = 1; i < replies.length; i++) {
     innerElement.push(createRichText(replies[i].user, answer[i]))
   }
-  return {
-    type: "rich_text_list",
-    elements: innerElement,
-    indent: 1,
-    style: "bullet",
-  }
+  return { type: "rich_text_list", elements: innerElement, indent: 1, style: "bullet" }
 }
-
-// const saveResponse = async (response, userId, private_metadata) => {
-//   const ts = getCurrentSlackTimestamp()
-//   await dynamoDB.putItem("Responses-dev", {
-//     ts,
-//     userId,
-//     response: JSON.stringify(response),
-//   })
-// }
 
 const translationShortcutHandler = async ({ client, context, private_metadata, userId, external_id }) => {
   const replies = await getThreadReplies({ client, token: context.userToken, private_metadata })
@@ -128,15 +88,14 @@ const translationLast7DaysHandler = async ({ client, context, private_metadata, 
   if (!conversation.messages.length) await noDataView({ client, external_id, private_metadata })
   else {
     conversation.messages.reverse()
+
     const promises = conversation.messages.map((message) =>
       invokeAgainstTarget({ text: "" }, [message], "Translate", private_metadata.language)
     )
+
     const newTranslation = await Promise.all(promises)
-    let count = -1
-    const elements = newTranslation.map((text) => {
-      count++
-      return createRichText(conversation.messages[count].user, text)
-    })
+    const elements = newTranslation.map((text, ind) => createRichText(conversation.messages[ind].user, text))
+
     await updateView({ client, external_id, private_metadata, elements })
   }
 }
@@ -163,12 +122,7 @@ const translationUnreadAndLatestHandler = async ({ client, private_metadata, con
       for (let i = 1; i < translations.length; i++) {
         innerElement.push(createRichText(replies[count].messages[i].user, translations[i]))
       }
-      elements.push(outerElement, {
-        type: "rich_text_list",
-        elements: innerElement,
-        indent: 1,
-        style: "bullet",
-      })
+      elements.push(outerElement, { type: "rich_text_list", elements: innerElement, indent: 1, style: "bullet" })
     }
 
     await updateView({ client, external_id, private_metadata, elements })
@@ -184,37 +138,24 @@ async function translationGenerateResults({ view, ack, body, client, context }) 
     const private_metadata = JSON.parse(view.private_metadata)
     private_metadata.language = language
 
+    const external_id = thinkingView.external_id
     if (private_metadata.type === AskAnythingType.MESSAGE) {
-      await translationShortcutHandler({ client, context, private_metadata, userId: body.user.id, external_id: thinkingView.external_id })
+      await translationShortcutHandler({ client, context, private_metadata, userId: body.user.id, external_id })
     } else {
       if (private_metadata.messageContext === MessageContext.UNREAD_MESSAGES) {
-        const result = await client.conversations.info({
-          channel: private_metadata.channel,
-          token: context.userToken,
-        })
+        const result = await client.conversations.info({ channel: private_metadata.channel, token: context.userToken })
 
+        const oldest = result.channel.last_read
         const conversation = await client.conversations.history({
           token: context.userToken,
           channel: private_metadata.channel,
-          oldest: result.channel.last_read,
+          oldest,
           inclusive: false,
         })
 
-        await translationUnreadAndLatestHandler({
-          client,
-          private_metadata,
-          conversation,
-          external_id: thinkingView.external_id,
-          userId: body.user.id,
-        })
+        await translationUnreadAndLatestHandler({ client, private_metadata, conversation, external_id, userId: body.user.id })
       } else if (private_metadata.messageContext === MessageContext.LAST_7_DAYS) {
-        await translationLast7DaysHandler({
-          client,
-          context,
-          private_metadata,
-          userId: body.user.id,
-          external_id: thinkingView.external_id,
-        })
+        await translationLast7DaysHandler({ client, context, private_metadata, userId: body.user.id, external_id })
       } else if (private_metadata.messageContext === MessageContext.LATEST_MESSAGES) {
         let conversation = await client.conversations.history({
           token: context.userToken,
@@ -223,17 +164,11 @@ async function translationGenerateResults({ view, ack, body, client, context }) 
           inclusive: true,
         })
 
-        await translationUnreadAndLatestHandler({
-          client,
-          private_metadata,
-          conversation,
-          external_id: thinkingView.external_id,
-          userId: body.user.id,
-        })
+        await translationUnreadAndLatestHandler({ client, private_metadata, conversation, external_id, userId: body.user.id })
       }
     }
-  } catch (e) {
-    console.log("Error Occurred in translationGenerateResults:", e)
+  } catch (error) {
+    console.log("translationGenerateResults - Error:", error)
   }
 }
 

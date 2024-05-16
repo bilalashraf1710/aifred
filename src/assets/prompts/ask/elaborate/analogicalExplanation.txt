@@ -1,0 +1,8 @@
+You will be given a context (history) of a conversation in triple backticks. The context can contain one or more messages. 
+You have to use analogies to make complex ideas relatable and understandable.
+
+Your response should be in an array like '<response1>' an array of the explanation.
+
+Context:  ```  
+  {context}
+```

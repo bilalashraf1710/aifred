@@ -1,22 +1,17 @@
 const { App, ExpressReceiver, LogLevel, subtype, AllMiddlewareArgs } = require("@slack/bolt")
 const { FileInstallationStore } = require("@slack/oauth")
 const { DynamoDBInstallationStore } = require("./src/middleware/installationStore")
-const installer = require("./src/middleware/installerCallback")
+const installer = require("./src/middleware/slack/installerCallback")
 const { expressApp } = require("./src/customRouter")
 const { useInteractionMiddleware } = require("./src/middleware/interaction.middleware")
 const { messageMiddlewares, noUpdateMessage, noDeleteMessagesByBot } = require("./src/middleware/message.middleware")
+
 const ask = require("./src/controllers/ask.controller")
 const chat = require("./src/controllers/chat.controller")
 const home = require("./src/controllers/home.controller")
-const {
-  aaaCommand,
-  aaaShortcut,
-  aaaFlowSelected,
-  aaaSendAsMeAifred,
-  aaaAcknowledgeOnly,
-  aaaFeedbackActionDispatch,
-  aaaChannelSelectSubmission,
-} = require("./src/controllers/askAnything.controller")
+
+const elaborate = require("./src/controllers/elaborate.controller")
+const askAnything = require("./src/controllers/askAnything.controller")
 const {
   translationFreeTextActionDispatch,
   translationFreeTextSubmissionHandler,
@@ -73,23 +68,20 @@ registerAskListeners(app)
 
 registerHomeListeners(app)
 
-// Ask Alfred Anything
-app.command(/^\/ask_aifred_anything*/, aaaCommand)
-app.shortcut(/^ask_alfred_anything_.*/, aaaShortcut)
-app.view("ask_aifred_anything", aaaFlowSelected)
-app.view("aaa_channel_select", aaaChannelSelectSubmission)
+registerAskAnythingListeners(app)
+
 app.action("translate_free_text_button", translationFreeTextActionDispatch)
 app.view("translate_free_text_modal", translationFreeTextSubmissionHandler)
 app.view("translate_select_language_modal", translationGenerateResults)
-app.action("aaa_radio_button_select", aaaAcknowledgeOnly)
-app.view("aaa_result_modal", aaaSendAsMeAifred)
-app.view("aaa_thinking_modal", aaaAcknowledgeOnly)
+
 app.view("ask_block", askFlowSubmission)
 app.action("ask_chat_action", askChatActionDispatch)
-app.action("aaa_feedback_action", aaaFeedbackActionDispatch)
 app.action("ask_again_action", askAgainActionDispatch)
 
 app.view("elaborate_options_modal", elaborate.optionsView)
+app.action("elaborate_again", elaborate.againAction)
+app.action("elaborate_ask_question", elaborate.askQuestionAction)
+app.action("elaborate_option_select", acknowledge)
 
 module.exports = app
 
@@ -111,9 +103,10 @@ function registerChatListeners(app) {
  * @param {App} app
  */
 function registerAskListeners(app) {
-  app.view(/aifred_ask_modal*/, ask.askAIfredView)
   app.command(/\/aifred-ask*/, ask.askAIfredCommand)
   app.shortcut("action_aifred_ask", ask.askAIfredShortcut)
+
+  app.view(/aifred_ask_modal*/, ask.askAIfredView)
   app.action(/aifred_ask_option*/, ask.askAIfredViewOption)
 }
 
@@ -122,11 +115,11 @@ function registerAskListeners(app) {
  */
 function registerHomeListeners(app) {
   app.event("app_home_opened", home.handleHomeOpen)
-  app.action("stripe_billing_session", acknowledge)
 
   app.action("home_add_action_or_instruction", home.handleAddInstructionOrAction)
   app.action(/^home_edit_or_delete_action_/, home.handleEditOrDeleteAction)
   app.action(/^home_edit_or_delete_instruction_/, home.handleEditOrDeleteInstruction)
+  app.action("stripe_billing_session", acknowledge)
 
   app.view("home_action_save", home.saveAction)
   app.view(/^home_action_update_/, home.updateAction)
@@ -135,6 +128,22 @@ function registerHomeListeners(app) {
   app.view("home_instruction_save", home.saveInstruction)
   app.view(/^home_delete_instruction_/, home.deleteCustomInstruction)
   app.view(/^home_instruction_update_/, home.updateInstruction)
+}
+
+/**
+ * @param {App} app
+ */
+function registerAskAnythingListeners(app) {
+  app.command(/^\/ask_aifred_anything*/, askAnything.aaaCommand)
+  app.shortcut(/^ask_alfred_anything_.*/, askAnything.aaaShortcut)
+
+  app.view("ask_aifred_anything", askAnything.aaaFlowSelected)
+  app.view("aaa_channel_select", askAnything.aaaChannelSelectSubmission)
+  app.view("aaa_result_modal", askAnything.aaaSendAsMeAifred)
+  app.view("aaa_thinking_modal", acknowledge)
+
+  app.action("aaa_feedback_action", askAnything.aaaFeedbackActionDispatch)
+  app.action("aaa_radio_button_select", acknowledge)
 }
 
 /**

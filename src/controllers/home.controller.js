@@ -10,7 +10,7 @@ const {
   getInstructionBlocks,
 } = require("../utils/blocks/homeBlocks")
 
-const { removePrefix } = require("../utils/helper")
+const { removePrefix } = require("../utils/utils")
 const { instructionRepository } = require("../repositories/instruction.repository")
 const { actionRepository } = require("../repositories/action.repository")
 const { userRepository } = require("../repositories/user.repository")
@@ -227,6 +227,4 @@ module.exports = {
   saveAction,
   updateAction,
   handleHomeOpen,
-  ACTION_UPDATE,
-  INSTRUCTION_UPDATE,
 }
