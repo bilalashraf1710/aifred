@@ -6,6 +6,7 @@ const { AskAnythingType, MessageContext } = require("../utils/enums/askAnything.
 const { getAskModal } = require("../utils/blocks/askBlocks")
 const { getThreadReplies, getAllThreads } = require("../services/message.service")
 const { getOuterElement, noDataView, updateView } = require("../utils/askAifredAnything/index")
+const { aaaMetaRepository } = require("../repositories/aaa-meta.repository")
 
 const askShortcutHandler = async ({ client, context, private_metadata, userId, external_id }) => {
   const replies = await getThreadReplies({ client, token: context.userToken, private_metadata })

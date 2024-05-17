@@ -1,6 +1,7 @@
 const { Block } = require("@slack/bolt")
 const { SelectedOption, AskAnythingType } = require("../../enums/askAnything.enum")
 const { ASK_ANYTHING_RESPONSE_OPTIONS, ASK_ANYTHING_MESSAGE_OPTIONS, ASK_ANYTHING_MESSAGE_RESPONSE_OPTIONS } = require("../../constants")
+const { getInitialMessageContext } = require("../../askAifredAnything/translation")
 
 const ASK_AND_CUSTOM_ACTIONS = [SelectedOption.ASK, SelectedOption.CUSTOM_ACTIONS]
 
@@ -87,7 +88,7 @@ const freeTextBlock = {
  * @param {boolean | undefined} param.showFreeText
  * @returns
  */
-const getChannelSelectBlock = ({ private_metadata, type, selectedOption, showFreeText }) => {
+const getChannelSelectBlock = ({ private_metadata, type, selectedOption, showFreeText, metaMessageContext }) => {
   const description = getDescription(selectedOption)
   const channelSelectText = getChannelSelectText(selectedOption)
   const messageSelectText = getMessageSelectText(selectedOption)
@@ -131,7 +132,7 @@ const getChannelSelectBlock = ({ private_metadata, type, selectedOption, showFre
       element: {
         type: "static_select",
         placeholder: { type: "plain_text", text: "Select an option" },
-        initial_option: channelOptions[0],
+        initial_option: getInitialMessageContext({ type, messageContext: metaMessageContext }),
         options: channelOptions,
         action_id: "message_context_action",
       },

@@ -5,7 +5,7 @@ const { reverseOffsetSlackTimestamp, getCurrentSlackTimestamp } = require("../ut
 const { AskAnythingType, MessageContext } = require("../utils/enums/askAnything.enum")
 const { dynamoDB } = require("../services/dynamo.service")
 const { getThreadReplies, getAllThreads } = require("../services/message.service")
-const { createRichText, getOuterElement, noDataView, updateView } = require("../utils/askAifredAnything/index")
+const { createRichText, getOuterElement, noDataView, updateView, createZeroMessageSection } = require("../utils/askAifredAnything/index")
 const { aaaMetaRepository } = require("../repositories/aaa-meta.repository")
 
 async function translationFreeTextActionDispatch({ ack, client, body, view }) {

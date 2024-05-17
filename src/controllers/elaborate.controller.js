@@ -26,7 +26,6 @@ async function elaborateOptionsView({ ack, view, client, logger, context }) {
       description: "This is the elaborated text, I hope that it helps you understand better.",
     }
 
-    console.log(private_metadata)
     const elements = (await getElaborateResponse(client, context.userToken, private_metadata)) ?? []
 
     const updatedView = getAskAifredAnswerModal(elements, private_metadata, pm.selectedOption)
@@ -53,9 +52,9 @@ async function elaborateAgainAction({ ack, client, logger, body }) {
 /**
  * @param {SlackActionMiddlewareArgs & AllMiddlewareArgs} view
  */
-async function elaborateAskQuestionAction({ ack, view, logger }) {
+async function elaborateAskQuestionAction({ ack, body, logger }) {
   try {
-    const pm = JSON.parse(view.private_metadata)
+    const pm = JSON.parse(body.view.private_metadata)
     const private_metadata = JSON.stringify({ ...pm, selectedOption: "ask", elaborateOption: undefined })
 
     const askView = getAskModal({ private_metadata })
@@ -80,14 +79,12 @@ async function getElaborateResponse(client, token, private_metadata) {
   }
 
   let messages = result.flat(2)
-  console.log("messages: ", messages)
 
   /** @type { keyof ElaboratePrompts } */
   const promptType = pm.elaborateOption
   const elaboratePrompt = ElaboratePrompts[promptType]
 
   const response = await invokeAgainstTarget({ text: "" }, messages, "Elaborate", elaboratePrompt.prompt)
-  console.log("response: ", response.split("\n").length)
 
   return response.split("\n").map((res) => createZeroMessageSection(`${res}\n`))
 }

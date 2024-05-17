@@ -10,7 +10,7 @@ const { getAskAnythingModal, chatMessageBlock } = require("../utils/blocks/askAi
 const { getChannelSelectBlock } = require("../utils/blocks/askAnything/channelBlocks")
 const { getCurrentSlackTimestamp } = require("../utils/slack")
 const { AskAnythingType, SelectedOption, Sentiments } = require("../utils/enums/askAnything.enum")
-const { mkdContextBlock, getReportModal } = require("../utils/blocks/askAifredResultBlocks")
+const { mkdContextBlock, getReportModal, getUpdatedResultModal } = require("../utils/blocks/askAifredResultBlocks")
 const { sentimentRepository } = require("../repositories/sentiment.repository")
 const { getAskModal } = require("../utils/blocks/askBlocks")
 const { getSelectLanguageModal } = require("../utils/blocks/translateBlocks")
@@ -63,7 +63,7 @@ async function aaaShortcut({ ack, client, body, shortcut, logger }) {
 /**
  * @param {SlackViewMiddlewareArgs & AllMiddlewareArgs} param
  */
-async function aaaFlowSelected({ ack, view, body, logger }) {
+async function aaaFlowSelected({ ack, view, body, logger, client }) {
   try {
     const selectedOption = view.state.values.aifred_features.aaa_radio_button_select.selected_option.value
     const pm = JSON.parse(view.private_metadata)
@@ -74,7 +74,7 @@ async function aaaFlowSelected({ ack, view, body, logger }) {
     const metaMessageContext = meta?.messageContext
 
     const private_metadata = JSON.stringify({ ...pm, selectedOption, metaLanguage, metaMessageContext })
-    const showFreeText = pm.selectedOption === SelectedOption.TRANSLATE
+    const showFreeText = selectedOption === SelectedOption.TRANSLATE
 
     if (selectedOption === SelectedOption.CHAT) {
       await ack()
@@ -83,7 +83,7 @@ async function aaaFlowSelected({ ack, view, body, logger }) {
       return
     }
 
-    const updatedView = getChannelSelectBlock({ private_metadata, type: pm.type, selectedOption, showFreeText })
+    const updatedView = getChannelSelectBlock({ private_metadata, type: pm.type, selectedOption, showFreeText, metaMessageContext })
     await ack({ response_action: "update", view: updatedView })
   } catch (error) {
     logger.warn("askAlfredAnythingView - Error: ", error)

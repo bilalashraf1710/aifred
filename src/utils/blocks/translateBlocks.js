@@ -33,7 +33,7 @@ const languages = [
   { text: { type: "plain_text", text: "Yoruba" }, value: "yo" },
 ]
 
-const getInitialLanguage = (language = "English") => languages.find((lang) => lang.text.text === language)
+const getInitialLanguage = ({ language = "English" }) => languages.find((lang) => lang.text.text === language)
 
 /**
  * @description The Slack Block Kit for Free Text

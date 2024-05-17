@@ -74,10 +74,8 @@ app.action("translate_free_text_button", translationFreeTextActionDispatch)
 app.view("translate_free_text_modal", translationFreeTextSubmissionHandler)
 app.view("translate_select_language_modal", translationGenerateResults)
 
-app.view("ask_block", askFlowSubmission)
 app.action("ask_chat_action", askChatActionDispatch)
 app.action("ask_again_action", askAgainActionDispatch)
-app.view("ask_aifred_anything", aaaFlowSelected)
 
 app.view("ask_block", askFlowSubmission)
 
