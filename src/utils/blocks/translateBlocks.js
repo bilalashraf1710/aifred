@@ -33,12 +33,15 @@ const languages = [
   { text: { type: "plain_text", text: "Yoruba" }, value: "yo" },
 ]
 
+const getInitialLanguage = (language = "English") => languages.find((lang) => lang.text.text === language)
+
 /**
  * @description The Slack Block Kit for Free Text
  * @param {string} private_metadata
+ * @param {string} metaLanguage
  * @returns {ModalView}
  */
-const getFreeTextBlock = (private_metadata = "") => {
+const getFreeTextBlock = (private_metadata, metaLanguage) => {
   return {
     type: "modal",
     callback_id: "translate_free_text_modal",
@@ -55,8 +58,8 @@ const getFreeTextBlock = (private_metadata = "") => {
           text: "Great! Just write your message and select your target language, I’ll handle the rest. Don’t worry, I can automatically translate from any language. :wink:",
         },
       },
-
       {
+        block_id: "free_text",
         type: "input",
         element: { type: "plain_text_input", multiline: true, action_id: "plain_text_input_action" },
         label: { type: "plain_text", text: "Text To Translate", emoji: true },
@@ -67,6 +70,7 @@ const getFreeTextBlock = (private_metadata = "") => {
         element: {
           type: "static_select",
           placeholder: { type: "plain_text", text: "Select target language" },
+          initial_option: getInitialLanguage({ language: metaLanguage }),
           options: languages,
           action_id: "language_to_select",
         },
@@ -82,7 +86,7 @@ const getFreeTextBlock = (private_metadata = "") => {
  * @param {string} param.private_metadata
  * @returns {ModalView}
  */
-const getSelectLanguageModal = ({ private_metadata }) => {
+const getSelectLanguageModal = ({ private_metadata, metaLanguage }) => {
   return {
     type: "modal",
     callback_id: "translate_select_language_modal",
@@ -104,6 +108,7 @@ const getSelectLanguageModal = ({ private_metadata }) => {
         element: {
           type: "static_select",
           placeholder: { type: "plain_text", text: "Select target language" },
+          initial_option: getInitialLanguage({ language: metaLanguage }),
           options: languages,
           action_id: "language_to_select",
         },

@@ -33,4 +33,13 @@ const SelectedOption = Object.freeze({
   SUMMARIZE: "summarize",
 })
 
-module.exports = { MessageContext, AskAnythingType, SelectedOption }
+const Sentiments = Object.freeze({
+  AWESOME: "awesome",
+  GOOD: "good",
+  OKAY: "okay",
+  POOR: "poor",
+  UNHELPFUL: "unhelpful",
+  BUG: "bug",
+})
+
+module.exports = { MessageContext, AskAnythingType, SelectedOption, Sentiments }

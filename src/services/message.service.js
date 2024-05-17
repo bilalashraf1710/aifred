@@ -20,8 +20,8 @@ const getThreadReplies = async ({ client, token, private_metadata }) => {
     : result.messages.filter((reply) => reply.ts === private_metadata.message)
 }
 
-const getAllThreads = async ({ conversation, client, channel }) => {
-  const promises = conversation.messages.map((message) => client.conversations.replies({ channel, ts: message.ts }))
+const getAllThreads = async ({ conversation, client, channel, token }) => {
+  const promises = conversation.messages.map((message) => client.conversations.replies({ channel, token, ts: message.ts }))
   return Promise.all(promises)
 }
 

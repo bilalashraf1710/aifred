@@ -77,6 +77,9 @@ app.view("translate_select_language_modal", translationGenerateResults)
 app.view("ask_block", askFlowSubmission)
 app.action("ask_chat_action", askChatActionDispatch)
 app.action("ask_again_action", askAgainActionDispatch)
+app.view("ask_aifred_anything", aaaFlowSelected)
+
+app.view("ask_block", askFlowSubmission)
 
 app.view("elaborate_options_modal", elaborate.optionsView)
 app.action("elaborate_again", elaborate.againAction)
@@ -140,6 +143,8 @@ function registerAskAnythingListeners(app) {
   app.view("ask_aifred_anything", askAnything.aaaFlowSelected)
   app.view("aaa_channel_select", askAnything.aaaChannelSelectSubmission)
   app.view("aaa_result_modal", askAnything.aaaSendAsMeAifred)
+  app.view("aaa_report_modal", askAnything.aaaReportResponse)
+
   app.view("aaa_thinking_modal", acknowledge)
 
   app.action("aaa_feedback_action", askAnything.aaaFeedbackActionDispatch)

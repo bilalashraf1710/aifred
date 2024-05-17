@@ -6,17 +6,18 @@ const {
   SlackShortcutMiddlewareArgs,
   SlackViewMiddlewareArgs,
 } = require("@slack/bolt")
-const { getAskAnythingModal } = require("../utils/blocks/askAifredAnythingBlocks")
+const { getAskAnythingModal, chatMessageBlock } = require("../utils/blocks/askAifredAnythingBlocks")
 const { getChannelSelectBlock } = require("../utils/blocks/askAnything/channelBlocks")
 const { getCurrentSlackTimestamp } = require("../utils/slack")
-const { AskAnythingType } = require("../utils/enums/askAnything.enum")
-const { SelectedOption } = require("../utils/enums/askAnything.enum")
-const { mkdContextBlock } = require("../utils/blocks/askAifredResultBlocks")
+const { AskAnythingType, SelectedOption, Sentiments } = require("../utils/enums/askAnything.enum")
+const { mkdContextBlock, getReportModal } = require("../utils/blocks/askAifredResultBlocks")
 const { sentimentRepository } = require("../repositories/sentiment.repository")
 const { getAskModal } = require("../utils/blocks/askBlocks")
 const { getSelectLanguageModal } = require("../utils/blocks/translateBlocks")
 const { getElaborateOptionsModal } = require("../utils/blocks/askAnything/elaborateBlocks")
 const { sentimentResponses } = require("../utils/message")
+const { cloudWatch } = require("../services/cloudwatch.service")
+const { aaaMetaRepository } = require("../repositories/aaa-meta.repository")
 
 /**
  * @param {SlackCommandMiddlewareArgs & AllMiddlewareArgs} param
@@ -62,13 +63,25 @@ async function aaaShortcut({ ack, client, body, shortcut, logger }) {
 /**
  * @param {SlackViewMiddlewareArgs & AllMiddlewareArgs} param
  */
-async function aaaFlowSelected({ ack, view, logger }) {
+async function aaaFlowSelected({ ack, view, body, logger }) {
   try {
     const selectedOption = view.state.values.aifred_features.aaa_radio_button_select.selected_option.value
     const pm = JSON.parse(view.private_metadata)
 
-    const private_metadata = JSON.stringify({ ...pm, selectedOption })
+    const meta = await aaaMetaRepository.get({ userId: body.user.id })
+
+    const metaLanguage = meta?.language
+    const metaMessageContext = meta?.messageContext
+
+    const private_metadata = JSON.stringify({ ...pm, selectedOption, metaLanguage, metaMessageContext })
     const showFreeText = pm.selectedOption === SelectedOption.TRANSLATE
+
+    if (selectedOption === SelectedOption.CHAT) {
+      await ack()
+      const userId = body.user.id
+      await client.chat.postEphemeral({ user: userId, blocks: [chatMessageBlock], channel: userId })
+      return
+    }
 
     const updatedView = getChannelSelectBlock({ private_metadata, type: pm.type, selectedOption, showFreeText })
     await ack({ response_action: "update", view: updatedView })
@@ -93,7 +106,7 @@ async function aaaSendAsMeAifred({ ack, view, client, context, body, logger }) {
     const token = context.userToken
 
     if (private_metadata?.isFreeText) {
-      await client.chat.postMessage({ channel: body.user.id || "", blocks, token })
+      await client.chat.postMessage({ channel: private_metadata.channel || "", blocks, token })
       return
     }
 
@@ -110,22 +123,31 @@ async function aaaSendAsMeAifred({ ack, view, client, context, body, logger }) {
 async function aaaFeedbackActionDispatch({ ack, client, body, context, action, logger }) {
   try {
     await ack()
+    const external_id = body.view.external_id
 
     /** @type {keyof sentimentResponses} */
     const sentiment = action.selected_option.value
-    const private_metadata = JSON.parse(body.view.private_metadata)
+    const pm = JSON.parse(body.view.private_metadata)
 
     /** @type {Block[]} */
     const blocks = body.view.blocks
 
-    await sentimentRepository.put({
+    const { id } = await sentimentRepository.put({
       userId: context.userId,
       teamId: context.teamId,
-      type: private_metadata.selectedOption,
-      message: private_metadata.thread || getCurrentSlackTimestamp(),
+      type: pm.selectedOption,
+      message: pm.thread || getCurrentSlackTimestamp(),
       response: JSON.stringify(blocks),
       sentiment,
     })
+
+    const private_metadata = JSON.stringify({ ...pm, sentimentId: id })
+
+    if (sentiment === Sentiments.BUG) {
+      const view = getReportModal(private_metadata)
+      await client.views.update({ external_id, view })
+      return
+    }
 
     const updatedBlocks = blocks.map((block) => {
       if (block.block_id === "feedback_action") {
@@ -134,9 +156,8 @@ async function aaaFeedbackActionDispatch({ ack, client, body, context, action, l
       return block
     })
 
-    console.log(body.view)
-    const view = { ...body.view, blocks: updatedBlocks }
-    await client.views.update({ external_id: body.view.external_id, view })
+    const view = getUpdatedResultModal({ private_metadata, option: pm.selectedOption, external_id, blocks: updatedBlocks })
+    await client.views.update({ external_id, view })
   } catch (e) {
     logger.warn("aaaFeedbackActionDispatch - Error:", e)
   }
@@ -166,7 +187,7 @@ async function aaaChannelSelectSubmission({ view, ack, logger }) {
         updateView = getElaborateOptionsModal(private_metadata)
         break
       case SelectedOption.TRANSLATE:
-        updateView = getSelectLanguageModal({ private_metadata })
+        updateView = getSelectLanguageModal({ private_metadata, metaLanguage: pm.metaLanguage })
         break
       case SelectedOption.REFINE:
       case SelectedOption.SUMMARIZE:
@@ -180,11 +201,32 @@ async function aaaChannelSelectSubmission({ view, ack, logger }) {
   }
 }
 
+/**
+ * @param {SlackViewMiddlewareArgs & AllMiddlewareArgs} param
+ */
+async function aaaReportResponse({ ack, view, context, logger }) {
+  try {
+    await ack()
+
+    const { sentimentId, selectedOption } = JSON.parse(view.private_metadata) ?? {}
+
+    const values = view.state.values
+    const message = values?.expected_result?.expected_result_input?.value
+    const shouldShareTemporarilyFlag = values.should_share_temporarily.share_request_checkbox.selected_options.length > 0
+
+    const reportEvent = { userId: context.userId, sentimentId, selectedOption, message, temporary_flag: shouldShareTemporarilyFlag }
+    await cloudWatch.sendEvent("bugs", reportEvent)
+  } catch (error) {
+    logger.warn("aaaReportResponse - Error:", error)
+  }
+}
+
 module.exports = {
   aaaCommand,
   aaaShortcut,
   aaaFlowSelected,
   aaaSendAsMeAifred,
   aaaFeedbackActionDispatch,
+  aaaReportResponse,
   aaaChannelSelectSubmission,
 }

@@ -1,22 +1,23 @@
-const { getThinkingModal, getAskAifredAnswerModal } = require("../utils/blocks/askAifredAnythingBlocks")
-const { getFreeTextBlock, getSelectLanguageModal } = require("../utils/blocks/translateBlocks")
+const { getThinkingModal } = require("../utils/blocks/askAifredAnythingBlocks")
+const { getFreeTextBlock } = require("../utils/blocks/translateBlocks")
 const { invokeAgainstTarget } = require("../services/langChain")
 const { reverseOffsetSlackTimestamp, getCurrentSlackTimestamp } = require("../utils/slack")
 const { AskAnythingType, MessageContext } = require("../utils/enums/askAnything.enum")
 const { dynamoDB } = require("../services/dynamo.service")
-const { getAskModal } = require("../utils/blocks/askBlocks")
-const { SelectedOption } = require("../utils/enums/askAnything.enum")
 const { getThreadReplies, getAllThreads } = require("../services/message.service")
-const { createRichText, createZeroMessageSection, getOuterElement, noDataView, updateView } = require("../utils/askAifredAnything/index")
+const { createRichText, getOuterElement, noDataView, updateView } = require("../utils/askAifredAnything/index")
+const { aaaMetaRepository } = require("../repositories/aaa-meta.repository")
 
-async function translationFreeTextActionDispatch({ ack, client, body }) {
+async function translationFreeTextActionDispatch({ ack, client, body, view }) {
   try {
     await ack()
 
-    const pm = JSON.parse(body?.view?.private_metadata || "{}")
-    const private_metadata = JSON.stringify({ ...pm, isFreeText: true })
+    const channel = body?.view?.state?.values?.aaa_channel_select?.channel_select_action?.selected_conversation
 
-    const view = getFreeTextBlock(private_metadata)
+    const pm = JSON.parse(body?.view?.private_metadata || "{}")
+    const private_metadata = JSON.stringify({ ...pm, isFreeText: true, channel })
+
+    const view = getFreeTextBlock(private_metadata, pm.metaLanguage)
     await client.views.update({ view_id: body.view.id, hash: body.view.hash, view })
   } catch (e) {
     console.log("Error Occurred in translationFreeTextActionDispatch:", e)
@@ -29,11 +30,14 @@ async function translationFreeTextSubmissionHandler({ view, ack, body, client })
     await ack({ response_action: "update", view: thinkingView })
 
     const values = view.state.values
-    const text = values["nq6xx"]?.plain_text_input_action?.value
+    const text = values.free_text?.plain_text_input_action?.value
     const language = values.language_to.language_to_select.selected_option.text.text
 
     const ts = getCurrentSlackTimestamp()
     const private_metadata = JSON.parse(view?.private_metadata)
+
+    await aaaMetaRepository.update({ userId: body.user.id }, { language })
+
     const translation = await invokeAgainstTarget(
       { text: "" },
       [{ user: "User", type: AskAnythingType.MESSAGE, ts, text, team: "0", thread_ts: getCurrentSlackTimestamp() }],
@@ -139,8 +143,12 @@ async function translationGenerateResults({ view, ack, body, client, context }) 
     private_metadata.language = language
 
     const external_id = thinkingView.external_id
+    const userId = body.user.id
+
+    await aaaMetaRepository.update({ userId }, { language, messageContext: private_metadata.messageContext })
+
     if (private_metadata.type === AskAnythingType.MESSAGE) {
-      await translationShortcutHandler({ client, context, private_metadata, userId: body.user.id, external_id })
+      await translationShortcutHandler({ client, context, private_metadata, userId, external_id })
     } else {
       if (private_metadata.messageContext === MessageContext.UNREAD_MESSAGES) {
         const result = await client.conversations.info({ channel: private_metadata.channel, token: context.userToken })
@@ -153,9 +161,9 @@ async function translationGenerateResults({ view, ack, body, client, context }) 
           inclusive: false,
         })
 
-        await translationUnreadAndLatestHandler({ client, private_metadata, conversation, external_id, userId: body.user.id })
+        await translationUnreadAndLatestHandler({ client, private_metadata, conversation, external_id, userId })
       } else if (private_metadata.messageContext === MessageContext.LAST_7_DAYS) {
-        await translationLast7DaysHandler({ client, context, private_metadata, userId: body.user.id, external_id })
+        await translationLast7DaysHandler({ client, context, private_metadata, userId, external_id })
       } else if (private_metadata.messageContext === MessageContext.LATEST_MESSAGES) {
         let conversation = await client.conversations.history({
           token: context.userToken,
@@ -164,7 +172,7 @@ async function translationGenerateResults({ view, ack, body, client, context }) 
           inclusive: true,
         })
 
-        await translationUnreadAndLatestHandler({ client, private_metadata, conversation, external_id, userId: body.user.id })
+        await translationUnreadAndLatestHandler({ client, private_metadata, conversation, external_id, userId })
       }
     }
   } catch (error) {
