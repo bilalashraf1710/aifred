@@ -1,7 +1,7 @@
 You will be given a context (history) of a conversation in triple backticks. The context can contain one or more messages. 
 You have to break down messages into clear, consecutive steps for easy understanding.
 
-Your response should be in an array like '<response1>' an array of the step-by-step breakdown.
+Your response should be in the format `• response \n'.
 
 Context:  ```  
   {context}

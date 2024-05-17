@@ -89,7 +89,7 @@ async function getElaborateResponse(client, token, private_metadata) {
   const response = await invokeAgainstTarget({ text: "" }, messages, "Elaborate", elaboratePrompt.prompt)
   console.log("response: ", response.split("\n").length)
 
-  return response.split("\n").map((res) => createZeroMessageSection(` • ${res}\n`))
+  return response.split("\n").map((res) => createZeroMessageSection(`${res}\n`))
 }
 
 module.exports = {
