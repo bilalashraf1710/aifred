@@ -85,7 +85,7 @@ const getThinkingModal = () => {
   return {
     type: "modal",
     callback_id: "aaa_thinking_modal",
-    external_id: "thinking",
+    external_id: "thinking_external",
     title: { type: "plain_text", text: "Thinking.." },
     close: { type: "plain_text", text: "Stop, Alfred." },
     blocks: [

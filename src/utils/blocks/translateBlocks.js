@@ -45,7 +45,7 @@ const getFreeTextBlock = (private_metadata, metaLanguage) => {
   return {
     type: "modal",
     callback_id: "translate_free_text_modal",
-    external_id: "free_text",
+    external_id: "free_text_external",
     private_metadata,
     title: { type: "plain_text", text: "Translate" },
     submit: { type: "plain_text", text: "Let's Go, Alfred!" },

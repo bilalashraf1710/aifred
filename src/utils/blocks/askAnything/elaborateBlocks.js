@@ -8,7 +8,7 @@ function getElaborateOptionsModal(private_metadata) {
   return {
     type: "modal",
     callback_id: "elaborate_options_modal",
-    external_id: "elaborate_option",
+    external_id: "elaborate_option_external",
     private_metadata,
     title: { type: "plain_text", text: "Alfred...Whaaat?", emoji: true },
     submit: { type: "plain_text", text: "Explain, Alfred", emoji: true },
