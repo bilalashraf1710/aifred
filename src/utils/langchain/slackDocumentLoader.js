@@ -49,7 +49,7 @@ class SlackMessageDocumentLoader extends BaseDocumentLoader {
         // consider using `user.info` instead to fetch info for every user separately.
         // const username = message.bot_id ? "assistant" : "user"
         return new Document({
-          pageContent: this.type === "Translate" ? `${message.text}` : `${message.text}`,
+          pageContent: `${message.text}`,
           metadata: {
             bot_id: message.bot_id,
             channel: message.channel,
