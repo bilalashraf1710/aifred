@@ -2,9 +2,9 @@ const { Installation, InstallURLOptions } = require("@slack/bolt")
 const { defaultCallbackSuccess } = require("@slack/oauth")
 const { WebClient } = require("@slack/web-api")
 const { Request, Response } = require("express")
-const { userService } = require("../services/user.service")
-const { planService } = require("../services/plan.service")
-const { onboardingBlock } = require("../utils/blocks/onboardBlocks")
+const { userService } = require("../../services/user.service")
+const { planService } = require("../../services/plan.service")
+const { onboardingBlock } = require("../../utils/blocks/onboardBlocks")
 
 /**
  * @param {Installation} installation

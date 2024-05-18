@@ -47,9 +47,9 @@ class SlackMessageDocumentLoader extends BaseDocumentLoader {
         // and then replace their occurences in the response if needed.
         // Note that for Enterprise Grid, there will be user ids that cannot be identified by `users.list` - might need to
         // consider using `user.info` instead to fetch info for every user separately.
-        const username = message.bot_id ? message.bot_profile.name : message.user || "User"
+        // const username = message.bot_id ? "assistant" : "user"
         return new Document({
-          pageContent: this.type === "Translate" ? `${message.text}` : `${username} said: ${message.text}`,
+          pageContent: `${message.text}`,
           metadata: {
             bot_id: message.bot_id,
             channel: message.channel,

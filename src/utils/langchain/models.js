@@ -38,7 +38,15 @@ const ModelConfigs = Object.freeze({
       temperature: 0.4,
     })
   },
+  "gpt-4o": () => {
+    return new OpenAI({
+      modelName: "gpt-4o",
+      openAIApiKey: process.env.OPENAI_API_KEY,
+      temperature: 0.4,
+    })
+  },
   /**
+   *
    * ------------------------------------------------------------
    * OpenAI - ChatGPT 4
    * ~ doesn't need any additional resources on AWS, but there is

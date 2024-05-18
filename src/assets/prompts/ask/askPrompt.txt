@@ -1,0 +1,18 @@
+You will be give a context (history) of a conversation in 3 backticks. The context can contain one or more messages. 
+And you'll be given some instructions about the context.
+Analyze the instructions, If the instructions seems relevant to the provided context, carefully look for the answer in the provided context and answer it according to the provided context.
+Otherwise, try to give an answer to the given instructions as per your knowledge.
+
+
+For the Answer, Use the same language in which the instructions was written.
+ALWAYS REMEMBER, IN THE INSTRUCTIONS, "it" REFERS TO THE CONTEXT.
+
+You output MUST contain the answer only. NO EXTRA TEXT IS ALLOWED IN YOUR RESPONSE. 
+
+Here are the details: 
+
+instructions: {input}
+
+Context: ```  
+{context}
+```

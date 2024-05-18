@@ -10,7 +10,7 @@ const {
   getInstructionBlocks,
 } = require("../utils/blocks/homeBlocks")
 
-const { removePrefix } = require("../utils/helper")
+const { removePrefix } = require("../utils/utils")
 const { instructionRepository } = require("../repositories/instruction.repository")
 const { actionRepository } = require("../repositories/action.repository")
 const { userRepository } = require("../repositories/user.repository")
@@ -137,8 +137,9 @@ async function saveAction({ ack, body, context, client, logger }) {
     const name = actionData.name_input.name_input_action.value.trim()
     const description = actionData.short_description_input.short_description_input_action.value.trim()
     const prompt = actionData.instructions_input.plain_text_input_action.value.trim()
+    const outputFormat = actionData.output_format.format_input.value.trim()
 
-    await actionRepository.put({ userId: context.userId, name, description, prompt })
+    await actionRepository.put({ userId: context.userId, name, description, prompt, outputFormat })
     await publishHomeView(context.userId, client)
   } catch (error) {
     logger.warn("saveAction - Error: ", error)
@@ -175,8 +176,9 @@ async function updateAction({ ack, view, context, client, logger }) {
     const name = actionData.name_input.name_input_action.value.trim()
     const description = actionData.short_description_input.short_description_input_action.value.trim()
     const prompt = actionData.instructions_input.plain_text_input_action.value.trim()
+    const outputFormat = actionData.output_format.format_input.value.trim()
 
-    await actionRepository.update({ id: actionId, userId: context.userId }, { name, description, prompt })
+    await actionRepository.update({ id: actionId, userId: context.userId }, { name, description, prompt, outputFormat })
     await publishHomeView(context.userId, client)
   } catch (error) {
     logger.info("Home updateAction - Error: ", error)
@@ -227,6 +229,4 @@ module.exports = {
   saveAction,
   updateAction,
   handleHomeOpen,
-  ACTION_UPDATE,
-  INSTRUCTION_UPDATE,
 }

@@ -1,23 +1,20 @@
-const getAskBlocks = () => {
+const { ModalView, SectionBlock } = require("@slack/bolt")
+
+/**
+ *
+ * @param {*} param
+ * @param {string} param.private_metadata
+ * @returns {ModalView}
+ */
+const getAskModal = ({ private_metadata }) => {
   return {
     type: "modal",
+    private_metadata,
     callback_id: "ask_block",
-    external_id: "ask_block",
-    title: {
-      type: "plain_text",
-      text: "How Can I Help?",
-      emoji: true,
-    },
-    submit: {
-      type: "plain_text",
-      text: "Alfred, Your Take?",
-      emoji: true,
-    },
-    close: {
-      type: "plain_text",
-      text: "Cancel",
-      emoji: true,
-    },
+    external_id: "ask_block_external",
+    title: { type: "plain_text", text: "How Can I Help?", emoji: true },
+    submit: { type: "plain_text", text: "Alfred, Your Take?", emoji: true },
+    close: { type: "plain_text", text: "Cancel", emoji: true },
     blocks: [
       {
         type: "section",
@@ -29,15 +26,8 @@ const getAskBlocks = () => {
       {
         type: "input",
         block_id: "question_input",
-        label: {
-          type: "plain_text",
-          text: "Your Question",
-        },
-        element: {
-          type: "plain_text_input",
-          multiline: true,
-          action_id: "question_input_action",
-        },
+        label: { type: "plain_text", text: "Your Question" },
+        element: { type: "plain_text_input", multiline: true, action_id: "question_input_action" },
       },
       {
         type: "section",
@@ -47,15 +37,25 @@ const getAskBlocks = () => {
         },
         accessory: {
           type: "button",
-          text: {
-            type: "plain_text",
-            text: "Let's Chat!",
-          },
-          action_id: "chat_button",
+          text: { type: "plain_text", text: "Let's Chat!" },
+          action_id: "ask_chat_action",
         },
       },
     ],
   }
 }
 
-module.exports = { getAskBlocks }
+/**
+ * @type {SectionBlock}
+ */
+const askChatSection = {
+  type: "section",
+  text: { type: "mrkdwn", text: "Do you have another question? Just ask!" },
+  accessory: {
+    type: "button",
+    text: { type: "plain_text", text: "Ask Question, Alfred" },
+    action_id: "ask_again_action",
+  },
+}
+
+module.exports = { getAskModal, askChatSection }

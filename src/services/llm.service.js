@@ -13,6 +13,7 @@ const rephrasePrompt = requireText("../assets/prompts/initial/rephrasePrompt.txt
 const chatPrompt = requireText("../assets/prompts/initial/chatPrompt.txt", require)
 // const chatPrompt2 = `Answer the user's Question.\nQuestion: {input}\nHistory: {context}`
 const translatePrompt = requireText("../assets/prompts/ask/translateITPrompt.txt", require)
+const askInAskAnythingPrompt = requireText("../assets/prompts/ask/askPrompt.txt", require)
 
 /**
  * @description LLM agent that rephrases target text with given user instructions
@@ -51,6 +52,12 @@ class LLM {
    * @returns {Promise<string>} rephrased message
    */
   async process(target, context, input) {
+    if (this.type === "Elaborate") {
+      const chain = await this._getDocumentChain(input)
+      const response = await chain.invoke({ context })
+      return response.replace("[END]", "").trimEnd()
+    }
+
     if (this.type === "AIfredChat") {
       const chain = await this._getDocumentChain(chatPrompt)
       return await chain.invoke({ input: target, context })
@@ -69,6 +76,8 @@ class LLM {
         return chatPrompt
       case "Translate":
         return translatePrompt
+      case "AskInAskAnything":
+        return askInAskAnythingPrompt
       default:
         return rephrasePrompt
     }

@@ -205,6 +205,20 @@ resources: # CloudFormation template syntax
             KeyType: RANGE
         BillingMode: PAY_PER_REQUEST
 
+    AAAMeta:
+      Type: AWS::DynamoDB::Table
+      Properties:
+        TableName: "AAAMeta-${env:ENV_NAME}"
+        AttributeDefinitions:
+          - AttributeName: messageContext
+            AttributeType: S
+          - AttributeName: language
+            AttributeType: S
+        KeySchema:
+          - AttributeName: userId
+            KeyType: HASH
+        BillingMode: PAY_PER_REQUEST
+
     EventLogGroup:
       Type: AWS::Logs::LogGroup
       Properties:

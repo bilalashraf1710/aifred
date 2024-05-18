@@ -1,0 +1,154 @@
+const { Block } = require("@slack/bolt")
+const { SelectedOption, AskAnythingType } = require("../../enums/askAnything.enum")
+const { ASK_ANYTHING_RESPONSE_OPTIONS, ASK_ANYTHING_MESSAGE_OPTIONS, ASK_ANYTHING_MESSAGE_RESPONSE_OPTIONS } = require("../../constants")
+const { getInitialMessageContext } = require("../../askAifredAnything/translation")
+
+const ASK_AND_CUSTOM_ACTIONS = [SelectedOption.ASK, SelectedOption.CUSTOM_ACTIONS]
+
+/**
+ * @param {string} selectedOption
+ * @returns {string}
+ */
+const getDescription = (selectedOption) => {
+  const text = "Please let me know where and what messages I should"
+
+  if (ASK_AND_CUSTOM_ACTIONS.includes(selectedOption)) {
+    return `${text} focus on`
+  }
+
+  return `${text} ${selectedOption.toLowerCase()}`
+}
+
+/**
+ * @param {string} option
+ * @returns {string}
+ */
+const getChannelSelectText = (option) => {
+  const text = "Which channel or conversation should I"
+
+  if (ASK_AND_CUSTOM_ACTIONS.includes(option)) {
+    return `${text} check`
+  }
+
+  return `${text} ${option.toLowerCase()}`
+}
+
+/**
+ * @param {string} option
+ * @returns {string}
+ */
+const getMessageSelectText = (option) => {
+  const text = "Which messages should I"
+
+  if (ASK_AND_CUSTOM_ACTIONS.includes(option)) {
+    return `${text} look at`
+  }
+
+  return `${text} ${option.toLowerCase()}`
+}
+/**
+ *
+ * @param {string} option
+ * @returns {string}
+ */
+const getTitle = (option) => {
+  return option[0].toUpperCase() + option.slice(1)
+}
+
+/**
+ *
+ * @param {AskAnythingType} type
+ * @param {boolean} isResponse
+ */
+const getChannelOptions = (type, isResponse) => {
+  if (type === AskAnythingType.MESSAGE && isResponse) return ASK_ANYTHING_RESPONSE_OPTIONS
+  if (type === AskAnythingType.MESSAGE) return ASK_ANYTHING_MESSAGE_OPTIONS
+  return ASK_ANYTHING_MESSAGE_RESPONSE_OPTIONS
+}
+
+/**
+ * @type {Block}
+ */
+const freeTextBlock = {
+  type: "section",
+  text: { type: "mrkdwn", text: "Do you want to translate a free text?" },
+  accessory: {
+    action_id: "translate_free_text_button",
+    type: "button",
+    text: { type: "plain_text", text: "Yes, Alfred" },
+  },
+}
+
+/**
+ *
+ * @param {object} param
+ * @param {object} param.private_metadata
+ * @param {AskAnythingType} param.type
+ * @param {string} param.selectedOption
+ * @param {boolean | undefined} param.showFreeText
+ * @returns
+ */
+const getChannelSelectBlock = ({ private_metadata, type, selectedOption, showFreeText, metaMessageContext }) => {
+  const description = getDescription(selectedOption)
+  const channelSelectText = getChannelSelectText(selectedOption)
+  const messageSelectText = getMessageSelectText(selectedOption)
+  const title = getTitle(selectedOption)
+  const { thread, message } = JSON.parse(private_metadata)
+
+  const isResponse = thread !== message
+  const channelOptions = getChannelOptions(type, isResponse)
+
+  const blocks = [
+    ...(showFreeText
+      ? [
+          {
+            type: "section",
+            text: { type: "mrkdwn", text: "Do you want to translate a free text?" },
+            accessory: {
+              action_id: "translate_free_text_button",
+              type: "button",
+              text: { type: "plain_text", text: "Yes, Alfred" },
+            },
+          },
+          { type: "divider" },
+        ]
+      : []),
+    { type: "section", text: { type: "mrkdwn", text: description } },
+    {
+      type: "input",
+      block_id: "channel_select",
+      element: {
+        type: "conversations_select",
+        default_to_current_conversation: true,
+        placeholder: { type: "plain_text", text: "Select a channel or conversation" },
+        action_id: "channel_select_action",
+        filter: { include: ["public", "private", "mpim", "im"], exclude_bot_users: true },
+      },
+      label: { type: "plain_text", text: channelSelectText },
+    },
+    {
+      type: "input",
+      block_id: "message_context",
+      element: {
+        type: "static_select",
+        placeholder: { type: "plain_text", text: "Select an option" },
+        initial_option: getInitialMessageContext({ type, messageContext: metaMessageContext }),
+        options: channelOptions,
+        action_id: "message_context_action",
+      },
+      label: { type: "plain_text", text: messageSelectText },
+    },
+  ]
+
+  return {
+    type: "modal",
+    callback_id: "aaa_channel_select",
+    private_metadata,
+    title: { type: "plain_text", text: title },
+    submit: { type: "plain_text", text: "Let's Go, Alfred" },
+    close: { type: "plain_text", text: "Close" },
+    blocks,
+  }
+}
+
+module.exports = { getChannelSelectBlock }

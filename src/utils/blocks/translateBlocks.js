@@ -1,4 +1,4 @@
-const { AskAnythingType, MessageContext } = require("../enums/askAnything.enum")
+const { ModalView } = require("@slack/bolt")
 
 const languages = [
   { text: { type: "plain_text", text: "Arabic" }, value: "ar" },
@@ -33,97 +33,19 @@ const languages = [
   { text: { type: "plain_text", text: "Yoruba" }, value: "yo" },
 ]
 
-const getTranslateBlock = ({ private_metadata, type }) => {
-  return {
-    type: "modal",
-    callback_id: "translate_modal",
-    private_metadata,
-    title: { type: "plain_text", text: "Translate" },
-    submit: { type: "plain_text", text: "Let's Go, Alfred" },
-    close: { type: "plain_text", text: "Close" },
-    blocks: [
-      {
-        type: "section",
-        text: { type: "mrkdwn", text: "Do you want to translate a free text?" },
-        accessory: {
-          action_id: "translate_free_text_button",
-          type: "button",
-          text: { type: "plain_text", text: "Yes, Alfred" },
-        },
-      },
-      { type: "divider" },
-      {
-        type: "section",
-        text: { type: "mrkdwn", text: "Or please let me know where and what messages I should translate:" },
-      },
-      {
-        type: "input",
-        block_id: "channel_select",
-        element: {
-          type: "conversations_select",
-          default_to_current_conversation: true,
-          placeholder: { type: "plain_text", text: "Select a channel or conversation" },
-          action_id: "channel_select_action",
-          filter: { include: ["public", "private", "mpim", "im"], exclude_bot_users: true },
-        },
-        label: { type: "plain_text", text: "Which channel or conversation should I translate?" },
-      },
-      {
-        type: "input",
-        block_id: "message_context",
-        element: {
-          type: "static_select",
-          placeholder: { type: "plain_text", text: "Select an option" },
-          initial_option:
-            type === AskAnythingType.MESSAGE
-              ? { text: { type: "plain_text", text: "This message" }, value: MessageContext.THIS_MESSAGE }
-              : { text: { type: "plain_text", text: "Unread messages (and responses)" }, value: MessageContext.UNREAD_MESSAGES },
-          options:
-            type === AskAnythingType.MESSAGE
-              ? [
-                  {
-                    text: { type: "plain_text", text: "This message" },
-                    value: MessageContext.THIS_MESSAGE,
-                  },
-                  {
-                    text: { type: "plain_text", text: "This message and responses" },
-                    value: MessageContext.MESSAGE_AND_RESPONSE,
-                  },
-                ]
-              : [
-                  {
-                    text: { type: "plain_text", text: "Unread messages (and responses)" },
-                    value: MessageContext.UNREAD_MESSAGES,
-                  },
-                  {
-                    text: { type: "plain_text", text: "Last 7 days" },
-                    value: MessageContext.LAST_7_DAYS,
-                  },
-                  {
-                    text: { type: "plain_text", text: "Latest message (and responses)" },
-                    value: MessageContext.LATEST_MESSAGES,
-                  },
-                  //   {
-                  //     text: {
-                  //       type: "plain_text",
-                  //       text: "Custom dates...",
-                  //     },
-                  //     value: MessageContext.CUSTOM_DATES,
-                  //   },
-                ],
-          action_id: "message_context_action",
-        },
-        label: { type: "plain_text", text: "Which messages should I translate?" },
-      },
-    ],
-  }
-}
+const getInitialLanguage = ({ language = "English" }) => languages.find((lang) => lang.text.text === language)
 
-const getFreeTextBlock = (private_metadata = "") => {
+/**
+ * @description The Slack Block Kit for Free Text
+ * @param {string} private_metadata
+ * @param {string} metaLanguage
+ * @returns {ModalView}
+ */
+const getFreeTextBlock = (private_metadata, metaLanguage) => {
   return {
     type: "modal",
     callback_id: "translate_free_text_modal",
-    external_id: "free_text",
+    external_id: "free_text_external",
     private_metadata,
     title: { type: "plain_text", text: "Translate" },
     submit: { type: "plain_text", text: "Let's Go, Alfred!" },
@@ -136,8 +58,8 @@ const getFreeTextBlock = (private_metadata = "") => {
           text: "Great! Just write your message and select your target language, I’ll handle the rest. Don’t worry, I can automatically translate from any language. :wink:",
         },
       },
-
       {
+        block_id: "free_text",
         type: "input",
         element: { type: "plain_text_input", multiline: true, action_id: "plain_text_input_action" },
         label: { type: "plain_text", text: "Text To Translate", emoji: true },
@@ -148,6 +70,7 @@ const getFreeTextBlock = (private_metadata = "") => {
         element: {
           type: "static_select",
           placeholder: { type: "plain_text", text: "Select target language" },
+          initial_option: getInitialLanguage({ language: metaLanguage }),
           options: languages,
           action_id: "language_to_select",
         },
@@ -157,10 +80,16 @@ const getFreeTextBlock = (private_metadata = "") => {
   }
 }
 
-const getSelectLanguageModal = ({ private_metadata }) => {
+/**
+ * @description The Slack Block Kit for Language Select
+ * @param {*} param
+ * @param {string} param.private_metadata
+ * @returns {ModalView}
+ */
+const getSelectLanguageModal = ({ private_metadata, metaLanguage }) => {
   return {
     type: "modal",
-    callback_id: "select_language_modal",
+    callback_id: "translate_select_language_modal",
     private_metadata,
     title: { type: "plain_text", text: "Translate" },
     submit: { type: "plain_text", text: "Let's Go, Alfred!" },
@@ -179,6 +108,7 @@ const getSelectLanguageModal = ({ private_metadata }) => {
         element: {
           type: "static_select",
           placeholder: { type: "plain_text", text: "Select target language" },
+          initial_option: getInitialLanguage({ language: metaLanguage }),
           options: languages,
           action_id: "language_to_select",
         },
@@ -188,4 +118,4 @@ const getSelectLanguageModal = ({ private_metadata }) => {
   }
 }
 
-module.exports = { getTranslateBlock, getFreeTextBlock, getSelectLanguageModal }
+module.exports = { getFreeTextBlock, getSelectLanguageModal }

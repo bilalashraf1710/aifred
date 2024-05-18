@@ -1,214 +1,232 @@
-const { getAskAnythingBlock } = require("../utils/blocks/askAifredAnythingBlocks")
-const { getTranslateBlock } = require("../utils/blocks/translateBlocks")
+const {
+  AllMiddlewareArgs,
+  Block,
+  SlackActionMiddlewareArgs,
+  SlackCommandMiddlewareArgs,
+  SlackShortcutMiddlewareArgs,
+  SlackViewMiddlewareArgs,
+} = require("@slack/bolt")
+const { getAskAnythingModal, chatMessageBlock } = require("../utils/blocks/askAifredAnythingBlocks")
+const { getChannelSelectBlock } = require("../utils/blocks/askAnything/channelBlocks")
 const { getCurrentSlackTimestamp } = require("../utils/slack")
-const { AskAnythingType } = require("../utils/enums/askAnything.enum")
-const { getAskBlocks } = require("../utils/blocks/askBlocks")
-const { SelectedOption } = require("../utils/enums/askAnything.enum")
-const { getResultTitle } = require("../utils/blocks/askAifredResultBlocks")
+const { AskAnythingType, SelectedOption, Sentiments } = require("../utils/enums/askAnything.enum")
+const { mkdContextBlock, getReportModal, getUpdatedResultModal } = require("../utils/blocks/askAifredResultBlocks")
 const { sentimentRepository } = require("../repositories/sentiment.repository")
+const { getAskModal } = require("../utils/blocks/askBlocks")
+const { getSelectLanguageModal } = require("../utils/blocks/translateBlocks")
+const { getElaborateOptionsModal } = require("../utils/blocks/askAnything/elaborateBlocks")
+const { sentimentResponses } = require("../utils/message")
+const { cloudWatch } = require("../services/cloudwatch.service")
+const { aaaMetaRepository } = require("../repositories/aaa-meta.repository")
 
-async function askAlfredAnythingCommand({ ack, client, body }) {
+/**
+ * @param {SlackCommandMiddlewareArgs & AllMiddlewareArgs} param
+ */
+async function aaaCommand({ ack, client, body, logger }) {
   try {
     await ack()
-    let private_metadata = { type: AskAnythingType.COMMAND }
-    await client.views.open({
-      trigger_id: body.trigger_id,
-      view: getAskAnythingBlock({ private_metadata: JSON.stringify(private_metadata) }),
-    })
-  } catch (e) {
-    console.log("Error Occurred in askAlfredAnythingCommand:", e)
+
+    const private_metadata = JSON.stringify({ type: AskAnythingType.COMMAND })
+    const view = getAskAnythingModal({ private_metadata })
+
+    await client.views.open({ trigger_id: body.trigger_id, view })
+  } catch (error) {
+    logger.warn("askAlfredAnythingCommand - Error: ", error)
   }
 }
 
-async function askAlfredAnythingShortcut({ ack, client, body, shortcut }) {
+/**
+ * @param {SlackShortcutMiddlewareArgs & AllMiddlewareArgs} param
+ */
+async function aaaShortcut({ ack, client, body, shortcut, logger }) {
   try {
     await ack()
-    let private_metadata
 
+    let private_metadata = { type: AskAnythingType.GLOBAL } // Default global command
     // for a specific message
-    if (body.type === "message_action")
+    if (body.type === "message_action") {
       private_metadata = {
         channel: shortcut.channel.id,
         message: shortcut.message_ts,
         type: AskAnythingType.MESSAGE,
         thread: body.message.thread_ts || body.message.ts,
       }
+    }
 
-    //Global command
-    if (body.type === "shortcut") private_metadata = { type: AskAnythingType.GLOBAL }
-
-    await client.views.open({
-      trigger_id: shortcut.trigger_id,
-      view: getAskAnythingBlock({ private_metadata: JSON.stringify(private_metadata) }),
-    })
-  } catch (e) {
-    console.log("Error Occurred in askAlfredAnythingShortcut:", e)
+    const view = getAskAnythingModal({ private_metadata: JSON.stringify(private_metadata) })
+    await client.views.open({ trigger_id: shortcut.trigger_id, view })
+  } catch (error) {
+    logger.warn("askAlfredAnythingShortcut - Error: ", error)
   }
 }
 
-async function askAlfredAnythingView({ ack, view }) {
+/**
+ * @param {SlackViewMiddlewareArgs & AllMiddlewareArgs} param
+ */
+async function aaaFlowSelected({ ack, view, body, logger, client }) {
   try {
-    const private_metadata = JSON.parse(view.private_metadata)
-    let selectedOption = view.state.values["/J01h"]
-    selectedOption = selectedOption.radio_button_select.selected_option.value
-    private_metadata.selectedOption = selectedOption
+    const selectedOption = view.state.values.aifred_features.aaa_radio_button_select.selected_option.value
+    const pm = JSON.parse(view.private_metadata)
 
-    let flowView
-    switch (selectedOption) {
+    const meta = await aaaMetaRepository.get({ userId: body.user.id })
+
+    const metaLanguage = meta?.language
+    const metaMessageContext = meta?.messageContext
+
+    const private_metadata = JSON.stringify({ ...pm, selectedOption, metaLanguage, metaMessageContext })
+    const showFreeText = selectedOption === SelectedOption.TRANSLATE
+
+    if (selectedOption === SelectedOption.CHAT) {
+      await ack()
+      const userId = body.user.id
+      await client.chat.postEphemeral({ user: userId, blocks: [chatMessageBlock], channel: userId })
+      return
+    }
+
+    const updatedView = getChannelSelectBlock({ private_metadata, type: pm.type, selectedOption, showFreeText, metaMessageContext })
+    await ack({ response_action: "update", view: updatedView })
+  } catch (error) {
+    logger.warn("askAlfredAnythingView - Error: ", error)
+  }
+}
+
+/**
+ * @param {SlackViewMiddlewareArgs & AllMiddlewareArgs} param
+ */
+async function aaaSendAsMeAifred({ ack, view, client, context, body, logger }) {
+  try {
+    await ack()
+
+    const private_metadata = JSON.parse(view.private_metadata)
+    const element = view.state.values.rich_text_block.rich_text_input_action.rich_text_value
+
+    if (!element) return
+
+    const blocks = [element]
+    const token = context.userToken
+
+    if (private_metadata?.isFreeText) {
+      await client.chat.postMessage({ channel: private_metadata.channel || "", blocks, token })
+      return
+    }
+
+    const thread_ts = private_metadata.type === AskAnythingType.GLOBAL ? undefined : private_metadata.thread
+    await client.chat.postMessage({ channel: private_metadata.channel || "", blocks, token, thread_ts })
+  } catch (error) {
+    logger.warn("aaaSendAsMeAifred - Error:", error)
+  }
+}
+
+/**
+ * @param {SlackActionMiddlewareArgs & AllMiddlewareArgs} param
+ */
+async function aaaFeedbackActionDispatch({ ack, client, body, context, action, logger }) {
+  try {
+    await ack()
+    const external_id = body.view.external_id
+
+    /** @type {keyof sentimentResponses} */
+    const sentiment = action.selected_option.value
+    const pm = JSON.parse(body.view.private_metadata)
+
+    /** @type {Block[]} */
+    const blocks = body.view.blocks
+
+    const { id } = await sentimentRepository.put({
+      userId: context.userId,
+      teamId: context.teamId,
+      type: pm.selectedOption,
+      message: pm.thread || getCurrentSlackTimestamp(),
+      response: JSON.stringify(blocks),
+      sentiment,
+    })
+
+    const private_metadata = JSON.stringify({ ...pm, sentimentId: id })
+
+    if (sentiment === Sentiments.BUG) {
+      const view = getReportModal(private_metadata)
+      await client.views.update({ external_id, view })
+      return
+    }
+
+    const updatedBlocks = blocks.map((block) => {
+      if (block.block_id === "feedback_action") {
+        return mkdContextBlock(sentimentResponses[sentiment])
+      }
+      return block
+    })
+
+    const view = getUpdatedResultModal({ private_metadata, option: pm.selectedOption, external_id, blocks: updatedBlocks })
+    await client.views.update({ external_id, view })
+  } catch (e) {
+    logger.warn("aaaFeedbackActionDispatch - Error:", e)
+  }
+}
+
+/**
+ * @param {SlackViewMiddlewareArgs & AllMiddlewareArgs} param
+ */
+async function aaaChannelSelectSubmission({ view, ack, logger }) {
+  try {
+    const values = view.state.values
+    const channel = values.channel_select.channel_select_action.selected_conversation
+    const messageContext = values.message_context.message_context_action.selected_option.value
+
+    const pm = JSON.parse(view?.private_metadata)
+    const private_metadata = JSON.stringify({ ...pm, channel, messageContext })
+
+    let updateView
+    switch (pm.selectedOption) {
       case SelectedOption.ASK:
-        flowView = getAskBlocks()
+        updateView = getAskModal({ private_metadata })
         break
       case SelectedOption.CHAT:
+        return
       case SelectedOption.CUSTOM_ACTIONS:
       case SelectedOption.ELABORATE:
+        updateView = getElaborateOptionsModal(private_metadata)
+        break
       case SelectedOption.TRANSLATE:
-        flowView = getTranslateBlock({
-          private_metadata: JSON.stringify(private_metadata),
-          type: private_metadata.type,
-        })
+        updateView = getSelectLanguageModal({ private_metadata, metaLanguage: pm.metaLanguage })
         break
       case SelectedOption.REFINE:
       case SelectedOption.SUMMARIZE:
       default:
-        flowView = getTranslateBlock({
-          private_metadata: JSON.stringify(private_metadata),
-          type: private_metadata.type,
-        })
+        updateView = getSelectLanguageModal({ private_metadata })
     }
 
-    await ack({ response_action: "update", view: flowView })
-  } catch (e) {
-    console.log("Error Occurred in askAlfredAnythingView:", e)
+    await ack({ response_action: "update", view: updateView })
+  } catch (error) {
+    logger.warn("channelSelectSubmissionView - Error:", error)
   }
 }
 
-async function acknowledgeOnly({ ack }) {
-  try {
-    await ack()
-  } catch (e) {
-    console.log("Error Occurred in acknowledgeOnly:", e)
-  }
-}
-
-async function thinkingView({ ack }) {
-  try {
-    await ack()
-  } catch (e) {
-    console.log("Error Occurred in thinkingView:", e)
-  }
-}
-
-async function translationResultView({ ack, view, client, context, body }) {
+/**
+ * @param {SlackViewMiddlewareArgs & AllMiddlewareArgs} param
+ */
+async function aaaReportResponse({ ack, view, context, logger }) {
   try {
     await ack()
 
-    const private_metadata = JSON.parse(view.private_metadata)
+    const { sentimentId, selectedOption } = JSON.parse(view.private_metadata) ?? {}
 
-    const blocks = []
-    const element = body.view.state.values.rich_text_block.rich_text_input_action.rich_text_value
-    blocks.push(element)
+    const values = view.state.values
+    const message = values?.expected_result?.expected_result_input?.value
+    const shouldShareTemporarilyFlag = values.should_share_temporarily.share_request_checkbox.selected_options.length > 0
 
-    if (private_metadata?.isFreeText) {
-      await client.chat.postMessage({
-        channel: body.user.id || "",
-        blocks,
-        token: context.userToken,
-      })
-      return
-    }
-
-    if (private_metadata.type === AskAnythingType.GLOBAL) {
-      await client.chat.postMessage({
-        channel: private_metadata.channel || "",
-        blocks,
-        token: context.userToken,
-      })
-    } else {
-      await client.chat.postMessage({
-        channel: private_metadata.channel || "",
-        blocks,
-        token: context.userToken,
-        thread_ts: private_metadata.thread,
-      })
-    }
-  } catch (e) {
-    console.log("Error Occurred in translationResultView:", e)
+    const reportEvent = { userId: context.userId, sentimentId, selectedOption, message, temporary_flag: shouldShareTemporarilyFlag }
+    await cloudWatch.sendEvent("bugs", reportEvent)
+  } catch (error) {
+    logger.warn("aaaReportResponse - Error:", error)
   }
-}
-function getAskAifredFeedbackText(selected_option) {
-  switch (selected_option) {
-    case "awesome":
-      return "Wow, thanks so much! I’m thrilled to hear you found my assistance awesome! 😄"
-
-    case "good":
-      return "Thank you! I am glad to hear I was able to help well. Your feedback helps me keep improving!"
-
-    case "okay":
-      return "Thanks for letting me know! I am here to improve, so I appreciate your honesty."
-
-    case "poor":
-      return "I appreciate your feedback. I am sorry to hear I did not meet your expectations and will work on doing better."
-
-    case "helpful":
-      return "Thank you for your honesty. I will use your feedback to learn and improve. Let’s get it right next time!"
-    default:
-      return "Thanks for using me"
-  }
-}
-async function askAifredAnythingFeedbackActionDispatch({ ack, client, body, context, action }) {
-  await ack()
-
-  const text = getAskAifredFeedbackText(action.selected_option.value)
-  const block = {
-    type: "context",
-    elements: [
-      {
-        type: "mrkdwn",
-        text,
-      },
-    ],
-  }
-  const private_metadata = JSON.parse(body.view.private_metadata)
-
-  const item = {
-    userId: context.userId,
-    teamId: context.teamId,
-    type: private_metadata.selectedOption,
-    message: private_metadata.thread || getCurrentSlackTimestamp(),
-    response: JSON.stringify(body.view.blocks),
-    sentiment: action.selected_option.value,
-  }
-  await sentimentRepository.put(item)
-  const flow = "translate"
-  body.view.blocks[2] = block
-  await client.views.update({
-    external_id: body.view.external_id,
-    view: {
-      type: "modal",
-      private_metadata: body?.view?.private_metadata || "",
-      callback_id: "translation_answer_modal",
-      external_id: "translation_result_after_feedback",
-      title: getResultTitle(flow),
-      submit: {
-        type: "plain_text",
-        text: "Send As Me, Alfred",
-      },
-      close: {
-        type: "plain_text",
-        text: "Close",
-      },
-      blocks: body.view.blocks,
-    },
-  })
 }
 
 module.exports = {
-  askAlfredAnythingCommand,
-  askAlfredAnythingShortcut,
-  askAlfredAnythingView,
-  translationResultView,
-  acknowledgeOnly,
-  thinkingView,
-  AskAnythingType,
-  askAifredAnythingFeedbackActionDispatch,
+  aaaCommand,
+  aaaShortcut,
+  aaaFlowSelected,
+  aaaSendAsMeAifred,
+  aaaFeedbackActionDispatch,
+  aaaReportResponse,
+  aaaChannelSelectSubmission,
 }

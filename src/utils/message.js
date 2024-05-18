@@ -17,6 +17,15 @@ function getRandomWaitingMessage() {
   return randomMessages[randNum]
 }
 
+const sentimentResponses = {
+  "": "Thanks for using me",
+  awesome: "Wow, thanks so much! I’m thrilled to hear you found my assistance awesome! 😄",
+  good: "Thank you! I am glad to hear I was able to help well. Your feedback helps me keep improving!",
+  okay: "Thanks for letting me know! I am here to improve, so I appreciate your honesty.",
+  poor: "I appreciate your feedback. I am sorry to hear I did not meet your expectations and will work on doing better.",
+  unhelpful: "Thank you for your honesty. I will use your feedback to learn and improve. Let’s get it right next time!",
+}
+
 /**
  * @description "Enum" containing supported SQS message types for this worker
  */
@@ -24,6 +33,7 @@ const MessageTypes = Object.freeze({
   AIfredAsk: "AIfredAsk",
   AIfredChat: "AIfredChat",
   Translate: "Translate",
+  AskInAskAnything: "AskInAskAnything",
 })
 
 /**
@@ -35,4 +45,4 @@ const MessageTypes = Object.freeze({
  */
 let MessageType
 
-module.exports = { getRandomWaitingMessage, MessageType }
+module.exports = { getRandomWaitingMessage, sentimentResponses, MessageType }

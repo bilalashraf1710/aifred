@@ -1,32 +1,26 @@
-const { feedbackBlocks, getResultDescription, getResultTitle, getRichBlockHeader } = require("./askAifredResultBlocks")
+const { Block, SectionBlock } = require("@slack/bolt")
+const { feedbackBlocks, getResultDescription, getResultTitle, getRichTextBlock, sendAsMeButtonBlock } = require("./askAifredResultBlocks")
+const { elaborateMiddleSections } = require("./askAnything/elaborateBlocks")
+const { askChatSection } = require("./askBlocks")
 
-const getAskAnythingBlock = ({ private_metadata }) => {
+/**
+ * @param {object} param
+ * @param {string} param.private_metadata
+ * @returns
+ */
+const getAskAnythingModal = ({ private_metadata }) => {
   return {
     type: "modal",
     private_metadata,
     callback_id: "ask_aifred_anything",
-    title: {
-      type: "plain_text",
-      text: "Ask Me Anything",
-      emoji: true,
-    },
-    submit: {
-      type: "plain_text",
-      text: "Let's Go, Alfred",
-      emoji: true,
-    },
-    close: {
-      type: "plain_text",
-      text: "Close",
-      emoji: true,
-    },
+    title: { type: "plain_text", text: "Ask Me Anything", emoji: true },
+    submit: { type: "plain_text", text: "Let's Go, Alfred", emoji: true },
+    close: { type: "plain_text", text: "Close", emoji: true },
     blocks: [
       {
+        block_id: "aifred_features",
         type: "section",
-        text: {
-          type: "mrkdwn",
-          text: "Hi, I'm Alfred :wave:, your AI-butler.\nHow can I help you today?",
-        },
+        text: { type: "mrkdwn", text: "Hi, I'm Alfred :wave:, your AI-butler.\nHow can I help you today?" },
         accessory: {
           type: "radio_buttons",
           options: [
@@ -80,7 +74,7 @@ const getAskAnythingBlock = ({ private_metadata }) => {
               value: "summarize",
             },
           ],
-          action_id: "radio_button_select",
+          action_id: "aaa_radio_button_select",
         },
       },
     ],
@@ -90,20 +84,10 @@ const getAskAnythingBlock = ({ private_metadata }) => {
 const getThinkingModal = () => {
   return {
     type: "modal",
-    callback_id: "thinking_modal",
-    external_id: "thinking",
-    title: {
-      type: "plain_text",
-      text: "Thinking..",
-    },
-    //     submit: {
-    //       type: "plain_text",
-    //       text: "Ping Me Later, Alfred.",
-    //     },
-    close: {
-      type: "plain_text",
-      text: "Stop, Alfred.",
-    },
+    callback_id: "aaa_thinking_modal",
+    external_id: "thinking_external",
+    title: { type: "plain_text", text: "Thinking ..." },
+    close: { type: "plain_text", text: "Stop, Alfred." },
     blocks: [
       {
         type: "section",
@@ -112,82 +96,45 @@ const getThinkingModal = () => {
           text: "Just working on your request now! :thinking_face:\nIt might take a little while, so hang tight.",
         },
       },
-      {
-        type: "context",
-        elements: [
-          {
-            type: "mrkdwn",
-            text: "\n\n",
-          },
-        ],
-      },
-      //       {
-      //         type: "context",
-      //         elements: [
-      //           {
-      //             type: "mrkdwn",
-      //             text: "If you click 'Ping Me Later, Alfred', I'll make sure to notify you in a DM once I've processed your request.",
-      //           },
-      //         ],
-      //       },
+      { type: "context", elements: [{ type: "mrkdwn", text: "\n\n" }] },
     ],
   }
 }
 
+const askFlowSection = (flow) => (flow === "ask" ? [askChatSection] : [])
+
+const elaborateFlowSection = (flow) => (flow === "elaborate" ? elaborateMiddleSections : [])
+
 const getAskAifredAnswerModal = (elements = [], private_metadata, flow) => {
+  const blocks = [
+    ...getResultDescription(flow),
+    ...getRichTextBlock({ flow, elements }),
+    ...askFlowSection(flow),
+    ...elaborateFlowSection(flow),
+    ...feedbackBlocks,
+    sendAsMeButtonBlock,
+  ]
   return {
     type: "modal",
     private_metadata,
-    callback_id: "translation_answer_modal",
-    external_id: "translation_result",
+    callback_id: "aaa_result_modal",
+    external_id: "aaa_result_modal_external",
     title: getResultTitle(flow),
-    submit: {
-      type: "plain_text",
-      text: "Send As Me, Alfred",
-    },
-    close: {
-      type: "plain_text",
-      text: "Close",
-    },
-    blocks: [
-      {
-        type: "section",
-        text: {
-          type: "mrkdwn",
-          text: getResultDescription(flow),
-        },
-      },
-      {
-        type: "input",
-        block_id: "rich_text_block",
-        label: {
-          type: "plain_text",
-          text: getRichBlockHeader(flow),
-        },
-        element: {
-          type: "rich_text_input",
-          action_id: "rich_text_input_action",
-          initial_value: {
-            type: "rich_text",
-            elements,
-          },
-          dispatch_action_config: {
-            trigger_actions_on: ["on_character_entered"],
-          },
-          focus_on_load: true,
-        },
-      },
-      ...feedbackBlocks,
-      {
-        type: "context",
-        elements: [
-          {
-            type: "mrkdwn",
-            text: "If you click *Send As Me, Alfred*, I'll post the text in the Slack channel *#xyz* as a *Reply in thread* written by you. It won't appear as me, Alfred, your AI-butler.",
-          },
-        ],
-      },
-    ],
+    submit: { type: "plain_text", text: "Send As Me, Alfred" },
+    close: { type: "plain_text", text: "Close" },
+    blocks,
   }
 }
-module.exports = { getAskAnythingBlock, getThinkingModal, getAskAifredAnswerModal }
+
+/**
+ * @type {SectionBlock}
+ */
+const chatMessageBlock = {
+  type: "section",
+  text: {
+    type: "mrkdwn",
+    text: "Hi :wave: I'm Alfred, your AI-butler!\n\nFeel free to DM me just like any other colleague, and I'll get back to you in a thread. If you edit your original message, I'll update my response to match. This \"hidden channel\" is your secret tool to access my full range of knowledge, for anything at all—not just messages. Think of it as a private chat with your buddy :handshake:.\n\nWhy not drop me a line right below? Let's get chatting, mate! :rocket:",
+  },
+}
+
+module.exports = { getAskAnythingModal, getThinkingModal, getAskAifredAnswerModal, chatMessageBlock }
