@@ -1,11 +1,11 @@
 const { AllMiddlewareArgs, SlackActionMiddlewareArgs, SlackViewMiddlewareArgs } = require("@slack/bolt")
-const { getAskAifredAnswerModal, getThinkingModal } = require("../utils/blocks/askAifredAnythingBlocks")
-const { getMessagesFromContext, getEmptyMessageFromContext } = require("../services/message.service")
-const { ElaboratePrompts } = require("../utils/prompts/elaborate.prompts")
-const { invokeAgainstTarget } = require("../services/langChain")
-const { getAskModal } = require("../utils/blocks/askBlocks")
-const { createZeroMessageSection } = require("../utils/askAifredAnything")
-const { getElaborateOptionsModal } = require("../utils/blocks/askAnything/elaborateBlocks")
+const { getAskAifredAnswerModal, getThinkingModal } = require("../../utils/blocks/askAifredAnythingBlocks")
+const { getMessagesFromContext, getEmptyMessageFromContext } = require("../../services/message.service")
+const { ElaboratePrompts } = require("../../utils/prompts/elaborate.prompts")
+const { invokeAgainstTarget } = require("../../services/langChain")
+const { getAskModal } = require("../../utils/blocks/askBlocks")
+const { createZeroMessageSection } = require("../../utils/askAifredAnything")
+const { getElaborateOptionsModal } = require("../../utils/blocks/askAnything/elaborateBlocks")
 
 /**
  * @param {SlackViewMiddlewareArgs & AllMiddlewareArgs} view

@@ -1,0 +1,50 @@
+const createNewAction = async ({ ack, body, client }) => {
+  try {
+    await ack()
+    const external_id = body.view.external_id
+    console.log(external_id, "   ", body.view.external_id)
+    const view = getActionView()
+    await client.views.update({ external_id, view })
+  } catch (e) {
+    console.log("ERROR - createNewAction")
+  }
+}
+
+const backToMainScreen = async ({ ack, body, client }) => {
+  try {
+    await ack()
+    const external_id = body.view.external_id
+    const view = getAskAnythingModal({ private_metadata: body?.view?.private_metadata || "" })
+    await client.views.update({ external_id, view })
+  } catch (e) {
+    console.log("ERROR - createNewAction")
+  }
+}
+
+const getCustomActionResult = async ({ ack, view, body, client, context }) => {
+  const thinkingView = getThinkingModal()
+  await ack({ response_action: "update", view: thinkingView })
+
+  const actionId = view.state.values.custom_action_list.list_actions.selected_option.value
+
+  const private_metadata = view.private_metadata
+  const pm = JSON.parse(view.private_metadata)
+
+  const result = await getMessagesFromContext({ client, token: context.userToken, private_metadata: pm })
+  let elements
+  if (!result) {
+    const message = getEmptyMessageFromContext(pm.messageContext)
+    elements = [createZeroMessageSection(message)]
+  } else {
+    const action = await actionRepository.get({ id: actionId, userId: body.user.id })
+    const prompt = action?.prompt
+    let messages = result.flat(2)
+    const response = await invokeAgainstTarget({ text: "" }, messages, "CustomActions", prompt)
+    elements = response.split("\n").map((res) => createZeroMessageSection(`${res}\n`)) ?? []
+  }
+
+  const updatedView = getAskAifredAnswerModal(elements, private_metadata, pm.selectedOption)
+  await client.views.update({ external_id: thinkingView.external_id, view: updatedView })
+}
+
+module.exports = { customActions: { createNewAction, backToMainScreen, getCustomActionResult } }

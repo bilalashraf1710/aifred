@@ -1,0 +1,7 @@
+You're given a prompt and a context wrapped in 3 backticks. Carefully read the prompt and answer accordingly.
+If the prompt doesn't make any sense. Give a generic response.
+For your info: Context contains a conversation history. these are message(s).
+
+prompt: {input}
+
+context: ```{context}```

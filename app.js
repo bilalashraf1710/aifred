@@ -10,14 +10,15 @@ const ask = require("./src/controllers/ask.controller")
 const chat = require("./src/controllers/chat.controller")
 const home = require("./src/controllers/home.controller")
 
-const elaborate = require("./src/controllers/elaborate.controller")
-const askAnything = require("./src/controllers/askAnything.controller")
+const elaborate = require("./src/controllers/askAnything/elaborate.controller")
+const askAnything = require("./src/controllers/askAnything")
 const {
   translationFreeTextActionDispatch,
   translationFreeTextSubmissionHandler,
   translationGenerateResults,
-} = require("./src/controllers/translation.askAnything.controller")
-const { askFlowSubmission, askChatActionDispatch, askAgainActionDispatch } = require("./src/controllers/ask.askAnything.controller")
+} = require("./src/controllers/askAnything/translation.controller")
+const { askFlowSubmission, askChatActionDispatch, askAgainActionDispatch } = require("./src/controllers/askAnything/ask.controller")
+const { customActions } = require("./src/controllers/askAnything/custom-actions.controller")
 
 const isOffline = process.env.IS_OFFLINE === "true"
 
@@ -63,28 +64,50 @@ const app = new App({
 })
 
 registerChatListeners(app)
-
 registerAskListeners(app)
-
 registerHomeListeners(app)
-
 registerAskAnythingListeners(app)
 
-app.action("translate_free_text_button", translationFreeTextActionDispatch)
-app.view("translate_free_text_modal", translationFreeTextSubmissionHandler)
-app.view("translate_select_language_modal", translationGenerateResults)
-
-app.action("ask_chat_action", askChatActionDispatch)
-app.action("ask_again_action", askAgainActionDispatch)
-
-app.view("ask_block", askFlowSubmission)
-
-app.view("elaborate_options_modal", elaborate.optionsView)
-app.action("elaborate_again", elaborate.againAction)
-app.action("elaborate_ask_question", elaborate.askQuestionAction)
-app.action("elaborate_option_select", acknowledge)
-
 module.exports = app
+
+/**
+ * @param {App} app
+ */
+function AARegisterTranslateListeners(app) {
+  app.action("translate_free_text_button", translationFreeTextActionDispatch)
+  app.view("translate_free_text_modal", translationFreeTextSubmissionHandler)
+  app.view("translate_select_language_modal", translationGenerateResults)
+}
+
+/**
+ * @param {App} app
+ */
+function AARegisterAskListeners(app) {
+  app.action("ask_chat_action", askChatActionDispatch)
+  app.action("ask_again_action", askAgainActionDispatch)
+  app.view("ask_block", askFlowSubmission)
+}
+
+/**
+ * @param {App} app
+ */
+function AARegisterElaborateListeners(app) {
+  app.view("elaborate_options_modal", elaborate.optionsView)
+  app.action("elaborate_again", elaborate.againAction)
+  app.action("elaborate_ask_question", elaborate.askQuestionAction)
+  app.action("elaborate_option_select", acknowledge)
+}
+
+/**
+ * @param {App} app
+ */
+function AARegisterCustomActionListeners(app) {
+  app.action("create_action_button", customActions.createNewAction)
+  app.action("back_button", customActions.backToMainScreen)
+  app.action("list_actions", acknowledge)
+
+  app.view("custom_action_selected", customActions.getCustomActionResult)
+}
 
 /**
  * @param {App} app
@@ -147,6 +170,11 @@ function registerAskAnythingListeners(app) {
 
   app.action("aaa_feedback_action", askAnything.aaaFeedbackActionDispatch)
   app.action("aaa_radio_button_select", acknowledge)
+
+  AARegisterTranslateListeners(app)
+  AARegisterAskListeners(app)
+  AARegisterElaborateListeners(app)
+  AARegisterCustomActionListeners(app)
 }
 
 /**

@@ -6,18 +6,20 @@ const {
   SlackShortcutMiddlewareArgs,
   SlackViewMiddlewareArgs,
 } = require("@slack/bolt")
-const { getAskAnythingModal, chatMessageBlock } = require("../utils/blocks/askAifredAnythingBlocks")
-const { getChannelSelectBlock } = require("../utils/blocks/askAnything/channelBlocks")
-const { getCurrentSlackTimestamp } = require("../utils/slack")
-const { AskAnythingType, SelectedOption, Sentiments } = require("../utils/enums/askAnything.enum")
-const { mkdContextBlock, getReportModal, getUpdatedResultModal } = require("../utils/blocks/askAifredResultBlocks")
-const { sentimentRepository } = require("../repositories/sentiment.repository")
-const { getAskModal } = require("../utils/blocks/askBlocks")
-const { getSelectLanguageModal } = require("../utils/blocks/translateBlocks")
-const { getElaborateOptionsModal } = require("../utils/blocks/askAnything/elaborateBlocks")
-const { sentimentResponses } = require("../utils/message")
-const { cloudWatch } = require("../services/cloudwatch.service")
-const { aaaMetaRepository } = require("../repositories/aaa-meta.repository")
+const { getAskAnythingModal, chatMessageBlock } = require("../../utils/blocks/askAifredAnythingBlocks")
+const { getChannelSelectBlock } = require("../../utils/blocks/askAnything/channelBlocks")
+const { getCurrentSlackTimestamp } = require("../../utils/slack")
+const { AskAnythingType, SelectedOption, Sentiments } = require("../../utils/enums/askAnything.enum")
+const { mkdContextBlock, getReportModal, getUpdatedResultModal } = require("../../utils/blocks/askAifredResultBlocks")
+const { sentimentRepository } = require("../../repositories/sentiment.repository")
+const { getAskModal } = require("../../utils/blocks/askBlocks")
+const { getSelectLanguageModal } = require("../../utils/blocks/translateBlocks")
+const { getElaborateOptionsModal } = require("../../utils/blocks/askAnything/elaborateBlocks")
+const { sentimentResponses } = require("../../utils/message")
+const { cloudWatch } = require("../../services/cloudwatch.service")
+const { aaaMetaRepository } = require("../../repositories/aaa-meta.repository")
+const { actionRepository } = require("../../repositories/action.repository")
+const { noActionBlock, getActionsModal } = require("../../utils/blocks/askAnything/customActionsBlocks")
 
 /**
  * @param {SlackCommandMiddlewareArgs & AllMiddlewareArgs} param
@@ -75,15 +77,16 @@ async function aaaFlowSelected({ ack, view, body, logger, client }) {
 
     const private_metadata = JSON.stringify({ ...pm, selectedOption, metaLanguage, metaMessageContext })
     const showFreeText = selectedOption === SelectedOption.TRANSLATE
-
+    let updatedView
     if (selectedOption === SelectedOption.CHAT) {
       await ack()
       const userId = body.user.id
       await client.chat.postEphemeral({ user: userId, blocks: [chatMessageBlock], channel: userId })
       return
+    } else {
+      updatedView = getChannelSelectBlock({ private_metadata, type: pm.type, selectedOption, showFreeText, metaMessageContext })
     }
 
-    const updatedView = getChannelSelectBlock({ private_metadata, type: pm.type, selectedOption, showFreeText, metaMessageContext })
     await ack({ response_action: "update", view: updatedView })
   } catch (error) {
     logger.warn("askAlfredAnythingView - Error: ", error)
@@ -166,7 +169,7 @@ async function aaaFeedbackActionDispatch({ ack, client, body, context, action, l
 /**
  * @param {SlackViewMiddlewareArgs & AllMiddlewareArgs} param
  */
-async function aaaChannelSelectSubmission({ view, ack, logger }) {
+async function aaaChannelSelectSubmission({ view, ack, logger, body }) {
   try {
     const values = view.state.values
     const channel = values.channel_select.channel_select_action.selected_conversation
@@ -183,6 +186,14 @@ async function aaaChannelSelectSubmission({ view, ack, logger }) {
       case SelectedOption.CHAT:
         return
       case SelectedOption.CUSTOM_ACTIONS:
+        const actions = await actionRepository.query({ userId: body.user.id })
+        console.log("actions", actions)
+        if (!actions.length) {
+          updateView = noActionBlock
+        } else {
+          updateView = getActionsModal({ actions, private_metadata })
+        }
+        break
       case SelectedOption.ELABORATE:
         updateView = getElaborateOptionsModal(private_metadata)
         break
