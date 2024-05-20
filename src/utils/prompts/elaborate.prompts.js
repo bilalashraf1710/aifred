@@ -42,4 +42,13 @@ const ElaboratePrompts = Object.freeze({
   },
 })
 
-module.exports = { ElaboratePrompts }
+/**
+ * @typedef {keyof ElaboratePrompts} ElaborateOptions
+ */
+
+/**
+ * @type {ElaborateOptions}
+ */
+let ElaborateOptions
+
+module.exports = { ElaborateOptions, ElaboratePrompts }

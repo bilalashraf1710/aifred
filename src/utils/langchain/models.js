@@ -1,6 +1,6 @@
-const { OpenAI } = require("@langchain/openai")
-const { ChatOllama } = require("@langchain/community/chat_models/ollama")
-const { ChatGoogleGenerativeAI } = require("@langchain/google-genai")
+const { OpenAI, OpenAIInput } = require("@langchain/openai")
+const { ChatOllama, ChatOllamaInput } = require("@langchain/community/chat_models/ollama")
+const { ChatGoogleGenerativeAI, GoogleGenerativeAIChatInput } = require("@langchain/google-genai")
 const { HarmBlockThreshold, HarmCategory } = require("@google/generative-ai")
 
 // TODO: check why there is such a big time discrepancy between local LLMs and OpenAI
@@ -30,19 +30,36 @@ const ModelConfigs = Object.freeze({
    *     much information from additional context
    *   + Action item - looks good
    * ------------------------------------------------------------
+   * @param {OpenAIInput} config
    */
-  "gpt-3.5-turbo": () => {
+  "gpt-3.5-turbo": (config = {}) => {
     return new OpenAI({
-      modelName: "gpt-3.5-turbo",
       openAIApiKey: process.env.OPENAI_API_KEY,
       temperature: 0.4,
+      ...config,
+      modelName: "gpt-3.5-turbo",
     })
   },
-  "gpt-4o": () => {
+  /**
+   * ------------------------------------------------------------
+   * OpenAI - ChatGPT 4o
+   * ~ doesn't need any additional resources on AWS, but there is
+   *   a cost per token (??? - ??? for typical 200-400 token prompts)
+   * ? pretty fast compared to tests of local LLMs - prompts take ~1-2 seconds
+   * ? Time to first token: N/A
+   * ? Prompt tokens:
+   *     ~200 for simple prompts,
+   *     ~400 for longer responses
+   * + good quality of responses
+   * ------------------------------------------------------------
+   * @param {OpenAIInput} config
+   */
+  "gpt-4o": (config = {}) => {
     return new OpenAI({
-      modelName: "gpt-4o",
       openAIApiKey: process.env.OPENAI_API_KEY,
       temperature: 0.4,
+      ...config,
+      modelName: "gpt-4o",
     })
   },
   /**
@@ -65,12 +82,14 @@ const ModelConfigs = Object.freeze({
    *   + Summarize - looks good
    *   + Action item - looks good
    * ------------------------------------------------------------
+   * @param {OpenAIInput} config
    */
-  "gpt-4": () => {
+  "gpt-4": (config = {}) => {
     return new OpenAI({
-      modelName: "gpt-4",
       openAIApiKey: process.env.OPENAI_API_KEY,
       temperature: 0.2,
+      ...config,
+      modelName: "gpt-4",
     })
   },
   /**
@@ -96,12 +115,14 @@ const ModelConfigs = Object.freeze({
    *   + Summarize - looks good
    *   + Action item - looks good
    * ------------------------------------------------------------
+   * @param {ChatOllamaInput} config
    */
-  llama2: () => {
+  llama2: (config = {}) => {
     return new ChatOllama({
       baseUrl: process.env.OLLAMA_BASE_URL,
-      model: "llama2",
       temperature: 0.2,
+      ...config,
+      model: "llama2",
     })
   },
   /**
@@ -125,12 +146,14 @@ const ModelConfigs = Object.freeze({
    *   + Summarize: looks good
    *   + Action item: looks good
    * ------------------------------------------------------------
+   * @param {ChatOllamaInput} config
    */
-  mistral: () => {
+  mistral: (config = {}) => {
     return new ChatOllama({
       baseUrl: process.env.OLLAMA_BASE_URL,
-      model: "mistral",
       temperature: 0.2,
+      ...config,
+      model: "mistral",
     })
   },
   /**
@@ -157,12 +180,14 @@ const ModelConfigs = Object.freeze({
    *   ~ Action item: looks mostly good, has a tendency to add
    *     a target message and instructions to the output
    * ------------------------------------------------------------
+   * @param {ChatOllamaInput} config
    */
-  zephyr: () => {
+  zephyr: (config = {}) => {
     return new ChatOllama({
       baseUrl: process.env.OLLAMA_BASE_URL,
-      model: "zephyr",
       temperature: 0.2,
+      ...config,
+      model: "zephyr",
     })
   },
   /**
@@ -172,10 +197,10 @@ const ModelConfigs = Object.freeze({
    * Could still work when we deploy on AWS, but we're not able
    * to test it locally.
    * ------------------------------------------------------------
+   * @param {GoogleGenerativeAIChatInput} config
    */
-  gemini: () => {
+  gemini: (config = {}) => {
     return new ChatGoogleGenerativeAI({
-      modelName: "gemini-pro",
       maxOutputTokens: 2048,
       temperature: 0.2,
       safetySettings: [
@@ -184,6 +209,8 @@ const ModelConfigs = Object.freeze({
           threshold: HarmBlockThreshold.BLOCK_LOW_AND_ABOVE,
         },
       ],
+      ...config,
+      modelName: "gemini-pro",
     })
   },
 })
@@ -198,12 +225,22 @@ const ModelConfigs = Object.freeze({
 let ModelConfig
 
 /**
+ * @typedef {OpenAIInput | ChatOllamaInput | GoogleGenerativeAIChatInput} AIConfig
+ */
+
+/**
+ * @type {AIConfig}
+ */
+let AIConfig
+
+/**
  * @description Construct an LLM model by known config name
  * @param {ModelConfig} modelConfig
+ * @param {AIConfig} config
  * @returns {ChatOllama | ChatGoogleGenerativeAI | OpenAI<OpenAICallOptions>}
  */
-const getModel = (modelConfig) => {
-  return ModelConfigs[modelConfig]()
+const getModel = (modelConfig, config = {}) => {
+  return ModelConfigs[modelConfig](config)
 }
 
-module.exports = { ModelConfig, getModel }
+module.exports = { ModelConfig, AIConfig, getModel }
