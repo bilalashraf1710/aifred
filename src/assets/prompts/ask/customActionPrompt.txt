@@ -1,7 +1,9 @@
-You're given a prompt and a context wrapped in 3 backticks. Carefully read the prompt and answer accordingly.
-If the prompt doesn't make any sense. Give a generic response.
-For your info: Context contains a conversation history. these are message(s).
+You will be give a prompt and a context (history) of a conversation in 3 backticks. The context can contain one or more messages. 
+And you'll be given a prompt about the context.
 
-prompt: {input}
+Analyze the prompt, If the prompt seems relevant to the provided context, carefully look for the answer in the provided context and answer it according to the provided context.
+Otherwise, try to give an answer to the given prompt as per your knowledge.
 
 context: ```{context}```
+
+prompt: {input}
