@@ -1,3 +1,4 @@
+const { aaaMetaRepository } = require("../../repositories/aaa-meta.repository")
 const { actionRepository } = require("../../repositories/action.repository")
 const { invokeAgainstTarget } = require("../../services/langChain")
 const { getMessagesFromContext, getEmptyMessageFromContext } = require("../../services/message.service")
@@ -50,6 +51,7 @@ const getCustomActionResult = async ({ ack, view, body, client, context }) => {
     const response = await invokeAgainstTarget({ text: "" }, messages, "CustomActions", prompt)
     elements = response.split("\n").map((res) => createZeroMessageSection(`${res}\n`)) ?? []
   }
+  await aaaMetaRepository.update({ userId: body.user.id }, { messageContext: pm.messageContext || "" })
 
   const updatedView = getAskAifredAnswerModal(elements, private_metadata, pm.selectedOption)
   await client.views.update({ external_id: thinkingView.external_id, view: updatedView })
