@@ -1,23 +1,27 @@
+const { getAskAnythingModal } = require("../../utils/blocks/askAifredAnythingBlocks")
+const { getActionView } = require("../../utils/blocks/homeBlocks")
+
 const createNewAction = async ({ ack, body, client }) => {
   try {
     await ack()
+
     const external_id = body.view.external_id
-    console.log(external_id, "   ", body.view.external_id)
     const view = getActionView()
     await client.views.update({ external_id, view })
   } catch (e) {
-    console.log("ERROR - createNewAction")
+    console.log("ERROR - createNewAction: ", e)
   }
 }
 
 const backToMainScreen = async ({ ack, body, client }) => {
   try {
     await ack()
+
     const external_id = body.view.external_id
     const view = getAskAnythingModal({ private_metadata: body?.view?.private_metadata || "" })
     await client.views.update({ external_id, view })
   } catch (e) {
-    console.log("ERROR - createNewAction")
+    console.log("ERROR - backToMainScreen: ", e)
   }
 }
 
