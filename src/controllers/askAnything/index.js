@@ -187,7 +187,6 @@ async function aaaChannelSelectSubmission({ view, ack, logger, body }) {
         return
       case SelectedOption.CUSTOM_ACTIONS:
         const actions = await actionRepository.query({ userId: body.user.id })
-        console.log("actions", actions)
         if (!actions.length) {
           updateView = noActionBlock(private_metadata)
         } else {
