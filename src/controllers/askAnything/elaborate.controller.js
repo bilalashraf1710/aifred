@@ -15,7 +15,7 @@ async function elaborateOptionsView({ ack, view, client, logger, context }) {
     const thinkingView = getThinkingModal()
     await ack({ response_action: "update", view: thinkingView })
 
-    const option = view.state.values["MOUpc"].elaborate_option_select.selected_option.value
+    const option = view.state.values.elaborate_options.elaborate_option_select.selected_option.value
 
     const pm = JSON.parse(view.private_metadata)
     const private_metadata = JSON.stringify({ ...pm, elaborateOption: option })
@@ -36,29 +36,31 @@ async function elaborateOptionsView({ ack, view, client, logger, context }) {
 }
 
 /**
- * @param {SlackActionMiddlewareArgs & AllMiddlewareArgs} view
+ * @param {SlackActionMiddlewareArgs & AllMiddlewareArgs} action
  */
 async function elaborateAgainAction({ ack, client, logger, body }) {
   try {
-    // const pm = JSON.parse(body.view.private_metadata)
+    await ack()
     const private_metadata = body.view.private_metadata
-    //JSON.stringify({ ...pm, elaborateOption: option })
-    await ack({ response_action: "update", view: getElaborateOptionsModal(private_metadata) })
+
+    const view = getElaborateOptionsModal(private_metadata)
+    await client.views.update({ external_id: body.view.external_id, view })
   } catch (error) {
     logger.warn("elaborateAgainAction - Error: ", error)
   }
 }
 
 /**
- * @param {SlackActionMiddlewareArgs & AllMiddlewareArgs} view
+ * @param {SlackActionMiddlewareArgs & AllMiddlewareArgs} action
  */
-async function elaborateAskQuestionAction({ ack, body, logger }) {
+async function elaborateAskQuestionAction({ ack, client, body, logger }) {
   try {
+    await ack()
     const pm = JSON.parse(body.view.private_metadata)
     const private_metadata = JSON.stringify({ ...pm, selectedOption: "ask", elaborateOption: undefined })
 
-    const askView = getAskModal({ private_metadata })
-    await ack({ response_action: "update", view: askView })
+    const view = getAskModal({ private_metadata })
+    await client.views.update({ external_id: body.view.external_id, view })
   } catch (error) {
     logger.warn("elaborateAskQuestion - Error: ", error)
   }
@@ -80,11 +82,11 @@ async function getElaborateResponse(client, token, private_metadata) {
 
   let messages = result.flat(2)
 
-  /** @type { keyof ElaboratePrompts } */
+  /** @type {keyof ElaboratePrompts} */
   const promptType = pm.elaborateOption
-  const elaboratePrompt = ElaboratePrompts[promptType]
+  const { prompt, config } = ElaboratePrompts[promptType] ?? {}
 
-  const response = await invokeAgainstTarget({ text: "" }, messages, "Elaborate", elaboratePrompt.prompt)
+  const response = await invokeAgainstTarget({ text: "" }, messages, "Elaborate", prompt, config)
 
   return response.split("\n").map((res) => createZeroMessageSection(`${res}\n`))
 }
