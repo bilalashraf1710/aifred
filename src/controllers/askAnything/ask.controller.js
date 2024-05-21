@@ -11,7 +11,7 @@ const { aaaMetaRepository } = require("../../repositories/aaa-meta.repository")
 const askShortcutHandler = async ({ client, context, private_metadata, userId, external_id }) => {
   const replies = await getThreadReplies({ client, token: context.userToken, private_metadata })
   const elements = await askGetResults({ messages: replies, question: private_metadata.question, userId: replies[0].user })
-  await updateView({ client, external_id, elements, private_metadata })
+  await updateView({ client, external_id, elements, private_metadata, token: context.userToken })
 }
 
 const askGetResults = async ({ messages, question, userId }) => {
@@ -21,7 +21,7 @@ const askGetResults = async ({ messages, question, userId }) => {
 
 const askUnreadAndLatestHandler = async ({ client, private_metadata, conversation, external_id, context }) => {
   if (!conversation.messages.length) {
-    await noDataView({ client, external_id, private_metadata })
+    await noDataView({ client, external_id, private_metadata, token: context.userToken })
   } else {
     conversation.messages.reverse()
 
@@ -30,7 +30,7 @@ const askUnreadAndLatestHandler = async ({ client, private_metadata, conversatio
     const messages = replies.reduce((accumulator, currentObject) => [...accumulator, ...currentObject.messages], [])
     const elements = await askGetResults({ messages, question: private_metadata.question, userId: replies[0].user })
 
-    await updateView({ client, external_id, elements, private_metadata })
+    await updateView({ client, external_id, elements, private_metadata, token: context.userToken })
   }
 }
 
@@ -44,7 +44,7 @@ const askLast7DaysHandler = async ({ client, context, private_metadata, userId, 
   })
 
   if (!conversation.messages.length) {
-    await noDataView({ client, external_id, private_metadata })
+    await noDataView({ client, external_id, private_metadata, token: context.userToken })
   } else {
     conversation.messages.reverse()
 
@@ -54,7 +54,7 @@ const askLast7DaysHandler = async ({ client, context, private_metadata, userId, 
       userId: conversation.messages[0].user,
     })
 
-    await updateView({ client, external_id, elements, private_metadata })
+    await updateView({ client, external_id, elements, private_metadata, token: context.userToken })
   }
 }
 

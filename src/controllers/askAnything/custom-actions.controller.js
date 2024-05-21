@@ -53,7 +53,8 @@ const getCustomActionResult = async ({ ack, view, body, client, context }) => {
   }
   await aaaMetaRepository.update({ userId: body.user.id }, { messageContext: pm.messageContext || "" })
 
-  const updatedView = getAskAifredAnswerModal(elements, private_metadata, pm.selectedOption)
+  const channelInfo = await client.conversations.info({ token: context.userToken, channel: pm.channel })
+  const updatedView = getAskAifredAnswerModal(elements, private_metadata, pm.selectedOption, channelInfo.channel.name)
   await client.views.update({ external_id: thinkingView.external_id, view: updatedView })
 }
 

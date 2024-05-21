@@ -28,7 +28,8 @@ async function elaborateOptionsView({ ack, view, client, logger, context }) {
 
     const elements = (await getElaborateResponse(client, context.userToken, private_metadata)) ?? []
 
-    const updatedView = getAskAifredAnswerModal(elements, private_metadata, pm.selectedOption)
+    const channelInfo = await client.conversations.info({ token: context.userToken, channel: pm.channel })
+    const updatedView = getAskAifredAnswerModal(elements, private_metadata, pm.selectedOption, channelInfo.channel.name)
     await client.views.update({ external_id: thinkingView.external_id, view: updatedView })
   } catch (error) {
     logger.warn("elaborateOptionsView - Error: ", error)

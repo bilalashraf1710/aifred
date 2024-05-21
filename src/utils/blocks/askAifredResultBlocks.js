@@ -96,15 +96,15 @@ const feedbackBlocks = [
 ]
 
 /** @type {Block} */
-const sendAsMeButtonBlock = {
+const sendAsMeButtonBlock = ({ channelName }) => ({
   type: "context",
   elements: [
     {
       type: "mrkdwn",
-      text: "If you click *Send As Me, Alfred*, I'll post the text in the Slack channel *#xyz* as a *Reply in thread* written by you. It won't appear as me, Alfred, your AI-butler.",
+      text: `If you click *Send As Me, Alfred*, I'll post the text in the Slack channel *${channelName}* as a *Reply in thread* written by you. It won't appear as me, Alfred, your AI-butler.`,
     },
   ],
-}
+})
 
 /**
  * @param {string} text

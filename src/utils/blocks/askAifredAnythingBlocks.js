@@ -105,14 +105,14 @@ const askFlowSection = (flow) => (flow === "ask" ? [askChatSection] : [])
 
 const elaborateFlowSection = (flow) => (flow === "elaborate" ? elaborateMiddleSections : [])
 
-const getAskAifredAnswerModal = (elements = [], private_metadata, flow) => {
+const getAskAifredAnswerModal = (elements = [], private_metadata, flow, channelName = "#xyz") => {
   const blocks = [
     ...getResultDescription(flow),
     ...getRichTextBlock({ flow, elements }),
     ...askFlowSection(flow),
     ...elaborateFlowSection(flow),
     ...feedbackBlocks,
-    sendAsMeButtonBlock,
+    sendAsMeButtonBlock({ channelName }),
   ]
   return {
     type: "modal",
