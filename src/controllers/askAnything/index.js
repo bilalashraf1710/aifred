@@ -189,7 +189,7 @@ async function aaaChannelSelectSubmission({ view, ack, logger, body }) {
         const actions = await actionRepository.query({ userId: body.user.id })
         console.log("actions", actions)
         if (!actions.length) {
-          updateView = noActionBlock
+          updateView = noActionBlock(private_metadata)
         } else {
           updateView = getActionsModal({ actions, private_metadata })
         }

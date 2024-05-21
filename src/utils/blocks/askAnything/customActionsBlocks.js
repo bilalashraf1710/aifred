@@ -1,5 +1,6 @@
-const noActionBlock = {
+const noActionBlock = (private_metadata) => ({
   type: "modal",
+  private_metadata,
   external_id: "no_actions_block",
   title: {
     type: "plain_text",
@@ -43,7 +44,7 @@ const noActionBlock = {
       },
     },
   ],
-}
+})
 
 const getActionsModal = ({ actions, private_metadata }) => {
   const options = actions.map(({ id, name, description }) => {
