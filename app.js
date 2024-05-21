@@ -9,8 +9,9 @@ const { messageMiddlewares, noUpdateMessage, noDeleteMessagesByBot } = require("
 const ask = require("./src/controllers/ask.controller")
 const chat = require("./src/controllers/chat.controller")
 const home = require("./src/controllers/home.controller")
-
+const customActions = require("./src/controllers/askAnything/custom-actions.controller")
 const elaborate = require("./src/controllers/askAnything/elaborate.controller")
+
 const askAnything = require("./src/controllers/askAnything")
 const {
   translationFreeTextActionDispatch,
@@ -18,7 +19,6 @@ const {
   translationGenerateResults,
 } = require("./src/controllers/askAnything/translation.controller")
 const { askFlowSubmission, askChatActionDispatch, askAgainActionDispatch } = require("./src/controllers/askAnything/ask.controller")
-const { customActions } = require("./src/controllers/askAnything/custom-actions.controller")
 
 const isOffline = process.env.IS_OFFLINE === "true"
 

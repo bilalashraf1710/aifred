@@ -58,4 +58,4 @@ const getCustomActionResult = async ({ ack, view, body, client, context }) => {
   await client.views.update({ external_id: thinkingView.external_id, view: updatedView })
 }
 
-module.exports = { customActions: { createNewAction, backToMainScreen, getCustomActionResult } }
+module.exports = { createNewAction, backToMainScreen, getCustomActionResult }
