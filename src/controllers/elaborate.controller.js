@@ -57,7 +57,7 @@ async function elaborateAskQuestionAction({ ack, body, logger }) {
     const pm = JSON.parse(body.view.private_metadata)
     const private_metadata = JSON.stringify({ ...pm, selectedOption: "ask", elaborateOption: undefined })
 
-    const askView = getAskModal({ private_metadata })
+    const askView = getAskModal(private_metadata)
     await ack({ response_action: "update", view: askView })
   } catch (error) {
     logger.warn("elaborateAskQuestion - Error: ", error)
@@ -78,7 +78,7 @@ async function getElaborateResponse(client, token, private_metadata) {
     return [createZeroMessageSection(message)]
   }
 
-  let messages = result.flat(2)
+  const messages = result.flat(2)
 
   /** @type { keyof ElaboratePrompts } */
   const promptType = pm.elaborateOption

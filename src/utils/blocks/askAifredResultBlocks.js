@@ -1,66 +1,69 @@
-const { Block } = require("@slack/bolt")
-const { Sentiments } = require("../enums/askAnything.enum")
+const { Block, ActionsBlock, ContextBlock, ModalView, RichTextInput } = require("@slack/bolt")
+const { SelectedOption, Sentiments } = require("../enums/askAnything.enum")
 
-const getResultTitle = (flow) => {
-  let text
-  switch (flow) {
-    case "translate":
-      text = "Voilà, Your Answer!"
-      break
+/**
+ * @param {SelectedOption} option
+ * @returns {string}
+ */
+const getResultTitle = (option) => {
+  switch (option) {
     case "elaborate":
-      text = "Voilà, My Explanation"
-      break
+      return "Voilà, My Explanation"
+    case "refine":
+      return "Voilà, My Suggestion"
+    case "translate":
     default:
-      text = "Voilà, Your Answer!"
+      return "Voilà, Your Answer!"
   }
-
-  return { type: "plain_text", text }
 }
 
-const getElement = (elements) => ({
-  type: "rich_text_input",
-  action_id: "rich_text_input_action",
-  initial_value: {
-    type: "rich_text",
-    elements,
-  },
-  dispatch_action_config: {
-    trigger_actions_on: ["on_character_entered"],
-  },
-  focus_on_load: true,
-})
-
-const getResultDescription = (flow) => {
-  let text
-  switch (flow) {
+/**
+ * @param {SelectedOption} option
+ * @returns {string}
+ */
+const getResultDescription = (option) => {
+  switch (option) {
     case "translate":
-      text = "Here's your translation!\nIf you need adjustments or more translations, just let me know."
-      break
+      return "Here's your translation!\nIf you need adjustments or more translations, just let me know."
     case "ask":
-      text = "Here is the response for your question.\nIf there's anything more you need, just let me know!"
-      break
+      return "Here is the response for your question.\nIf there's anything more you need, just let me know!"
     case "elaborate":
-      text = "This is the elaborated text, I hope that it helps you understand better."
-      break
+      return "This is the elaborated text, I hope that it helps you understand better."
     default:
-      text = "Here's your answer"
+      return "Here's your answer"
   }
-
-  return [{ type: "section", text: { type: "mrkdwn", text } }]
 }
 
-const getRichBlockHeader = (flow) => {
-  switch (flow) {
+/**
+ * @param {SelectedOption} option
+ * @returns {string}
+ */
+const getRichBlockHeader = (option) => {
+  switch (option) {
     case "translate":
       return "Translated Text"
     case "elaborate":
       return "Elaborated Text"
     case "ask":
-      return "Answer"
     default:
       return "Answer"
   }
 }
+
+/**
+ *
+ * @param {} elements
+ * @returns {RichTextInput}
+ */
+const getElement = (elements = []) => ({
+  type: "rich_text_input",
+  action_id: "rich_text_input_action",
+  initial_value: { type: "rich_text", elements },
+  dispatch_action_config: {
+    trigger_actions_on: ["on_character_entered"],
+  },
+  focus_on_load: true,
+})
 
 const getRichTextBlock = ({ flow, elements }) => [
   {
@@ -71,7 +74,7 @@ const getRichTextBlock = ({ flow, elements }) => [
   },
 ]
 
-/** @type {Block[]} */
+/** @type {[ActionsBlock, ContextBlock]} */
 const feedbackBlocks = [
   {
     type: "actions",
@@ -115,37 +118,31 @@ function mkdContextBlock(text) {
 }
 
 const getUpdatedResultModal = ({ private_metadata, option, external_id, blocks }) => {
+  const title = getResultTitle(option)
   return {
     type: "modal",
     private_metadata,
     callback_id: "aaa_result_modal",
     external_id,
-    title: getResultTitle(option),
+    title: { type: "plain_text", text: title },
     submit: { type: "plain_text", text: "Send As Me, Alfred" },
     close: { type: "plain_text", text: "Close" },
     blocks,
   }
 }
 
+/**
+ *
+ * @param {string} private_metadata
+ * @returns {ModalView}
+ */
 const getReportModal = (private_metadata) => ({
   type: "modal",
   private_metadata,
   callback_id: "aaa_report_modal",
-  title: {
-    type: "plain_text",
-    text: "Help Me Fix an Issue",
-    emoji: true,
-  },
-  submit: {
-    type: "plain_text",
-    text: "Send Bug, Alfred",
-    emoji: true,
-  },
-  close: {
-    type: "plain_text",
-    text: "Cancel",
-    emoji: true,
-  },
+  title: { type: "plain_text", text: "Help Me Fix an Issue", emoji: true },
+  submit: { type: "plain_text", text: "Send Bug, Alfred", emoji: true },
+  close: { type: "plain_text", text: "Cancel", emoji: true },
   blocks: [
     {
       type: "section",
@@ -166,45 +163,19 @@ const getReportModal = (private_metadata) => ({
           text: "Tell me what went wrong and what you expected instead. I’ll review the details and work on a solution!",
         },
       },
-      label: {
-        type: "plain_text",
-        text: "Describe the Issue",
-        emoji: true,
-      },
+      label: { type: "plain_text", text: "Describe the Issue", emoji: true },
     },
     {
       type: "input",
       block_id: "should_share_temporarily",
       optional: true,
-
       element: {
         type: "checkboxes",
-
-        options: [
-          {
-            text: {
-              type: "mrkdwn",
-              text: "Temporarily Share Your Request",
-            },
-            value: "share_request",
-          },
-        ],
-        initial_options: [
-          {
-            text: {
-              type: "mrkdwn",
-              text: "Temporarily Share Your Request",
-            },
-            value: "share_request",
-          },
-        ],
+        options: [{ text: { type: "mrkdwn", text: "Temporarily Share Your Request" }, value: "share_request" }],
+        initial_options: [{ text: { type: "mrkdwn", text: "Temporarily Share Your Request" }, value: "share_request" }],
         action_id: "share_request_checkbox",
       },
-      label: {
-        type: "plain_text",
-        text: "Data Sharing Options",
-        emoji: true,
-      },
+      label: { type: "plain_text", text: "Data Sharing Options", emoji: true },
     },
     {
       type: "context",

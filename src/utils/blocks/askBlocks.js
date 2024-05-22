@@ -2,11 +2,10 @@ const { ModalView, SectionBlock } = require("@slack/bolt")
 
 /**
  *
- * @param {*} param
- * @param {string} param.private_metadata
+ * @param {string} private_metadata
  * @returns {ModalView}
  */
-const getAskModal = ({ private_metadata }) => {
+const getAskModal = (private_metadata) => {
   return {
     type: "modal",
     private_metadata,

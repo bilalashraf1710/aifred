@@ -18,6 +18,7 @@ const { getElaborateOptionsModal } = require("../utils/blocks/askAnything/elabor
 const { sentimentResponses } = require("../utils/message")
 const { cloudWatch } = require("../services/cloudwatch.service")
 const { aaaMetaRepository } = require("../repositories/aaa-meta.repository")
+const { getRefineTextModal } = require("../utils/blocks/askAnything/refineBlocks")
 
 /**
  * @param {SlackCommandMiddlewareArgs & AllMiddlewareArgs} param
@@ -175,26 +176,10 @@ async function aaaChannelSelectSubmission({ view, ack, logger }) {
     const pm = JSON.parse(view?.private_metadata)
     const private_metadata = JSON.stringify({ ...pm, channel, messageContext })
 
-    let updateView
-    switch (pm.selectedOption) {
-      case SelectedOption.ASK:
-        updateView = getAskModal({ private_metadata })
-        break
-      case SelectedOption.CHAT:
-        return
-      case SelectedOption.CUSTOM_ACTIONS:
-      case SelectedOption.ELABORATE:
-        updateView = getElaborateOptionsModal(private_metadata)
-        break
-      case SelectedOption.TRANSLATE:
-        updateView = getSelectLanguageModal({ private_metadata, metaLanguage: pm.metaLanguage })
-        break
-      case SelectedOption.REFINE:
-      case SelectedOption.SUMMARIZE:
-      default:
-        updateView = getSelectLanguageModal({ private_metadata })
-    }
+    if (pm.selectedOption === SelectedOption.CHAT) return
 
+    const updateView = selectedOptionModal(pm.selectedOption, private_metadata)
+    if (!updateView) throw new Error(`No modalView found for ${pm.selectedOption}`)
     await ack({ response_action: "update", view: updateView })
   } catch (error) {
     logger.warn("channelSelectSubmissionView - Error:", error)
@@ -218,6 +203,23 @@ async function aaaReportResponse({ ack, view, context, logger }) {
     await cloudWatch.sendEvent("bugs", reportEvent)
   } catch (error) {
     logger.warn("aaaReportResponse - Error:", error)
+  }
+}
+
+function selectedOptionModal(option, private_metadata) {
+  switch (option) {
+    case SelectedOption.ASK:
+      return getAskModal(private_metadata)
+    case SelectedOption.ELABORATE:
+      return getElaborateOptionsModal(private_metadata)
+    case SelectedOption.TRANSLATE:
+      return getSelectLanguageModal(private_metadata)
+    case SelectedOption.REFINE:
+      return getRefineTextModal(private_metadata)
+    case SelectedOption.CUSTOM_ACTIONS:
+    case SelectedOption.SUMMARIZE:
+    default:
+      return
   }
 }
 

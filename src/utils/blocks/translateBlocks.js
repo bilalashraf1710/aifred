@@ -82,11 +82,12 @@ const getFreeTextBlock = (private_metadata, metaLanguage) => {
 
 /**
  * @description The Slack Block Kit for Language Select
- * @param {*} param
- * @param {string} param.private_metadata
+ * @param {string} private_metadata
  * @returns {ModalView}
  */
-const getSelectLanguageModal = ({ private_metadata, metaLanguage }) => {
+const getSelectLanguageModal = (private_metadata) => {
+  const { metaLanguage } = JSON.parse(private_metadata)
+
   return {
     type: "modal",
     callback_id: "translate_select_language_modal",

@@ -106,8 +106,10 @@ const askFlowSection = (flow) => (flow === "ask" ? [askChatSection] : [])
 const elaborateFlowSection = (flow) => (flow === "elaborate" ? elaborateMiddleSections : [])
 
 const getAskAifredAnswerModal = (elements = [], private_metadata, flow) => {
+  const title = getResultTitle(flow)
+  const description = getResultDescription(flow)
   const blocks = [
-    ...getResultDescription(flow),
+    { type: "section", text: { type: "mrkdwn", text: description } },
     ...getRichTextBlock({ flow, elements }),
     ...askFlowSection(flow),
     ...elaborateFlowSection(flow),
@@ -119,7 +121,7 @@ const getAskAifredAnswerModal = (elements = [], private_metadata, flow) => {
     private_metadata,
     callback_id: "aaa_result_modal",
     external_id: "aaa_result_modal_external",
-    title: getResultTitle(flow),
+    title: { type: "plain_text", text: title },
     submit: { type: "plain_text", text: "Send As Me, Alfred" },
     close: { type: "plain_text", text: "Close" },
     blocks,
