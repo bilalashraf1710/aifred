@@ -2,6 +2,7 @@ const { invokeAgainstTarget } = require("../../services/langChain")
 const { getMessagesFromContext, getEmptyMessageFromContext } = require("../../services/message.service")
 const { createZeroMessageSection } = require("../../utils/askAifredAnything")
 const { getAskAifredAnswerModal, getThinkingModal } = require("../../utils/blocks/askAnything/askAifredAnythingBlocks")
+const { getSummarizeBlock } = require("../../utils/blocks/askAnything/summarizeBlocks")
 
 const summarizeSubmissionHandler = async ({ ack, view, client, context }) => {
   const thinkingView = getThinkingModal()
