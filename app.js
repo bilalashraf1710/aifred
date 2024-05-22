@@ -76,6 +76,9 @@ module.exports = app
  */
 function AARegisterSummarizeListeners(app) {
   app.view("summarize_select", summarize.summarizeSubmissionHandler)
+  app.action("additional_options", acknowledge)
+  app.action("summary_style", acknowledge)
+  app.action("change_style_text_button", summarize.changeSummaryStyleHandler)
 }
 
 /**

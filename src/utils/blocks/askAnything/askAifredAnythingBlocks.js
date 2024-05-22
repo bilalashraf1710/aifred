@@ -2,6 +2,7 @@ const { Block, SectionBlock } = require("@slack/bolt")
 const { feedbackBlocks, getResultDescription, getResultTitle, getRichTextBlock, sendAsMeButtonBlock } = require("./askAifredResultBlocks")
 const { elaborateMiddleSections } = require("./elaborateBlocks")
 const { askChatSection } = require("./askBlocks")
+const { changeSummaryStyleBlocks } = require("./summarizeBlocks")
 
 /**
  * @param {object} param
@@ -105,12 +106,15 @@ const askFlowSection = (flow) => (flow === "ask" ? [askChatSection] : [])
 
 const elaborateFlowSection = (flow) => (flow === "elaborate" ? elaborateMiddleSections : [])
 
+const changeSummaryStyle = (flow) => (flow === "summarize" ? changeSummaryStyleBlocks : [])
+
 const getAskAifredAnswerModal = (elements = [], private_metadata, flow, channelName = "#xyz") => {
   const blocks = [
     ...getResultDescription(flow),
     ...getRichTextBlock({ flow, elements }),
     ...askFlowSection(flow),
     ...elaborateFlowSection(flow),
+    ...changeSummaryStyle(flow),
     ...feedbackBlocks,
     sendAsMeButtonBlock({ channelName }),
   ]

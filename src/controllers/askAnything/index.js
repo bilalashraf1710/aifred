@@ -78,16 +78,15 @@ async function aaaFlowSelected({ ack, view, body, logger, client }) {
 
     const private_metadata = JSON.stringify({ ...pm, selectedOption, metaLanguage, metaMessageContext })
     const showFreeText = selectedOption === SelectedOption.TRANSLATE
-    let updatedView
+
     if (selectedOption === SelectedOption.CHAT) {
       await ack()
       const userId = body.user.id
       await client.chat.postEphemeral({ user: userId, blocks: [chatMessageBlock], channel: userId })
       return
-    } else {
-      updatedView = getChannelSelectBlock({ private_metadata, type: pm.type, selectedOption, showFreeText, metaMessageContext })
     }
 
+    const updatedView = getChannelSelectBlock({ private_metadata, type: pm.type, selectedOption, showFreeText, metaMessageContext })
     await ack({ response_action: "update", view: updatedView })
   } catch (error) {
     logger.warn("askAlfredAnythingView - Error: ", error)

@@ -78,4 +78,22 @@ const getSummarizeBlock = ({ private_metadata }) => ({
   ],
 })
 
-module.exports = { getSummarizeBlock }
+const changeSummaryStyleBlocks = [
+  {
+    type: "section",
+    text: {
+      type: "mrkdwn",
+      text: "Would you like to change the style?\n_e.g. TLDR, Bullet Points, Story or Include Dates_",
+    },
+    accessory: {
+      type: "button",
+      text: {
+        type: "plain_text",
+        text: "Change Style, Alfred",
+      },
+      action_id: "change_style_text_button",
+    },
+  },
+]
+
+module.exports = { getSummarizeBlock, changeSummaryStyleBlocks }

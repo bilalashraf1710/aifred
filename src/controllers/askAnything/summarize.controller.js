@@ -34,4 +34,13 @@ const summarizeSubmissionHandler = async ({ ack, view, client, context }) => {
   await client.views.update({ external_id: thinkingView.external_id, view: updatedView })
 }
 
-module.exports = { summarizeSubmissionHandler }
+const changeSummaryStyleHandler = async ({ ack, body, client }) => {
+  await ack()
+
+  await client.views.update({
+    external_id: body.view.external_id,
+    view: getSummarizeBlock({ private_metadata: body.view.private_metadata }),
+  })
+}
+
+module.exports = { summarizeSubmissionHandler, changeSummaryStyleHandler }

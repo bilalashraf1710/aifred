@@ -10,6 +10,9 @@ const getResultTitle = (flow) => {
     case "elaborate":
       text = "Voilà, My Explanation"
       break
+    case "summarize":
+      text = "Voilà, Your Summary"
+      break
     default:
       text = "Voilà, Your Answer!"
   }
@@ -42,6 +45,9 @@ const getResultDescription = (flow) => {
     case "elaborate":
       text = "This is the elaborated text, I hope that it helps you understand better."
       break
+    case "summarize":
+      text = "I've condensed the information to give you a clear overview."
+
     default:
       text = "Here's your answer"
   }
@@ -57,6 +63,8 @@ const getRichBlockHeader = (flow) => {
       return "Elaborated Text"
     case "ask":
       return "Answer"
+    case "summarize":
+      return "Summarized Text"
     default:
       return "Answer"
   }
