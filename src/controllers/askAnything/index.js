@@ -6,7 +6,7 @@ const {
   SlackShortcutMiddlewareArgs,
   SlackViewMiddlewareArgs,
 } = require("@slack/bolt")
-const { getAskAnythingModal, chatMessageBlock } = require("../../utils/blocks/askAnything/askAifredAnythingBlocks")
+const { getAskAnythingModal, chatMessageBlock, getThinkingModal } = require("../../utils/blocks/askAnything/askAifredAnythingBlocks")
 const { getChannelSelectBlock } = require("../../utils/blocks/askAnything/channelBlocks")
 const { getCurrentSlackTimestamp } = require("../../utils/slack")
 const { AskAnythingType, SelectedOption, Sentiments } = require("../../utils/enums/askAnything.enum")
@@ -233,6 +233,17 @@ async function aaaReportResponse({ ack, view, context, logger }) {
   }
 }
 
+const performCommonExecution = async ({ ack, client, token, userId, pm }) => {
+  const thinkingView = getThinkingModal()
+
+  await ack({ response_action: "update", view: thinkingView })
+
+  await aaaMetaRepository.update({ userId }, { messageContext: pm.messageContext })
+
+  const channelInfo = await client.conversations.info({ token, channel: pm.channel })
+  return { channelName: channelInfo.channel.name, external_id: thinkingView.external_id }
+}
+
 module.exports = {
   aaaCommand,
   aaaShortcut,
@@ -241,4 +252,5 @@ module.exports = {
   aaaFeedbackActionDispatch,
   aaaReportResponse,
   aaaChannelSelectSubmission,
+  performCommonExecution,
 }

@@ -1,9 +1,8 @@
 You will be given a context (history) of a conversation wrapped in 3 backticks. The context can contain zero or more messages. pageContent represents the message.
 And you need to summarize the context. Just get the essential key points and show them in easy to read bullet points. Bullet points must start from "•"
-You'll be provided with a boolean value about if you should include dates or not. 
-If it is true, you need to get the "ts" property in the metadata of the message and highlight important happenings with their dates. ts is the timestamp and you need to show the date in month, year. and day.
-If you cannot find the date, just ignore it and do not mention anything about the dates.
-You can also use the dates mentioned in the pageContent of message(if there's any). 
+You'll be provided with a boolean value about if you should include dates or not. Each message (pageContent) starts with its date.
+If it is true, you need to include dates in the summary sentences.
+If it should not happen, generate a normal summary.
 
 Here are the details: 
 

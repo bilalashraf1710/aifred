@@ -3,6 +3,7 @@ const { BaseDocumentLoader } = require("langchain/document_loaders/base")
 
 const { MessageElement: ConvHistoryMessage } = require("@slack/web-api/dist/response/ConversationsHistoryResponse")
 const { MessageElement: ConvRepliesMessage } = require("@slack/web-api/dist/response/ConversationsRepliesResponse")
+const { fromUnixTime, format } = require("date-fns")
 
 /**
  * @description A class that extends the `BaseDocumentLoader` class. It represents a
@@ -48,8 +49,10 @@ class SlackMessageDocumentLoader extends BaseDocumentLoader {
         // Note that for Enterprise Grid, there will be user ids that cannot be identified by `users.list` - might need to
         // consider using `user.info` instead to fetch info for every user separately.
         // const username = message.bot_id ? "assistant" : "user"
+
+        const date = format(fromUnixTime(message.ts), "yyyy-MM-dd")
         return new Document({
-          pageContent: `${message.text}`,
+          pageContent: `${date} - ${message.text}`,
           metadata: {
             bot_id: message.bot_id,
             channel: message.channel,
@@ -57,6 +60,7 @@ class SlackMessageDocumentLoader extends BaseDocumentLoader {
             thread_ts: message.thread_ts,
             ts: message.ts,
             user: message.user,
+            date,
           },
         })
       })
