@@ -1,3 +1,4 @@
+const { aaaMetaRepository } = require("../../repositories/aaa-meta.repository")
 const { invokeAgainstTarget } = require("../../services/langChain")
 const { getMessagesFromContext, getEmptyMessageFromContext } = require("../../services/message.service")
 const { createZeroMessageSection } = require("../../utils/askAifredAnything")
@@ -13,6 +14,7 @@ const summarizeSubmissionHandler = async ({ ack, view, client, context, body }) 
   const pm = JSON.parse(private_metadata)
 
   //   const { channelName, external_id } = await performCommonExecution({ ack, client, token: context.userToken, userId: body.user.id, pm })
+  await aaaMetaRepository.update({ userId: body.user.id }, { messageContext: pm.messageContext })
 
   const selectedOption = view.state.values.summarize_options.summary_style.selected_option.value
   const summaryType = selectedOption === "tldr" ? "SummaryTLDR" : selectedOption === "bullet_points" ? "SummaryPoints" : "SummaryStory"
