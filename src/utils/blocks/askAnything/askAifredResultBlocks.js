@@ -1,5 +1,5 @@
 const { Block } = require("@slack/bolt")
-const { Sentiments } = require("../enums/askAnything.enum")
+const { Sentiments } = require("../../enums/askAnything.enum")
 
 const getResultTitle = (flow) => {
   let text

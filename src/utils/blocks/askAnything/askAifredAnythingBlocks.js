@@ -1,6 +1,6 @@
 const { Block, SectionBlock } = require("@slack/bolt")
 const { feedbackBlocks, getResultDescription, getResultTitle, getRichTextBlock, sendAsMeButtonBlock } = require("./askAifredResultBlocks")
-const { elaborateMiddleSections } = require("./askAnything/elaborateBlocks")
+const { elaborateMiddleSections } = require("./elaborateBlocks")
 const { askChatSection } = require("./askBlocks")
 
 /**

@@ -11,6 +11,7 @@ const chat = require("./src/controllers/chat.controller")
 const home = require("./src/controllers/home.controller")
 const customActions = require("./src/controllers/askAnything/custom-actions.controller")
 const elaborate = require("./src/controllers/askAnything/elaborate.controller")
+const summarize = require("./src/controllers/askAnything/summarize.controller")
 
 const askAnything = require("./src/controllers/askAnything")
 const {
@@ -69,6 +70,13 @@ registerHomeListeners(app)
 registerAskAnythingListeners(app)
 
 module.exports = app
+
+/**
+ * @param {App} app
+ */
+function AARegisterSummarizeListeners(app) {
+  app.view("summarize_select", summarize.summarizeSubmissionHandler)
+}
 
 /**
  * @param {App} app
@@ -175,6 +183,7 @@ function registerAskAnythingListeners(app) {
   AARegisterAskListeners(app)
   AARegisterElaborateListeners(app)
   AARegisterCustomActionListeners(app)
+  AARegisterSummarizeListeners(app)
 }
 
 /**

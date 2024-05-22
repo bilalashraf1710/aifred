@@ -6,20 +6,21 @@ const {
   SlackShortcutMiddlewareArgs,
   SlackViewMiddlewareArgs,
 } = require("@slack/bolt")
-const { getAskAnythingModal, chatMessageBlock } = require("../../utils/blocks/askAifredAnythingBlocks")
+const { getAskAnythingModal, chatMessageBlock } = require("../../utils/blocks/askAnything/askAifredAnythingBlocks")
 const { getChannelSelectBlock } = require("../../utils/blocks/askAnything/channelBlocks")
 const { getCurrentSlackTimestamp } = require("../../utils/slack")
 const { AskAnythingType, SelectedOption, Sentiments } = require("../../utils/enums/askAnything.enum")
-const { mkdContextBlock, getReportModal, getUpdatedResultModal } = require("../../utils/blocks/askAifredResultBlocks")
+const { mkdContextBlock, getReportModal, getUpdatedResultModal } = require("../../utils/blocks/askAnything/askAifredResultBlocks")
 const { sentimentRepository } = require("../../repositories/sentiment.repository")
-const { getAskModal } = require("../../utils/blocks/askBlocks")
-const { getSelectLanguageModal } = require("../../utils/blocks/translateBlocks")
+const { getAskModal } = require("../../utils/blocks/askAnything/askBlocks")
+const { getSelectLanguageModal } = require("../../utils/blocks/askAnything/translateBlocks")
 const { getElaborateOptionsModal } = require("../../utils/blocks/askAnything/elaborateBlocks")
 const { sentimentResponses } = require("../../utils/message")
 const { cloudWatch } = require("../../services/cloudwatch.service")
 const { aaaMetaRepository } = require("../../repositories/aaa-meta.repository")
 const { actionRepository } = require("../../repositories/action.repository")
 const { noActionBlock, getActionsModal } = require("../../utils/blocks/askAnything/customActionsBlocks")
+const { getSummarizeBlock } = require("../../utils/blocks/askAnything/summarizeBlocks")
 
 /**
  * @param {SlackCommandMiddlewareArgs & AllMiddlewareArgs} param
@@ -201,6 +202,8 @@ async function aaaChannelSelectSubmission({ view, ack, logger, body }) {
         break
       case SelectedOption.REFINE:
       case SelectedOption.SUMMARIZE:
+        updateView = getSummarizeBlock({ private_metadata })
+        break
       default:
         updateView = getSelectLanguageModal({ private_metadata })
     }

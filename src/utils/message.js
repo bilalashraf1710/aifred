@@ -35,6 +35,9 @@ const MessageTypes = Object.freeze({
   Translate: "Translate",
   AskInAskAnything: "AskInAskAnything",
   CustomActions: "CustomActions",
+  SummaryTLDR: "SummaryTLDR",
+  SummaryPoints: "SummaryPoints",
+  SummaryStory: "SummaryStory",
 })
 
 /**

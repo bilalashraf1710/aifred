@@ -1,5 +1,5 @@
-const { getThinkingModal } = require("../../utils/blocks/askAifredAnythingBlocks")
-const { getFreeTextBlock } = require("../../utils/blocks/translateBlocks")
+const { getThinkingModal } = require("../../utils/blocks/askAnything/askAifredAnythingBlocks")
+const { getFreeTextBlock } = require("../../utils/blocks/askAnything/translateBlocks")
 const { invokeAgainstTarget } = require("../../services/langChain")
 const { reverseOffsetSlackTimestamp, getCurrentSlackTimestamp } = require("../../utils/slack")
 const { AskAnythingType, MessageContext } = require("../../utils/enums/askAnything.enum")

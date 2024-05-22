@@ -15,6 +15,9 @@ const chatPrompt = requireText("../assets/prompts/initial/chatPrompt.txt", requi
 const translatePrompt = requireText("../assets/prompts/ask/translateITPrompt.txt", require)
 const askInAskAnythingPrompt = requireText("../assets/prompts/ask/askPrompt.txt", require)
 const customActionPrompt = requireText("../assets/prompts/ask/customActionPrompt.txt", require)
+const summaryTLDRPrompt = requireText("../assets/prompts/ask/summary/summaryTLDR.txt", require)
+const summaryBulletsPrompt = requireText("../assets/prompts/ask/summary/summaryBullets.txt", require)
+const summaryStoryPrompt = requireText("../assets/prompts/ask/summary/summaryStory.txt", require)
 
 /**
  * @description LLM agent that rephrases target text with given user instructions
@@ -81,6 +84,12 @@ class LLM {
         return askInAskAnythingPrompt
       case "CustomActions":
         return customActionPrompt
+      case "SummaryPoints":
+        return summaryBulletsPrompt
+      case "SummaryStory":
+        return summaryStoryPrompt
+      case "SummaryTLDR":
+        return summaryTLDRPrompt
       default:
         return rephrasePrompt
     }

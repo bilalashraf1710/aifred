@@ -1,9 +1,9 @@
 const { AllMiddlewareArgs, SlackActionMiddlewareArgs, SlackViewMiddlewareArgs } = require("@slack/bolt")
-const { getAskAifredAnswerModal, getThinkingModal } = require("../../utils/blocks/askAifredAnythingBlocks")
+const { getAskAifredAnswerModal, getThinkingModal } = require("../../utils/blocks/askAnything/askAifredAnythingBlocks")
 const { getMessagesFromContext, getEmptyMessageFromContext } = require("../../services/message.service")
 const { ElaboratePrompts } = require("../../utils/prompts/elaborate.prompts")
 const { invokeAgainstTarget } = require("../../services/langChain")
-const { getAskModal } = require("../../utils/blocks/askBlocks")
+const { getAskModal } = require("../../utils/blocks/askAnything/askBlocks")
 const { createZeroMessageSection } = require("../../utils/askAifredAnything")
 const { getElaborateOptionsModal } = require("../../utils/blocks/askAnything/elaborateBlocks")
 

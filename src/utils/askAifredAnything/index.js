@@ -1,5 +1,5 @@
 const { MessageContext } = require("../enums/askAnything.enum")
-const { getAskAifredAnswerModal } = require("../blocks/askAifredAnythingBlocks")
+const { getAskAifredAnswerModal } = require("../blocks/askAnything/askAifredAnythingBlocks")
 
 const getOuterElement = (user_id, text) => [createRichText(user_id, text)]
 

@@ -3,7 +3,7 @@ const { actionRepository } = require("../../repositories/action.repository")
 const { invokeAgainstTarget } = require("../../services/langChain")
 const { getMessagesFromContext, getEmptyMessageFromContext } = require("../../services/message.service")
 const { createZeroMessageSection } = require("../../utils/askAifredAnything")
-const { getAskAnythingModal, getThinkingModal, getAskAifredAnswerModal } = require("../../utils/blocks/askAifredAnythingBlocks")
+const { getAskAnythingModal, getThinkingModal, getAskAifredAnswerModal } = require("../../utils/blocks/askAnything/askAifredAnythingBlocks")
 const { getActionView } = require("../../utils/blocks/homeBlocks")
 
 const createNewAction = async ({ ack, body, client }) => {
