@@ -28,12 +28,6 @@ async function elaborateOptionsView({ ack, view, client, logger, context, body }
 
     const private_metadata = JSON.stringify({ ...pm, elaborateOption: option })
 
-    const elaborate = {
-      title: "Voilà, My Explanation",
-      header: "Elaborated Text",
-      description: "This is the elaborated text, I hope that it helps you understand better.",
-    }
-
     const elements = (await getElaborateResponse(client, context.userToken, private_metadata)) ?? []
 
     const updatedView = getAskAifredAnswerModal(elements, private_metadata, pm.selectedOption, channelName)
@@ -88,7 +82,7 @@ async function getElaborateResponse(client, token, private_metadata) {
     return [createZeroMessageSection(message)]
   }
 
-  let messages = result.flat(2)
+  const messages = result.flat(2)
 
   /** @type {keyof ElaboratePrompts} */
   const promptType = pm.elaborateOption
