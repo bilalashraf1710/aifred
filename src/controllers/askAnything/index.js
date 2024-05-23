@@ -6,19 +6,23 @@ const {
   SlackShortcutMiddlewareArgs,
   SlackViewMiddlewareArgs,
 } = require("@slack/bolt")
-const { getAskAnythingModal, chatMessageBlock } = require("../utils/blocks/askAifredAnythingBlocks")
-const { getChannelSelectBlock } = require("../utils/blocks/askAnything/channelBlocks")
-const { getCurrentSlackTimestamp } = require("../utils/slack")
-const { AskAnythingType, SelectedOption, Sentiments } = require("../utils/enums/askAnything.enum")
-const { mkdContextBlock, getReportModal, getUpdatedResultModal } = require("../utils/blocks/askAifredResultBlocks")
-const { sentimentRepository } = require("../repositories/sentiment.repository")
-const { getAskModal } = require("../utils/blocks/askBlocks")
-const { getSelectLanguageModal } = require("../utils/blocks/translateBlocks")
-const { getElaborateOptionsModal } = require("../utils/blocks/askAnything/elaborateBlocks")
-const { sentimentResponses } = require("../utils/message")
-const { cloudWatch } = require("../services/cloudwatch.service")
-const { aaaMetaRepository } = require("../repositories/aaa-meta.repository")
-const { getRefineTextModal } = require("../utils/blocks/askAnything/refineBlocks")
+const { getAskAnythingModal, chatMessageBlock, getThinkingModal } = require("../../utils/blocks/askAnything/askAifredAnythingBlocks")
+const { getChannelSelectBlock } = require("../../utils/blocks/askAnything/channelBlocks")
+const { getCurrentSlackTimestamp } = require("../../utils/slack")
+const { AskAnythingType, SelectedOption, Sentiments } = require("../../utils/enums/askAnything.enum")
+const { mkdContextBlock, getReportModal, getUpdatedResultModal } = require("../../utils/blocks/askAnything/askAifredResultBlocks")
+const { sentimentRepository } = require("../../repositories/sentiment.repository")
+const { getAskModal } = require("../../utils/blocks/askAnything/askBlocks")
+const { getSelectLanguageModal } = require("../../utils/blocks/askAnything/translateBlocks")
+const { getElaborateOptionsModal } = require("../../utils/blocks/askAnything/elaborateBlocks")
+const { sentimentResponses } = require("../../utils/message")
+const { cloudWatch } = require("../../services/cloudwatch.service")
+const { aaaMetaRepository } = require("../../repositories/aaa-meta.repository")
+const { actionRepository } = require("../../repositories/action.repository")
+const { noActionBlock, getActionsModal } = require("../../utils/blocks/askAnything/customActionsBlocks")
+const { getSummarizeBlock } = require("../../utils/blocks/askAnything/summarizeBlocks")
+const { getMessagesFromContext } = require("../../services/message.service")
+const { getRefineTextModal } = require("../../utils/blocks/askAnything/refineBlocks")
 
 /**
  * @param {SlackCommandMiddlewareArgs & AllMiddlewareArgs} param
@@ -167,7 +171,7 @@ async function aaaFeedbackActionDispatch({ ack, client, body, context, action, l
 /**
  * @param {SlackViewMiddlewareArgs & AllMiddlewareArgs} param
  */
-async function aaaChannelSelectSubmission({ view, ack, logger }) {
+async function aaaChannelSelectSubmission({ view, ack, logger, body }) {
   try {
     const values = view.state.values
     const channel = values.channel_select.channel_select_action.selected_conversation
@@ -178,7 +182,7 @@ async function aaaChannelSelectSubmission({ view, ack, logger }) {
 
     if (pm.selectedOption === SelectedOption.CHAT) return
 
-    const updateView = selectedOptionModal(pm.selectedOption, private_metadata)
+    const updateView = await selectedOptionModal(pm.selectedOption, private_metadata, body.user.id)
     if (!updateView) throw new Error(`No modalView found for ${pm.selectedOption}`)
     await ack({ response_action: "update", view: updateView })
   } catch (error) {
@@ -189,24 +193,46 @@ async function aaaChannelSelectSubmission({ view, ack, logger }) {
 /**
  * @param {SlackViewMiddlewareArgs & AllMiddlewareArgs} param
  */
-async function aaaReportResponse({ ack, view, context, logger }) {
+async function aaaReportResponse({ ack, view, context, logger, client }) {
   try {
     await ack()
 
-    const { sentimentId, selectedOption } = JSON.parse(view.private_metadata) ?? {}
+    const private_metadata = JSON.parse(view.private_metadata) ?? {}
 
     const values = view.state.values
     const message = values?.expected_result?.expected_result_input?.value
     const shouldShareTemporarilyFlag = values.should_share_temporarily.share_request_checkbox.selected_options.length > 0
+    const reportEvent = {
+      userId: context.userId,
+      sentimentId: private_metadata.sentimentId,
+      selectedOption: private_metadata.selectedOption,
+      message,
+      temporary_flag: shouldShareTemporarilyFlag,
+    }
 
-    const reportEvent = { userId: context.userId, sentimentId, selectedOption, message, temporary_flag: shouldShareTemporarilyFlag }
+    if (shouldShareTemporarilyFlag) {
+      const result = await getMessagesFromContext({ client, token: context.userToken, private_metadata })
+      reportEvent.context = result.flat(2)
+    }
+
     await cloudWatch.sendEvent("bugs", reportEvent)
   } catch (error) {
     logger.warn("aaaReportResponse - Error:", error)
   }
 }
 
-function selectedOptionModal(option, private_metadata) {
+const getCustomActionsModal = async (userId, private_metadata) => {
+  const actions = await actionRepository.query({ userId })
+  actions.sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt))
+
+  if (!actions.length) {
+    return noActionBlock(private_metadata)
+  } else {
+    return getActionsModal({ actions, private_metadata })
+  }
+}
+
+async function selectedOptionModal(option, private_metadata, userId) {
   switch (option) {
     case SelectedOption.ASK:
       return getAskModal(private_metadata)
@@ -218,9 +244,25 @@ function selectedOptionModal(option, private_metadata) {
       return getRefineTextModal(private_metadata)
     case SelectedOption.CUSTOM_ACTIONS:
     case SelectedOption.SUMMARIZE:
+      return getSummarizeBlock(private_metadata)
+    case SelectedOption.CUSTOM_ACTIONS:
+      return await getCustomActionsModal(userId, private_metadata)
     default:
       return
   }
+}
+async function showThinkingModalAndUpdateContext({ ack, userId, metaPayload }) {
+  const thinkingView = getThinkingModal()
+  await ack({ response_action: "update", view: thinkingView })
+
+  await aaaMetaRepository.update({ userId }, metaPayload)
+  return thinkingView.external_id
+}
+
+async function performCommonExecution({ ack, client, token, userId, pm, metaPayload }) {
+  const external_id = await showThinkingModalAndUpdateContext({ ack, userId, metaPayload })
+  const channelInfo = await client.conversations.info({ token, channel: pm.channel })
+  return { channelName: channelInfo.channel.name, external_id }
 }
 
 module.exports = {
@@ -231,4 +273,6 @@ module.exports = {
   aaaFeedbackActionDispatch,
   aaaReportResponse,
   aaaChannelSelectSubmission,
+  performCommonExecution,
+  showThinkingModalAndUpdateContext,
 }

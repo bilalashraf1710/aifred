@@ -34,6 +34,10 @@ const MessageTypes = Object.freeze({
   AIfredChat: "AIfredChat",
   Translate: "Translate",
   AskInAskAnything: "AskInAskAnything",
+  CustomActions: "CustomActions",
+  SummaryTLDR: "SummaryTLDR",
+  SummaryPoints: "SummaryPoints",
+  SummaryStory: "SummaryStory",
 })
 
 /**

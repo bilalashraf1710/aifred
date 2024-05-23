@@ -134,10 +134,10 @@ async function saveAction({ ack, body, context, client, logger }) {
     await ack()
 
     const actionData = body.view.state.values
-    const name = actionData.name_input.name_input_action.value.trim()
-    const description = actionData.short_description_input.short_description_input_action.value.trim()
-    const prompt = actionData.instructions_input.plain_text_input_action.value.trim()
-    const outputFormat = actionData.output_format.format_input.value.trim()
+    const name = actionData.name_input.name_input_action.value?.trim()
+    const description = actionData.short_description_input.short_description_input_action.value?.trim()
+    const prompt = actionData.instructions_input.plain_text_input_action.value?.trim()
+    const outputFormat = actionData.output_format.format_input.value?.trim()
 
     await actionRepository.put({ userId: context.userId, name, description, prompt, outputFormat })
     await publishHomeView(context.userId, client)
@@ -208,6 +208,7 @@ async function publishHomeView(userId, client) {
     actionRepository.query({ userId }),
     instructionRepository.query({ userId }),
   ])
+  actions.sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt))
 
   const actionBlocks = getActionBlocks(actions)
   const instructionBlocks = getInstructionBlocks(instructions)

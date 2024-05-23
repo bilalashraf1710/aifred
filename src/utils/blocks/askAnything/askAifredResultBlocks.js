@@ -1,5 +1,5 @@
 const { Block, ActionsBlock, ContextBlock, ModalView, RichTextInput } = require("@slack/bolt")
-const { SelectedOption, Sentiments } = require("../enums/askAnything.enum")
+const { Sentiments, SelectedOption } = require("../../enums/askAnything.enum")
 
 /**
  * @param {SelectedOption} option
@@ -12,6 +12,9 @@ const getResultTitle = (option) => {
     case "refine":
       return "Voilà, My Suggestion"
     case "translate":
+      return "Voilà, My Translation"
+    case "summarize":
+      return "Voilà, Your Summary"
     default:
       return "Voilà, Your Answer!"
   }
@@ -29,6 +32,8 @@ const getResultDescription = (option) => {
       return "Here is the response for your question.\nIf there's anything more you need, just let me know!"
     case "elaborate":
       return "This is the elaborated text, I hope that it helps you understand better."
+    case "summarize":
+      return "I've condensed the information to give you a clear overview."
     default:
       return "Here's your answer"
   }
@@ -45,6 +50,9 @@ const getRichBlockHeader = (option) => {
     case "elaborate":
       return "Elaborated Text"
     case "ask":
+      return "Answer"
+    case "summarize":
+      return "Summarized Text"
     default:
       return "Answer"
   }
@@ -99,15 +107,15 @@ const feedbackBlocks = [
 ]
 
 /** @type {Block} */
-const sendAsMeButtonBlock = {
+const sendAsMeButtonBlock = ({ channelName }) => ({
   type: "context",
   elements: [
     {
       type: "mrkdwn",
-      text: "If you click *Send As Me, Alfred*, I'll post the text in the Slack channel *#xyz* as a *Reply in thread* written by you. It won't appear as me, Alfred, your AI-butler.",
+      text: `If you click *Send As Me, Alfred*, I'll post the text in the Slack channel *${channelName}* as a *Reply in thread* written by you. It won't appear as me, Alfred, your AI-butler.`,
     },
   ],
-}
+})
 
 /**
  * @param {string} text

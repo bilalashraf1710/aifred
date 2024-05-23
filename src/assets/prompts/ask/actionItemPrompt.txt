@@ -1,1 +1,0 @@
-Create action item list with tasks and assignees

@@ -1,4 +1,4 @@
-const { Block, ModalView } = require("@slack/bolt")
+const { SectionBlock, ModalView } = require("@slack/bolt")
 
 /**
  * @param {string} private_metadata
@@ -8,7 +8,6 @@ function getElaborateOptionsModal(private_metadata) {
   return {
     type: "modal",
     callback_id: "elaborate_options_modal",
-    external_id: "elaborate_option_external",
     private_metadata,
     title: { type: "plain_text", text: "Alfred...Whaaat?", emoji: true },
     submit: { type: "plain_text", text: "Explain, Alfred", emoji: true },
@@ -16,6 +15,7 @@ function getElaborateOptionsModal(private_metadata) {
     blocks: [
       {
         type: "section",
+        block_id: "elaborate_options",
         text: {
           type: "mrkdwn",
           text: "Choose how you'd like me to clarify information.\nPick an option below to tailor explanations to your needs:",
@@ -66,7 +66,7 @@ function getElaborateOptionsModal(private_metadata) {
   }
 }
 
-/** @type {Block[]} */
+/** @type {SectionBlock[]} */
 const elaborateMiddleSections = [
   {
     type: "section",

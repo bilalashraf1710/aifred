@@ -1,18 +1,16 @@
-const { getThinkingModal } = require("../utils/blocks/askAifredAnythingBlocks")
-const { getFreeTextBlock } = require("../utils/blocks/translateBlocks")
-const { invokeAgainstTarget } = require("../services/langChain")
-const { reverseOffsetSlackTimestamp, getCurrentSlackTimestamp } = require("../utils/slack")
-const { AskAnythingType, MessageContext } = require("../utils/enums/askAnything.enum")
-const { dynamoDB } = require("../services/dynamo.service")
-const { getThreadReplies, getAllThreads } = require("../services/message.service")
-const { createRichText, getOuterElement, noDataView, updateView, createZeroMessageSection } = require("../utils/askAifredAnything/index")
-const { aaaMetaRepository } = require("../repositories/aaa-meta.repository")
+const { getFreeTextBlock } = require("../../utils/blocks/askAnything/translateBlocks")
+const { invokeAgainstTarget } = require("../../services/langChain")
+const { reverseOffsetSlackTimestamp, getCurrentSlackTimestamp } = require("../../utils/slack")
+const { AskAnythingType, MessageContext } = require("../../utils/enums/askAnything.enum")
+const { dynamoDB } = require("../../services/dynamo.service")
+const { getThreadReplies, getAllThreads } = require("../../services/message.service")
+const { createRichText, getOuterElement, noDataView, updateView, createZeroMessageSection } = require("../../utils/askAifredAnything/index")
+const { showThinkingModalAndUpdateContext } = require(".")
 
 async function translationFreeTextActionDispatch({ ack, client, body, view }) {
   try {
     await ack()
-
-    const channel = body?.view?.state?.values?.aaa_channel_select?.channel_select_action?.selected_conversation
+    const channel = body?.view?.state?.values?.channel_select?.channel_select_action?.selected_conversation
 
     const pm = JSON.parse(body?.view?.private_metadata || "{}")
     const private_metadata = JSON.stringify({ ...pm, isFreeText: true, channel })
@@ -24,11 +22,8 @@ async function translationFreeTextActionDispatch({ ack, client, body, view }) {
   }
 }
 
-async function translationFreeTextSubmissionHandler({ view, ack, body, client }) {
+async function translationFreeTextSubmissionHandler({ view, ack, body, client, context }) {
   try {
-    const thinkingView = getThinkingModal()
-    await ack({ response_action: "update", view: thinkingView })
-
     const values = view.state.values
     const text = values.free_text?.plain_text_input_action?.value
     const language = values.language_to.language_to_select.selected_option.text.text
@@ -36,7 +31,11 @@ async function translationFreeTextSubmissionHandler({ view, ack, body, client })
     const ts = getCurrentSlackTimestamp()
     const private_metadata = JSON.parse(view?.private_metadata)
 
-    await aaaMetaRepository.update({ userId: body.user.id }, { language })
+    const external_id = await showThinkingModalAndUpdateContext({
+      ack,
+      userId: body.user.id,
+      metaPayload: { language },
+    })
 
     const translation = await invokeAgainstTarget(
       { text: "" },
@@ -50,7 +49,7 @@ async function translationFreeTextSubmissionHandler({ view, ack, body, client })
 
     await dynamoDB.putItem("Responses-dev", { ts, userId: body.user.id, response: JSON.stringify(elements) })
 
-    await updateView({ client, external_id: thinkingView.external_id, private_metadata, elements })
+    await updateView({ client, external_id, private_metadata, elements, token: context.userToken })
   } catch (e) {
     console.log("Error Occurred in translationFreeTextSubmissionHandler:", e)
   }
@@ -77,7 +76,7 @@ const translationShortcutHandler = async ({ client, context, private_metadata, u
   const innerElement = translationCreateNestedListElements(replies, answer)
   elements.push(innerElement)
 
-  await updateView({ client, external_id, private_metadata, elements })
+  await updateView({ client, external_id, private_metadata, elements, token: context.userToken })
 }
 
 const translationLast7DaysHandler = async ({ client, context, private_metadata, userId, external_id }) => {
@@ -89,7 +88,7 @@ const translationLast7DaysHandler = async ({ client, context, private_metadata, 
     inclusive: true,
   })
 
-  if (!conversation.messages.length) await noDataView({ client, external_id, private_metadata })
+  if (!conversation.messages.length) await noDataView({ client, external_id, private_metadata, token: context.userToken })
   else {
     conversation.messages.reverse()
 
@@ -100,12 +99,12 @@ const translationLast7DaysHandler = async ({ client, context, private_metadata, 
     const newTranslation = await Promise.all(promises)
     const elements = newTranslation.map((text, ind) => createRichText(conversation.messages[ind].user, text))
 
-    await updateView({ client, external_id, private_metadata, elements })
+    await updateView({ client, external_id, private_metadata, elements, token: context.userToken })
   }
 }
 
-const translationUnreadAndLatestHandler = async ({ client, private_metadata, conversation, external_id, userId }) => {
-  if (!conversation.messages.length) await noDataView({ client, external_id, private_metadata })
+const translationUnreadAndLatestHandler = async ({ client, private_metadata, conversation, external_id, context }) => {
+  if (!conversation.messages.length) await noDataView({ client, external_id, private_metadata, token: context.userToken })
   else {
     conversation.messages.reverse()
 
@@ -129,23 +128,23 @@ const translationUnreadAndLatestHandler = async ({ client, private_metadata, con
       elements.push(outerElement, { type: "rich_text_list", elements: innerElement, indent: 1, style: "bullet" })
     }
 
-    await updateView({ client, external_id, private_metadata, elements })
+    await updateView({ client, external_id, private_metadata, elements, token: context.userToken })
   }
 }
 
 async function translationGenerateResults({ view, ack, body, client, context }) {
   try {
-    const thinkingView = getThinkingModal()
-    await ack({ response_action: "update", view: thinkingView })
-
     const language = view.state.values.language_to.language_to_select.selected_option.text.text
     const private_metadata = JSON.parse(view.private_metadata)
     private_metadata.language = language
 
-    const external_id = thinkingView.external_id
     const userId = body.user.id
 
-    await aaaMetaRepository.update({ userId }, { language, messageContext: private_metadata.messageContext })
+    const external_id = await showThinkingModalAndUpdateContext({
+      ack,
+      userId: body.user.id,
+      metaPayload: { language, messageContext: private_metadata.messageContext },
+    })
 
     if (private_metadata.type === AskAnythingType.MESSAGE) {
       await translationShortcutHandler({ client, context, private_metadata, userId, external_id })
