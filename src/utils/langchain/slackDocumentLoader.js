@@ -50,7 +50,7 @@ class SlackMessageDocumentLoader extends BaseDocumentLoader {
         // consider using `user.info` instead to fetch info for every user separately.
         // const username = message.bot_id ? "assistant" : "user"
 
-        const date = format(fromUnixTime(message.ts), "yyyy-MM-dd")
+        const date = format(fromUnixTime(message.ts), "dd MMMM, yyyy")
         return new Document({
           pageContent: `${date} - ${message.text}`,
           metadata: {

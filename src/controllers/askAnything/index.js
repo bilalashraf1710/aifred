@@ -21,6 +21,7 @@ const { aaaMetaRepository } = require("../../repositories/aaa-meta.repository")
 const { actionRepository } = require("../../repositories/action.repository")
 const { noActionBlock, getActionsModal } = require("../../utils/blocks/askAnything/customActionsBlocks")
 const { getSummarizeBlock } = require("../../utils/blocks/askAnything/summarizeBlocks")
+const { getMessagesFromContext } = require("../../services/message.service")
 
 /**
  * @param {SlackCommandMiddlewareArgs & AllMiddlewareArgs} param
@@ -218,17 +219,28 @@ async function aaaChannelSelectSubmission({ view, ack, logger, body }) {
 /**
  * @param {SlackViewMiddlewareArgs & AllMiddlewareArgs} param
  */
-async function aaaReportResponse({ ack, view, context, logger }) {
+async function aaaReportResponse({ ack, view, context, logger, client }) {
   try {
     await ack()
 
-    const { sentimentId, selectedOption } = JSON.parse(view.private_metadata) ?? {}
+    const private_metadata = JSON.parse(view.private_metadata) ?? {}
 
     const values = view.state.values
     const message = values?.expected_result?.expected_result_input?.value
     const shouldShareTemporarilyFlag = values.should_share_temporarily.share_request_checkbox.selected_options.length > 0
+    const reportEvent = {
+      userId: context.userId,
+      sentimentId: private_metadata.sentimentId,
+      selectedOption: private_metadata.selectedOption,
+      message,
+      temporary_flag: shouldShareTemporarilyFlag,
+    }
 
-    const reportEvent = { userId: context.userId, sentimentId, selectedOption, message, temporary_flag: shouldShareTemporarilyFlag }
+    if (shouldShareTemporarilyFlag) {
+      const result = await getMessagesFromContext({ client, token: context.userToken, private_metadata })
+      reportEvent.context = result.flat(2)
+    }
+
     await cloudWatch.sendEvent("bugs", reportEvent)
   } catch (error) {
     logger.warn("aaaReportResponse - Error:", error)
