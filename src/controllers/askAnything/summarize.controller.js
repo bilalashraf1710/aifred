@@ -5,6 +5,12 @@ const { createZeroMessageSection } = require("../../utils/askAifredAnything")
 const { getAskAifredAnswerModal } = require("../../utils/blocks/askAnything/askAifredAnythingBlocks")
 const { getSummarizeBlock } = require("../../utils/blocks/askAnything/summarizeBlocks")
 
+const summaryOptions = Object.freeze({
+  tldr: "SummaryTLDR",
+  bullet_points: "SummaryPoints",
+  full_narrative: "SummaryStory",
+})
+
 const summarizeSubmissionHandler = async ({ ack, view, client, context, body }) => {
   const private_metadata = view.private_metadata
   const pm = JSON.parse(private_metadata)
@@ -19,10 +25,8 @@ const summarizeSubmissionHandler = async ({ ack, view, client, context, body }) 
   })
 
   const selectedOption = view.state.values.summarize_options.summary_style.selected_option.value
-  const summaryType = selectedOption === "tldr" ? "SummaryTLDR" : selectedOption === "bullet_points" ? "SummaryPoints" : "SummaryStory"
-
-  const isDateIncluded = view.state.values.date_checkbox.additional_options.selected_options.length > 0
-  console.log("\n\n\nprivate_metadata: ", private_metadata)
+  const summaryType = summaryOptions[selectedOption]
+  const isDateIncluded = view.state.values.date_checkbox.additional_options.selected_options.length > 0 ? "Yes" : "No"
 
   const result = await getMessagesFromContext({ client, token: context.userToken, private_metadata: pm })
   let elements
@@ -31,7 +35,7 @@ const summarizeSubmissionHandler = async ({ ack, view, client, context, body }) 
     elements = [createZeroMessageSection(message)]
   } else {
     let messages = result.flat(2)
-    const response = await invokeAgainstTarget({ text: "" }, messages, summaryType, isDateIncluded ? "Yes" : "No")
+    const response = await invokeAgainstTarget({ text: "" }, messages, summaryType, isDateIncluded)
 
     elements = response.split("\n").map((res) => createZeroMessageSection(`${res}\n`)) ?? []
   }
