@@ -1,9 +1,9 @@
-const { aaaMetaRepository } = require("../../repositories/aaa-meta.repository")
+const { performCommonExecution } = require(".")
 const { actionRepository } = require("../../repositories/action.repository")
 const { invokeAgainstTarget } = require("../../services/langChain")
 const { getMessagesFromContext, getEmptyMessageFromContext } = require("../../services/message.service")
 const { createZeroMessageSection } = require("../../utils/askAifredAnything")
-const { getAskAnythingModal, getThinkingModal, getAskAifredAnswerModal } = require("../../utils/blocks/askAnything/askAifredAnythingBlocks")
+const { getAskAnythingModal, getAskAifredAnswerModal } = require("../../utils/blocks/askAnything/askAifredAnythingBlocks")
 const { getActionView } = require("../../utils/blocks/homeBlocks")
 
 const createNewAction = async ({ ack, body, client }) => {
@@ -31,13 +31,20 @@ const backToMainScreen = async ({ ack, body, client }) => {
 }
 
 const getCustomActionResult = async ({ ack, view, body, client, context }) => {
-  const thinkingView = getThinkingModal()
-  await ack({ response_action: "update", view: thinkingView })
+  const pm = JSON.parse(view.private_metadata)
+
+  const { channelName, external_id } = await performCommonExecution({
+    ack,
+    client,
+    token: context.userToken,
+    userId: body.user.id,
+    pm,
+    metaPayload: { messageContext: pm.messageContext || "" },
+  })
 
   const actionId = view.state.values.custom_action_list.list_actions.selected_option.value
 
   const private_metadata = view.private_metadata
-  const pm = JSON.parse(view.private_metadata)
 
   const result = await getMessagesFromContext({ client, token: context.userToken, private_metadata: pm })
   let elements
@@ -51,11 +58,9 @@ const getCustomActionResult = async ({ ack, view, body, client, context }) => {
     const response = await invokeAgainstTarget({ text: "" }, messages, "CustomActions", prompt)
     elements = response.split("\n").map((res) => createZeroMessageSection(`${res}\n`)) ?? []
   }
-  await aaaMetaRepository.update({ userId: body.user.id }, { messageContext: pm.messageContext || "" })
 
-  const channelInfo = await client.conversations.info({ token: context.userToken, channel: pm.channel })
-  const updatedView = getAskAifredAnswerModal(elements, private_metadata, pm.selectedOption, channelInfo.channel.name)
-  await client.views.update({ external_id: thinkingView.external_id, view: updatedView })
+  const updatedView = getAskAifredAnswerModal(elements, private_metadata, pm.selectedOption, channelName)
+  await client.views.update({ external_id, view: updatedView })
 }
 
 module.exports = { createNewAction, backToMainScreen, getCustomActionResult }

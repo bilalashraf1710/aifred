@@ -1,4 +1,3 @@
-const { getThinkingModal } = require("../../utils/blocks/askAnything/askAifredAnythingBlocks")
 const { getFreeTextBlock } = require("../../utils/blocks/askAnything/translateBlocks")
 const { invokeAgainstTarget } = require("../../services/langChain")
 const { reverseOffsetSlackTimestamp, getCurrentSlackTimestamp } = require("../../utils/slack")
@@ -6,7 +5,7 @@ const { AskAnythingType, MessageContext } = require("../../utils/enums/askAnythi
 const { dynamoDB } = require("../../services/dynamo.service")
 const { getThreadReplies, getAllThreads } = require("../../services/message.service")
 const { createRichText, getOuterElement, noDataView, updateView, createZeroMessageSection } = require("../../utils/askAifredAnything/index")
-const { aaaMetaRepository } = require("../../repositories/aaa-meta.repository")
+const { showThinkingModalAndUpdateContext } = require(".")
 
 async function translationFreeTextActionDispatch({ ack, client, body, view }) {
   try {
@@ -25,9 +24,6 @@ async function translationFreeTextActionDispatch({ ack, client, body, view }) {
 
 async function translationFreeTextSubmissionHandler({ view, ack, body, client, context }) {
   try {
-    const thinkingView = getThinkingModal()
-    await ack({ response_action: "update", view: thinkingView })
-
     const values = view.state.values
     const text = values.free_text?.plain_text_input_action?.value
     const language = values.language_to.language_to_select.selected_option.text.text
@@ -35,7 +31,11 @@ async function translationFreeTextSubmissionHandler({ view, ack, body, client, c
     const ts = getCurrentSlackTimestamp()
     const private_metadata = JSON.parse(view?.private_metadata)
 
-    await aaaMetaRepository.update({ userId: body.user.id }, { language })
+    const external_id = await showThinkingModalAndUpdateContext({
+      ack,
+      userId: body.user.id,
+      metaPayload: { language },
+    })
 
     const translation = await invokeAgainstTarget(
       { text: "" },
@@ -49,7 +49,7 @@ async function translationFreeTextSubmissionHandler({ view, ack, body, client, c
 
     await dynamoDB.putItem("Responses-dev", { ts, userId: body.user.id, response: JSON.stringify(elements) })
 
-    await updateView({ client, external_id: thinkingView.external_id, private_metadata, elements, token: context.userToken })
+    await updateView({ client, external_id, private_metadata, elements, token: context.userToken })
   } catch (e) {
     console.log("Error Occurred in translationFreeTextSubmissionHandler:", e)
   }
@@ -134,17 +134,17 @@ const translationUnreadAndLatestHandler = async ({ client, private_metadata, con
 
 async function translationGenerateResults({ view, ack, body, client, context }) {
   try {
-    const thinkingView = getThinkingModal()
-    await ack({ response_action: "update", view: thinkingView })
-
     const language = view.state.values.language_to.language_to_select.selected_option.text.text
     const private_metadata = JSON.parse(view.private_metadata)
     private_metadata.language = language
 
-    const external_id = thinkingView.external_id
     const userId = body.user.id
 
-    await aaaMetaRepository.update({ userId }, { language, messageContext: private_metadata.messageContext })
+    const external_id = await showThinkingModalAndUpdateContext({
+      ack,
+      userId: body.user.id,
+      metaPayload: { language, messageContext: private_metadata.messageContext },
+    })
 
     if (private_metadata.type === AskAnythingType.MESSAGE) {
       await translationShortcutHandler({ client, context, private_metadata, userId, external_id })

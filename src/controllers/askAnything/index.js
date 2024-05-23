@@ -187,6 +187,8 @@ async function aaaChannelSelectSubmission({ view, ack, logger, body }) {
         return
       case SelectedOption.CUSTOM_ACTIONS:
         const actions = await actionRepository.query({ userId: body.user.id })
+        actions.sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt))
+
         if (!actions.length) {
           updateView = noActionBlock(private_metadata)
         } else {
@@ -233,15 +235,18 @@ async function aaaReportResponse({ ack, view, context, logger }) {
   }
 }
 
-const performCommonExecution = async ({ ack, client, token, userId, pm }) => {
+async function showThinkingModalAndUpdateContext({ ack, userId, metaPayload }) {
   const thinkingView = getThinkingModal()
-
   await ack({ response_action: "update", view: thinkingView })
 
-  await aaaMetaRepository.update({ userId }, { messageContext: pm.messageContext })
+  await aaaMetaRepository.update({ userId }, metaPayload)
+  return thinkingView.external_id
+}
 
+async function performCommonExecution({ ack, client, token, userId, pm, metaPayload }) {
+  const external_id = await showThinkingModalAndUpdateContext({ ack, userId, metaPayload })
   const channelInfo = await client.conversations.info({ token, channel: pm.channel })
-  return { channelName: channelInfo.channel.name, external_id: thinkingView.external_id }
+  return { channelName: channelInfo.channel.name, external_id }
 }
 
 module.exports = {
@@ -253,4 +258,5 @@ module.exports = {
   aaaReportResponse,
   aaaChannelSelectSubmission,
   performCommonExecution,
+  showThinkingModalAndUpdateContext,
 }

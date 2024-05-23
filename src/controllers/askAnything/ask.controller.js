@@ -6,7 +6,7 @@ const { AskAnythingType, MessageContext } = require("../../utils/enums/askAnythi
 const { getAskModal } = require("../../utils/blocks/askAnything/askBlocks")
 const { getThreadReplies, getAllThreads } = require("../../services/message.service")
 const { getOuterElement, noDataView, updateView } = require("../../utils/askAifredAnything/index")
-const { aaaMetaRepository } = require("../../repositories/aaa-meta.repository")
+const { showThinkingModalAndUpdateContext } = require(".")
 
 const askShortcutHandler = async ({ client, context, private_metadata, userId, external_id }) => {
   const replies = await getThreadReplies({ client, token: context.userToken, private_metadata })
@@ -64,18 +64,19 @@ const askLast7DaysHandler = async ({ client, context, private_metadata, userId, 
  */
 async function askFlowSubmission({ client, context, ack, view, body }) {
   try {
-    const thinkingView = getThinkingModal()
-    await ack({ response_action: "update", view: thinkingView })
-
     const question = view.state.values.question_input.question_input_action.value
 
     const private_metadata = JSON.parse(view.private_metadata)
     private_metadata.question = question
 
-    await aaaMetaRepository.update({ userId: body.user.id }, { messageContext: private_metadata.messageContext })
+    const external_id = await showThinkingModalAndUpdateContext({
+      ack,
+      userId: body.user.id,
+      metaPayload: { messageContext: private_metadata.messageContext },
+    })
 
     if (private_metadata.type === AskAnythingType.MESSAGE) {
-      await askShortcutHandler({ client, context, private_metadata, userId: body.user.id, external_id: thinkingView.external_id })
+      await askShortcutHandler({ client, context, private_metadata, userId: body.user.id, external_id })
     } else {
       if (private_metadata.messageContext === MessageContext.UNREAD_MESSAGES) {
         const result = await client.conversations.info({
@@ -93,7 +94,7 @@ async function askFlowSubmission({ client, context, ack, view, body }) {
           client,
           private_metadata,
           conversation,
-          external_id: thinkingView.external_id,
+          external_id,
           userId: body.user.id,
           context,
         })
@@ -109,12 +110,12 @@ async function askFlowSubmission({ client, context, ack, view, body }) {
           client,
           private_metadata,
           conversation,
-          external_id: thinkingView.external_id,
+          external_id,
           userId: body.user.id,
           context,
         })
       } else if (private_metadata.messageContext === MessageContext.LAST_7_DAYS) {
-        await askLast7DaysHandler({ client, context, private_metadata, userId: body.user.id, external_id: thinkingView.external_id })
+        await askLast7DaysHandler({ client, context, private_metadata, userId: body.user.id, external_id })
       }
     }
   } catch (error) {

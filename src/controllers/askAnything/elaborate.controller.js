@@ -6,18 +6,26 @@ const { invokeAgainstTarget } = require("../../services/langChain")
 const { getAskModal } = require("../../utils/blocks/askAnything/askBlocks")
 const { createZeroMessageSection } = require("../../utils/askAifredAnything")
 const { getElaborateOptionsModal } = require("../../utils/blocks/askAnything/elaborateBlocks")
+const { performCommonExecution } = require(".")
 
 /**
  * @param {SlackViewMiddlewareArgs & AllMiddlewareArgs} view
  */
-async function elaborateOptionsView({ ack, view, client, logger, context }) {
+async function elaborateOptionsView({ ack, view, client, logger, context, body }) {
   try {
-    const thinkingView = getThinkingModal()
-    await ack({ response_action: "update", view: thinkingView })
+    const pm = JSON.parse(view.private_metadata)
+
+    const { channelName, external_id } = await performCommonExecution({
+      ack,
+      client,
+      token: context.userToken,
+      userId: body.user.id,
+      pm,
+      metaPayload: { messageContext: pm.messageContext || "" },
+    })
 
     const option = view.state.values.elaborate_options.elaborate_option_select.selected_option.value
 
-    const pm = JSON.parse(view.private_metadata)
     const private_metadata = JSON.stringify({ ...pm, elaborateOption: option })
 
     const elaborate = {
@@ -28,9 +36,8 @@ async function elaborateOptionsView({ ack, view, client, logger, context }) {
 
     const elements = (await getElaborateResponse(client, context.userToken, private_metadata)) ?? []
 
-    const channelInfo = await client.conversations.info({ token: context.userToken, channel: pm.channel })
-    const updatedView = getAskAifredAnswerModal(elements, private_metadata, pm.selectedOption, channelInfo.channel.name)
-    await client.views.update({ external_id: thinkingView.external_id, view: updatedView })
+    const updatedView = getAskAifredAnswerModal(elements, private_metadata, pm.selectedOption, channelName)
+    await client.views.update({ external_id, view: updatedView })
   } catch (error) {
     logger.warn("elaborateOptionsView - Error: ", error)
   }
