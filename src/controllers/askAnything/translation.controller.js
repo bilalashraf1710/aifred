@@ -156,7 +156,7 @@ async function translationGenerateResults({ view, ack, body, client, context }) 
           inclusive: false,
         })
 
-        await translationUnreadAndLatestHandler({ client, private_metadata, conversation, external_id, userId })
+        await translationUnreadAndLatestHandler({ client, private_metadata, conversation, external_id, context })
       } else if (private_metadata.messageContext === MessageContext.LAST_7_DAYS) {
         await translationLast7DaysHandler({ client, context, private_metadata, userId, external_id })
       } else if (private_metadata.messageContext === MessageContext.LATEST_MESSAGES) {
@@ -167,7 +167,7 @@ async function translationGenerateResults({ view, ack, body, client, context }) 
           inclusive: true,
         })
 
-        await translationUnreadAndLatestHandler({ client, private_metadata, conversation, external_id, userId })
+        await translationUnreadAndLatestHandler({ client, private_metadata, conversation, external_id, context })
       }
     }
   } catch (error) {
