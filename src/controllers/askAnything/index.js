@@ -108,7 +108,8 @@ async function aaaSendAsMeAifred({ ack, view, client, context, body, logger }) {
     if (!element) return
 
     const blocks = [element]
-    const token = context.userToken
+
+    const token = private_metadata.selectedOption === SelectedOption.SUMMARIZE ? context.botToken : context.userToken
 
     if (private_metadata?.isFreeText) {
       await client.chat.postMessage({ channel: private_metadata.channel || "", blocks, token })
