@@ -41,7 +41,16 @@ const SLACK_APP_SCOPES = [
   "channels:manage",
 ]
 
-const USER_SCOPES = ["channels:history", "chat:write", "groups:history", "im:history", "im:read", "mpim:history", "mpim:read"]
+const USER_SCOPES = [
+  "channels:history",
+  "chat:write",
+  "groups:history",
+  "im:history",
+  "im:read",
+  "mpim:history",
+  "mpim:read",
+  "channels:read",
+]
 
 const receiver = new ExpressReceiver({
   signingSecret: process.env.SLACK_SIGNING_SECRET,
