@@ -243,7 +243,6 @@ async function selectedOptionModal(option, private_metadata, userId) {
       return getSelectLanguageModal(private_metadata)
     case SelectedOption.REFINE:
       return getRefineTextModal(private_metadata)
-    case SelectedOption.CUSTOM_ACTIONS:
     case SelectedOption.SUMMARIZE:
       return getSummarizeBlock(private_metadata)
     case SelectedOption.CUSTOM_ACTIONS:

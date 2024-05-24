@@ -6,6 +6,8 @@ const { dynamoDB } = require("../../services/dynamo.service")
 const { getThreadReplies, getAllThreads } = require("../../services/message.service")
 const { createRichText, getOuterElement, noDataView, updateView, createZeroMessageSection } = require("../../utils/askAifredAnything/index")
 const { showThinkingModalAndUpdateContext } = require(".")
+const requireText = require("require-text")
+const translatePrompt = requireText("../../assets/prompts/ask/translatePrompt.txt", require)
 
 async function translationFreeTextActionDispatch({ ack, client, body, view }) {
   try {
@@ -36,14 +38,8 @@ async function translationFreeTextSubmissionHandler({ view, ack, body, client, c
       userId: body.user.id,
       metaPayload: { language },
     })
-
-    const translation = await invokeAgainstTarget(
-      { text: "" },
-      [{ user: "User", type: AskAnythingType.MESSAGE, ts, text, team: "0", thread_ts: getCurrentSlackTimestamp() }],
-      "Translate",
-      language
-    )
-
+    const messageContext = [{ user: "User", type: AskAnythingType.MESSAGE, ts, text, team: "0", thread_ts: getCurrentSlackTimestamp() }]
+    const translation = await invokeAgainstTarget(translatePrompt, { context: messageContext, input: language })
     const newTranslation = translation.split("\n").filter((t) => t.length > 0)
     const elements = newTranslation.map((text) => createZeroMessageSection(text))
 
@@ -56,7 +52,7 @@ async function translationFreeTextSubmissionHandler({ view, ack, body, client, c
 }
 
 const translationGenerateAnswers = async (replies, language) => {
-  const promises = replies.map((reply) => invokeAgainstTarget({ text: "" }, [reply], "Translate", language))
+  const promises = replies.map((reply) => invokeAgainstTarget(translatePrompt, { context: [reply], input: language }))
   return Promise.all(promises)
 }
 
@@ -93,7 +89,7 @@ const translationLast7DaysHandler = async ({ client, context, private_metadata, 
     conversation.messages.reverse()
 
     const promises = conversation.messages.map((message) =>
-      invokeAgainstTarget({ text: "" }, [message], "Translate", private_metadata.language)
+      invokeAgainstTarget(translatePrompt, { context: [message], input: private_metadata.language })
     )
 
     const newTranslation = await Promise.all(promises)
@@ -111,7 +107,7 @@ const translationUnreadAndLatestHandler = async ({ client, private_metadata, con
     const replies = await getAllThreads({ conversation, client, channel: private_metadata.channel })
 
     const promisesArray = replies.map((reply) =>
-      reply.messages.map((message) => invokeAgainstTarget({ text: "" }, [message], "Translate", private_metadata.language))
+      reply.messages.map((message) => invokeAgainstTarget(translatePrompt, { context: [message], input: private_metadata.language }))
     )
 
     let count = -1

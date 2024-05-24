@@ -42,10 +42,4 @@ const Sentiments = Object.freeze({
   BUG: "bug",
 })
 
-const summaryOptions = Object.freeze({
-  tldr: "SummaryTLDR",
-  bullet_points: "SummaryPoints",
-  full_narrative: "SummaryStory",
-})
-
-module.exports = { summaryOptions, MessageContext, AskAnythingType, SelectedOption, Sentiments }
+module.exports = { MessageContext, AskAnythingType, SelectedOption, Sentiments }

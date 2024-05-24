@@ -5,6 +5,8 @@ const { getMessagesFromContext, getEmptyMessageFromContext } = require("../../se
 const { createZeroMessageSection } = require("../../utils/askAifredAnything")
 const { getAskAnythingModal, getAskAifredAnswerModal } = require("../../utils/blocks/askAnything/askAifredAnythingBlocks")
 const { getActionView } = require("../../utils/blocks/homeBlocks")
+const requireText = require("require-text")
+const customActionPrompt = requireText("../../assets/prompts/ask/customActionPrompt.txt", require)
 
 const createNewAction = async ({ ack, body, client }) => {
   try {
@@ -55,7 +57,8 @@ const getCustomActionResult = async ({ ack, view, body, client, context }) => {
     const action = await actionRepository.get({ id: actionId, userId: body.user.id })
     const prompt = action?.prompt
     let messages = result.flat(2)
-    const response = await invokeAgainstTarget({ text: "" }, messages, "CustomActions", prompt)
+    const response = await invokeAgainstTarget(customActionPrompt, { context: messages, input: prompt })
+
     elements = response.split("\n").map((res) => createZeroMessageSection(`${res}\n`)) ?? []
   }
 

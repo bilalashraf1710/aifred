@@ -27,10 +27,9 @@ class SlackMessageDocumentLoader extends BaseDocumentLoader {
    * @param {(ConvHistoryMessage & ConvRepliesMessage)[]} messageHistory
    * @param {string} type
    */
-  constructor(messageHistory, type = "General") {
+  constructor(messageHistory) {
     super()
     this.messageHistory = messageHistory
-    this.type = type
   }
 
   /**
@@ -52,7 +51,7 @@ class SlackMessageDocumentLoader extends BaseDocumentLoader {
 
         const date = format(fromUnixTime(message.ts), "dd MMMM, yyyy")
         return new Document({
-          pageContent: `${date} - ${message.text}`,
+          pageContent: `${message.text}`,
           metadata: {
             bot_id: message.bot_id,
             channel: message.channel,

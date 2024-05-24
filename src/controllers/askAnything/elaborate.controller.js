@@ -1,7 +1,7 @@
 const { AllMiddlewareArgs, SlackActionMiddlewareArgs, SlackViewMiddlewareArgs } = require("@slack/bolt")
 const { getAskAifredAnswerModal } = require("../../utils/blocks/askAnything/askAifredAnythingBlocks")
 const { getMessagesFromContext, getEmptyMessageFromContext } = require("../../services/message.service")
-const { ElaboratePrompts } = require("../../utils/prompts/elaborate.prompts")
+const { ElaboratePrompts, ElaborateOptions } = require("../../utils/prompts/elaborate.prompts")
 const { invokeAgainstTarget } = require("../../services/langChain")
 const { getAskModal } = require("../../utils/blocks/askAnything/askBlocks")
 const { createZeroMessageSection } = require("../../utils/askAifredAnything")
@@ -84,11 +84,11 @@ async function getElaborateResponse(client, token, private_metadata) {
 
   const messages = result.flat(2)
 
-  /** @type {keyof ElaboratePrompts} */
+  /** @type {ElaborateOptions} */
   const promptType = pm.elaborateOption
   const { prompt, config } = ElaboratePrompts[promptType] ?? {}
 
-  const response = await invokeAgainstTarget({ text: "" }, messages, "Elaborate", prompt, config)
+  const response = await invokeAgainstTarget(prompt, { context: messages, input: prompt }, config)
 
   return response.split("\n").map((res) => createZeroMessageSection(`${res}\n`))
 }
