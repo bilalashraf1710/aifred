@@ -1,5 +1,5 @@
 const { Block } = require("@slack/bolt")
-const { Sentiments } = require("../enums/askAnything.enum")
+const { Sentiments } = require("../../enums/askAnything.enum")
 
 const getResultTitle = (flow) => {
   let text
@@ -9,6 +9,9 @@ const getResultTitle = (flow) => {
       break
     case "elaborate":
       text = "Voilà, My Explanation"
+      break
+    case "summarize":
+      text = "Voilà, Your Summary"
       break
     default:
       text = "Voilà, Your Answer!"
@@ -42,6 +45,9 @@ const getResultDescription = (flow) => {
     case "elaborate":
       text = "This is the elaborated text, I hope that it helps you understand better."
       break
+    case "summarize":
+      text = "I've condensed the information to give you a clear overview."
+
     default:
       text = "Here's your answer"
   }
@@ -57,6 +63,8 @@ const getRichBlockHeader = (flow) => {
       return "Elaborated Text"
     case "ask":
       return "Answer"
+    case "summarize":
+      return "Summarized Text"
     default:
       return "Answer"
   }
@@ -96,15 +104,15 @@ const feedbackBlocks = [
 ]
 
 /** @type {Block} */
-const sendAsMeButtonBlock = {
+const sendAsMeButtonBlock = ({ channelName }) => ({
   type: "context",
   elements: [
     {
       type: "mrkdwn",
-      text: "If you click *Send As Me, Alfred*, I'll post the text in the Slack channel *#xyz* as a *Reply in thread* written by you. It won't appear as me, Alfred, your AI-butler.",
+      text: `If you click *Send As Me, Alfred*, I'll post the text in the Slack channel *${channelName}* as a *Reply in thread* written by you. It won't appear as me, Alfred, your AI-butler.`,
     },
   ],
-}
+})
 
 /**
  * @param {string} text

@@ -1,7 +1,6 @@
-const { Block } = require("@slack/bolt")
-const { SelectedOption, AskAnythingType } = require("../../enums/askAnything.enum")
+const { ModalView } = require("@slack/bolt")
+const { AskAnythingType, MessageContext, SelectedOption } = require("../../enums/askAnything.enum")
 const { ASK_ANYTHING_RESPONSE_OPTIONS, ASK_ANYTHING_MESSAGE_OPTIONS, ASK_ANYTHING_MESSAGE_RESPONSE_OPTIONS } = require("../../constants")
-const { getInitialMessageContext } = require("../../askAifredAnything/translation")
 
 const ASK_AND_CUSTOM_ACTIONS = [SelectedOption.ASK, SelectedOption.CUSTOM_ACTIONS]
 
@@ -67,26 +66,14 @@ const getChannelOptions = (type, isResponse) => {
 }
 
 /**
- * @type {Block}
- */
-const freeTextBlock = {
-  type: "section",
-  text: { type: "mrkdwn", text: "Do you want to translate a free text?" },
-  accessory: {
-    action_id: "translate_free_text_button",
-    type: "button",
-    text: { type: "plain_text", text: "Yes, Alfred" },
-  },
-}
-
-/**
  *
  * @param {object} param
  * @param {object} param.private_metadata
  * @param {AskAnythingType} param.type
  * @param {string} param.selectedOption
  * @param {boolean | undefined} param.showFreeText
- * @returns
+ * @param {MessageContext} param.metaMessageContext
+ * @returns {ModalView}
  */
 const getChannelSelectBlock = ({ private_metadata, type, selectedOption, showFreeText, metaMessageContext }) => {
   const description = getDescription(selectedOption)
@@ -97,6 +84,7 @@ const getChannelSelectBlock = ({ private_metadata, type, selectedOption, showFre
 
   const isResponse = thread !== message
   const channelOptions = getChannelOptions(type, isResponse)
+  const channelInitialOption = channelOptions.find((c) => c.value === metaMessageContext) ?? channelOptions[0]
 
   const blocks = [
     ...(showFreeText
@@ -132,7 +120,7 @@ const getChannelSelectBlock = ({ private_metadata, type, selectedOption, showFre
       element: {
         type: "static_select",
         placeholder: { type: "plain_text", text: "Select an option" },
-        initial_option: getInitialMessageContext({ type, messageContext: metaMessageContext }),
+        initial_option: channelInitialOption,
         options: channelOptions,
         action_id: "message_context_action",
       },
