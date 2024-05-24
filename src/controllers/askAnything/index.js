@@ -115,8 +115,9 @@ async function aaaSendAsMeAifred({ ack, view, client, context, body, logger }) {
       return
     }
 
+    const channel = private_metadata.selectedOption === SelectedOption.SUMMARIZE ? body.user.id : private_metadata.channel || ""
     const thread_ts = private_metadata.type === AskAnythingType.GLOBAL ? undefined : private_metadata.thread
-    await client.chat.postMessage({ channel: private_metadata.channel || "", blocks, token, thread_ts })
+    await client.chat.postMessage({ channel, blocks, token, thread_ts })
   } catch (error) {
     logger.warn("aaaSendAsMeAifred - Error:", error)
   }
