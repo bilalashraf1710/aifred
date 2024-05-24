@@ -4,11 +4,10 @@ const { getMessagesFromContext, getEmptyMessageFromContext } = require("../../se
 const { createZeroMessageSection } = require("../../utils/askAifredAnything")
 const { getAskAifredAnswerModal } = require("../../utils/blocks/askAnything/askAifredAnythingBlocks")
 const { getSummarizeBlock } = require("../../utils/blocks/askAnything/summarizeBlocks")
-const { summaryOptions } = require("../../utils/enums/askAnything.enum")
+const { SummaryPrompts } = require("../../utils/prompts/summary.prompts")
 
 const getSummarizeResponse = async ({ client, token, pm, view }) => {
   const selectedOption = view.state.values.summarize_options.summary_style.selected_option.value
-  const summaryType = summaryOptions[selectedOption]
 
   const isDateIncluded = view.state.values.date_checkbox.additional_options.selected_options.length > 0 ? "Yes" : "No"
 
@@ -17,9 +16,11 @@ const getSummarizeResponse = async ({ client, token, pm, view }) => {
     const message = getEmptyMessageFromContext(pm.messageContext)
     return [createZeroMessageSection(message)]
   }
+  pm.summaryType = selectedOption
+  const { prompt, config } = SummaryPrompts[selectedOption] ?? {}
 
   const messages = result.flat(2)
-  const response = await invokeAgainstTarget({ text: "" }, messages, summaryType, isDateIncluded)
+  const response = await invokeAgainstTarget(prompt, { context: messages, input: isDateIncluded }, config)
 
   return response.split("\n").map((res) => createZeroMessageSection(`${res}\n`)) ?? []
 }

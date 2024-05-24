@@ -7,6 +7,8 @@ const { getAskModal } = require("../../utils/blocks/askAnything/askBlocks")
 const { getThreadReplies, getAllThreads } = require("../../services/message.service")
 const { getOuterElement, noDataView, updateView } = require("../../utils/askAifredAnything/index")
 const { showThinkingModalAndUpdateContext } = require(".")
+const requireText = require("require-text")
+const askInAskAnythingPrompt = requireText("../../assets/prompts/ask/askPrompt.txt", require)
 
 const askShortcutHandler = async ({ client, context, private_metadata, userId, external_id }) => {
   const replies = await getThreadReplies({ client, token: context.userToken, private_metadata })
@@ -15,7 +17,7 @@ const askShortcutHandler = async ({ client, context, private_metadata, userId, e
 }
 
 const askGetResults = async ({ messages, question, userId }) => {
-  const answer = await invokeAgainstTarget({ text: "" }, messages, "AskInAskAnything", question)
+  const answer = await invokeAgainstTarget(askInAskAnythingPrompt, { context: messages, input: question })
   return getOuterElement(userId, answer)
 }
 
