@@ -21,7 +21,10 @@ const getAskAnythingModal = ({ private_metadata }) => {
       {
         block_id: "aifred_features",
         type: "section",
-        text: { type: "mrkdwn", text: "Hi, I'm Alfred :wave:, your AI-butler.\nHow can I help you today?" },
+        text: {
+          type: "mrkdwn",
+          text: "Hi, I'm Alfred :wave:, your AI-butler.\nHow can I help you today?",
+        },
         accessory: {
           type: "radio_buttons",
           options: [
@@ -118,7 +121,7 @@ const getAskAifredAnswerModal = (elements = [], private_metadata, flow, channelN
     ...elaborateFlowSection(flow),
     ...changeSummaryStyle(flow),
     ...feedbackBlocks,
-    sendAsMeButtonBlock({ channelName }),
+    sendAsMeButtonBlock({ channelName, flow }),
   ]
   return {
     type: "modal",
@@ -126,8 +129,14 @@ const getAskAifredAnswerModal = (elements = [], private_metadata, flow, channelN
     callback_id: "aaa_result_modal",
     external_id: "aaa_result_modal_external",
     title: { type: "plain_text", text: title },
-    submit: { type: "plain_text", text: "Send As Me, Alfred" },
-    close: { type: "plain_text", text: "Close" },
+    submit: {
+      type: "plain_text",
+      text: flow === "summarize" ? "DM To Me, Alfred" : "Send As Me, Alfred",
+    },
+    close: {
+      type: "plain_text",
+      text: flow === "summarize" ? "Cancel" : "Close",
+    },
     blocks,
   }
 }
@@ -143,4 +152,9 @@ const chatMessageBlock = {
   },
 }
 
-module.exports = { getAskAnythingModal, getThinkingModal, getAskAifredAnswerModal, chatMessageBlock }
+module.exports = {
+  getAskAnythingModal,
+  getThinkingModal,
+  getAskAifredAnswerModal,
+  chatMessageBlock,
+}

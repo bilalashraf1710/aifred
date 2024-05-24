@@ -107,12 +107,15 @@ const feedbackBlocks = [
 ]
 
 /** @type {Block} */
-const sendAsMeButtonBlock = ({ channelName }) => ({
+const sendAsMeButtonBlock = ({ channelName, flow }) => ({
   type: "context",
   elements: [
     {
       type: "mrkdwn",
-      text: `If you click *Send As Me, Alfred*, I'll post the text in the Slack channel *${channelName}* as a *Reply in thread* written by you. It won't appear as me, Alfred, your AI-butler.`,
+      text:
+        flow === "summarize"
+          ? "If you click *DM To Me, Alfred*, I’ll send the summary directly to you via a *private message* in Slack. It will appear as if it's coming directly from me, *@Alfred*, to you."
+          : `If you click *Send As Me, Alfred*, I'll post the text in the Slack channel *${channelName}* as a *Reply in thread* written by you. It won't appear as me, Alfred, your AI-butler.`,
     },
   ],
 })
