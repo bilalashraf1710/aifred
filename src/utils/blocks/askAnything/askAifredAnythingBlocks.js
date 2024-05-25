@@ -3,6 +3,7 @@ const { feedbackBlocks, getResultDescription, getResultTitle, getRichTextBlock, 
 const { elaborateMiddleSections } = require("./elaborateBlocks")
 const { askChatSection } = require("./askBlocks")
 const { changeSummaryStyleBlocks } = require("./summarizeBlocks")
+const { SelectedOption } = require("../../enums/askAnything.enum")
 
 /**
  * @param {object} param
@@ -131,11 +132,11 @@ const getAskAifredAnswerModal = (elements = [], private_metadata, flow, channelN
     title: { type: "plain_text", text: title },
     submit: {
       type: "plain_text",
-      text: flow === "summarize" ? "DM To Me, Alfred" : "Send As Me, Alfred",
+      text: flow === SelectedOption.SUMMARIZE ? "DM To Me, Alfred" : "Send As Me, Alfred",
     },
     close: {
       type: "plain_text",
-      text: flow === "summarize" ? "Cancel" : "Close",
+      text: flow === SelectedOption.SUMMARIZE ? "Cancel" : "Close",
     },
     blocks,
   }

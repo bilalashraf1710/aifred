@@ -173,11 +173,20 @@ async function aaaFeedbackActionDispatch({ ack, client, body, context, action, l
 /**
  * @param {SlackViewMiddlewareArgs & AllMiddlewareArgs} param
  */
-async function aaaChannelSelectSubmission({ view, ack, logger, body }) {
+async function aaaChannelSelectSubmission({ view, ack, logger, body, client, context }) {
   try {
     const values = view.state.values
-    const channel = values.channel_select.channel_select_action.selected_conversation
+    let channel = values.channel_select.channel_select_action.selected_conversation
     const messageContext = values.message_context.message_context_action.selected_option.value
+
+    let dmChannel = null
+    if (channel.startsWith("U") || channel.startsWith("W")) {
+      //in case of DM selection we getting conversation id but not channel
+      const dmList = await client.conversations.list({ token: context.userToken, limit: 500, exclude_archived: true, types: "im,mpim" })
+      dmChannel = dmList.channels.find(({ user }) => user === channel)
+    }
+
+    channel = dmChannel?.id || channel
 
     const pm = JSON.parse(view?.private_metadata)
     const private_metadata = JSON.stringify({ ...pm, channel, messageContext })
