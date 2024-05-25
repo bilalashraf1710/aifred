@@ -204,7 +204,7 @@ async function aaaChannelSelectSubmission({ view, ack, logger, body, client, con
 /**
  * @param {SlackViewMiddlewareArgs & AllMiddlewareArgs} param
  */
-async function aaaReportResponse({ ack, view, context, logger, client }) {
+async function aaaBugReportResponse({ ack, view, context, logger, client }) {
   try {
     await ack()
 
@@ -228,7 +228,7 @@ async function aaaReportResponse({ ack, view, context, logger, client }) {
 
     await cloudWatch.sendEvent("bugs", reportEvent)
   } catch (error) {
-    logger.warn("aaaReportResponse - Error:", error)
+    logger.warn("aaaBugReportResponse - Error:", error)
   }
 }
 
@@ -282,7 +282,7 @@ module.exports = {
   aaaFlowSelected,
   aaaSendAsMeAifred,
   aaaFeedbackActionDispatch,
-  aaaReportResponse,
+  aaaBugReportResponse,
   aaaChannelSelectSubmission,
   performCommonExecution,
   showThinkingModalAndUpdateContext,

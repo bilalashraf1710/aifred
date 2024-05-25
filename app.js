@@ -185,7 +185,7 @@ function registerAskAnythingListeners(app) {
   app.view("ask_aifred_anything", askAnything.aaaFlowSelected)
   app.view("aaa_channel_select", askAnything.aaaChannelSelectSubmission)
   app.view("aaa_result_modal", askAnything.aaaSendAsMeAifred)
-  app.view("aaa_report_modal", askAnything.aaaReportResponse)
+  app.view("aaa_bug_report_modal", askAnything.aaaBugReportResponse)
 
   app.view("aaa_thinking_modal", acknowledge)
 

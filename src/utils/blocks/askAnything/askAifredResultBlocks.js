@@ -150,7 +150,7 @@ const getUpdatedResultModal = ({ private_metadata, option, external_id, blocks }
 const getReportModal = (private_metadata) => ({
   type: "modal",
   private_metadata,
-  callback_id: "aaa_report_modal",
+  callback_id: "aaa_bug_report_modal",
   title: { type: "plain_text", text: "Help Me Fix an Issue", emoji: true },
   submit: { type: "plain_text", text: "Send Bug, Alfred", emoji: true },
   close: { type: "plain_text", text: "Cancel", emoji: true },
