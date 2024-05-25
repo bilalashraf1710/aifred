@@ -127,7 +127,7 @@ const getAskAifredAnswerModal = (elements = [], private_metadata, flow, channelN
     type: "modal",
     private_metadata,
     callback_id: "aaa_result_modal",
-    external_id: "aaa_result_modal_external",
+    external_id: "aaa_result_modal_external_id",
     title: { type: "plain_text", text: title },
     submit: {
       type: "plain_text",

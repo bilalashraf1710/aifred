@@ -1,5 +1,5 @@
 const { AllMiddlewareArgs, SlackActionMiddlewareArgs, SlackViewMiddlewareArgs } = require("@slack/bolt")
-const { getThinkingModal, chatMessageBlock } = require("../../utils/blocks/askAnything/askAifredAnythingBlocks")
+const { chatMessageBlock } = require("../../utils/blocks/askAnything/askAifredAnythingBlocks")
 const { invokeAgainstTarget } = require("../../services/langChain")
 const { reverseOffsetSlackTimestamp, getCurrentSlackTimestamp } = require("../../utils/slack")
 const { AskAnythingType, MessageContext } = require("../../utils/enums/askAnything.enum")
@@ -133,7 +133,7 @@ const askAgainActionDispatch = async ({ ack, body, client }) => {
     await ack()
 
     const view = getAskModal(body.view.private_metadata)
-    await client.views.update({ external_id: "aaa_result_modal_external", view })
+    await client.views.update({ external_id: "aaa_result_modal_external_id", view })
   } catch (error) {
     console.log("askAgainActionDispatch - Error: ", error)
   }
