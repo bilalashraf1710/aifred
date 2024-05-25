@@ -272,7 +272,8 @@ async function showThinkingModalAndUpdateContext({ ack, userId, metaPayload }) {
 async function performCommonExecution({ ack, client, token, userId, pm, metaPayload }) {
   const external_id = await showThinkingModalAndUpdateContext({ ack, userId, metaPayload })
   const channelInfo = await client.conversations.info({ token, channel: pm.channel })
-  return { channelName: channelInfo.channel.name, external_id }
+  const channelName = channelInfo.channel.name ? `channel ${channelInfo.channel.name}` : "DM"
+  return { channelName: channelName, external_id }
 }
 
 module.exports = {

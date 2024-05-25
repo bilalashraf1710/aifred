@@ -22,12 +22,21 @@ const getAskAnythingModal = ({ private_metadata }) => {
       {
         block_id: "aifred_features",
         type: "section",
+
         text: {
           type: "mrkdwn",
           text: "Hi, I'm Alfred :wave:, your AI-butler.\nHow can I help you today?",
         },
         accessory: {
           type: "radio_buttons",
+          focus_on_load: false,
+          initial_option: {
+            text: {
+              type: "mrkdwn",
+              text: ":question: *Ask* - Got questions about messages, channels, or threads? Just ask away and I'll get you the answers",
+            },
+            value: "ask",
+          },
           options: [
             {
               text: {
