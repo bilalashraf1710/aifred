@@ -27,7 +27,7 @@ const askUnreadAndLatestHandler = async ({ client, private_metadata, conversatio
   } else {
     conversation.messages.reverse()
 
-    const replies = await getAllThreads({ conversation, client, channel: private_metadata.channel, token: context.botToken })
+    const replies = await getAllThreads({ conversation, client, channel: private_metadata.channel, token: context.userToken })
 
     const messages = replies.reduce((accumulator, currentObject) => [...accumulator, ...currentObject.messages], [])
     const elements = await askGetResults({ messages, question: private_metadata.question, userId: replies[0].user })
@@ -106,7 +106,6 @@ async function askFlowSubmission({ client, context, ack, view, body }) {
           limit: process.env.AAA_LATEST_MESSAGES || 5,
           inclusive: true,
         })
-
         await askUnreadAndLatestHandler({
           client,
           private_metadata,

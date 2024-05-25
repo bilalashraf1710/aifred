@@ -68,7 +68,7 @@ async function aaaShortcut({ ack, client, body, shortcut, logger }) {
 /**
  * @param {SlackViewMiddlewareArgs & AllMiddlewareArgs} param
  */
-async function aaaFlowSelected({ ack, view, body, logger, client }) {
+async function aaaMainOptionSelected({ ack, view, body, logger, client }) {
   try {
     const selectedOption = view.state.values.aifred_features.aaa_radio_button_select.selected_option.value
     const pm = JSON.parse(view.private_metadata)
@@ -279,7 +279,7 @@ async function performCommonExecution({ ack, client, token, userId, pm, metaPayl
 module.exports = {
   aaaCommand,
   aaaShortcut,
-  aaaFlowSelected,
+  aaaMainOptionSelected,
   aaaSendAsMeAifred,
   aaaFeedbackActionDispatch,
   aaaBugReportResponse,

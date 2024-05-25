@@ -115,11 +115,11 @@ const getThinkingModal = () => {
   }
 }
 
-const askFlowSection = (flow) => (flow === "ask" ? [askChatSection] : [])
+const askFlowSection = (flow) => (flow === SelectedOption.ASK ? [askChatSection] : [])
 
-const elaborateFlowSection = (flow) => (flow === "elaborate" ? elaborateMiddleSections : [])
+const elaborateFlowSection = (flow) => (flow === SelectedOption.ELABORATE ? elaborateMiddleSections : [])
 
-const changeSummaryStyle = (flow) => (flow === "summarize" ? changeSummaryStyleBlocks : [])
+const changeSummaryStyle = (flow) => (flow === SelectedOption.SUMMARIZE ? changeSummaryStyleBlocks : [])
 
 const getAskAifredAnswerModal = (elements = [], private_metadata, flow, channelName = "#xyz") => {
   const title = getResultTitle(flow)
