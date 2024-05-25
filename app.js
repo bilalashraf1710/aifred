@@ -50,6 +50,7 @@ const USER_SCOPES = [
   "mpim:history",
   "mpim:read",
   "channels:read",
+  "groups:read",
 ]
 
 const receiver = new ExpressReceiver({
