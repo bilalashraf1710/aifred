@@ -97,7 +97,6 @@ async function askFlowSubmission({ client, context, ack, view, body }) {
           private_metadata,
           conversation,
           external_id,
-          userId: body.user.id,
           context,
         })
       } else if (private_metadata.messageContext === MessageContext.LATEST_MESSAGES) {
@@ -113,7 +112,6 @@ async function askFlowSubmission({ client, context, ack, view, body }) {
           private_metadata,
           conversation,
           external_id,
-          userId: body.user.id,
           context,
         })
       } else if (private_metadata.messageContext === MessageContext.LAST_7_DAYS) {

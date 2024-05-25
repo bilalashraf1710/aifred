@@ -104,7 +104,7 @@ const translationUnreadAndLatestHandler = async ({ client, private_metadata, con
   else {
     conversation.messages.reverse()
 
-    const replies = await getAllThreads({ conversation, client, channel: private_metadata.channel })
+    const replies = await getAllThreads({ conversation, client, channel: private_metadata.channel, token: context.userToken })
 
     const promisesArray = replies.map((reply) =>
       reply.messages.map((message) => invokeAgainstTarget(translatePrompt, { context: [message], input: private_metadata.language }))
@@ -159,14 +159,13 @@ async function translationGenerateResults({ view, ack, body, client, context }) 
       } else if (private_metadata.messageContext === MessageContext.LAST_7_DAYS) {
         await translationLast7DaysHandler({ client, context, private_metadata, userId, external_id })
       } else if (private_metadata.messageContext === MessageContext.LATEST_MESSAGES) {
-        let conversation = await client.conversations.history({
+        const conversation = await client.conversations.history({
           token: context.userToken,
           channel: private_metadata.channel,
           limit: process.env.AAA_LATEST_MESSAGES || 5,
           inclusive: true,
         })
-
-        await translationUnreadAndLatestHandler({ client, private_metadata, conversation, external_id, userId })
+        await translationUnreadAndLatestHandler({ client, private_metadata, conversation, external_id, context })
       }
     }
   } catch (error) {
