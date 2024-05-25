@@ -147,7 +147,6 @@ async function translationGenerateResults({ view, ack, body, client, context }) 
     } else {
       if (private_metadata.messageContext === MessageContext.UNREAD_MESSAGES) {
         const result = await client.conversations.info({ channel: private_metadata.channel, token: context.userToken })
-
         const oldest = result.channel.last_read
         const conversation = await client.conversations.history({
           token: context.userToken,
@@ -156,14 +155,14 @@ async function translationGenerateResults({ view, ack, body, client, context }) 
           inclusive: false,
         })
 
-        await translationUnreadAndLatestHandler({ client, private_metadata, conversation, external_id, userId })
+        await translationUnreadAndLatestHandler({ client, private_metadata, conversation, external_id, context })
       } else if (private_metadata.messageContext === MessageContext.LAST_7_DAYS) {
         await translationLast7DaysHandler({ client, context, private_metadata, userId, external_id })
       } else if (private_metadata.messageContext === MessageContext.LATEST_MESSAGES) {
         let conversation = await client.conversations.history({
           token: context.userToken,
           channel: private_metadata.channel,
-          limit: 5,
+          limit: process.env.AAA_LATEST_MESSAGES || 5,
           inclusive: true,
         })
 

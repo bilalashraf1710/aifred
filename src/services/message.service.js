@@ -100,7 +100,7 @@ async function getUnreadMessagesWithReplies({ client, token, channel }) {
  * @returns {Promise<{ message: ConvHistoryMessage, replies: ConvRepliesMessage[] }[]>}
  */
 async function getLatestMessagesWithReplies({ client, token, channel }) {
-  const conversation = await client.conversations.history({ token, channel, limit: 5, inclusive: true })
+  const conversation = await client.conversations.history({ token, channel, limit: process.env.AAA_LATEST_MESSAGES || 5, inclusive: true })
 
   if (conversation.messages.length === 0) return undefined
 

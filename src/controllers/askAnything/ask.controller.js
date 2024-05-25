@@ -104,7 +104,7 @@ async function askFlowSubmission({ client, context, ack, view, body }) {
         let conversation = await client.conversations.history({
           token: context.userToken,
           channel: private_metadata.channel,
-          limit: 5,
+          limit: process.env.AAA_LATEST_MESSAGES || 5,
           inclusive: true,
         })
 
