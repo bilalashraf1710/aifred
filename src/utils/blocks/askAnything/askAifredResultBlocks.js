@@ -113,9 +113,9 @@ const sendAsMeButtonBlock = ({ channelName, flow }) => ({
     {
       type: "mrkdwn",
       text:
-        flow === "summarize"
+        flow === SelectedOption.SUMMARIZE
           ? "If you click *DM To Me, Alfred*, I’ll send the summary directly to you via a *private message* in Slack. It will appear as if it's coming directly from me, *@Alfred*, to you."
-          : `If you click *Send As Me, Alfred*, I'll post the text in the Slack channel *${channelName}* as a *Reply in thread* written by you. It won't appear as me, Alfred, your AI-butler.`,
+          : `If you click *Send As Me, Alfred*, I'll post the text in the Slack *${channelName}* as a *Reply in thread* written by you. It won't appear as me, Alfred, your AI-butler.`,
     },
   ],
 })
@@ -150,7 +150,7 @@ const getUpdatedResultModal = ({ private_metadata, option, external_id, blocks }
 const getReportModal = (private_metadata) => ({
   type: "modal",
   private_metadata,
-  callback_id: "aaa_report_modal",
+  callback_id: "aaa_bug_report_modal",
   title: { type: "plain_text", text: "Help Me Fix an Issue", emoji: true },
   submit: { type: "plain_text", text: "Send Bug, Alfred", emoji: true },
   close: { type: "plain_text", text: "Cancel", emoji: true },

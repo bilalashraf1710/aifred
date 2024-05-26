@@ -1,5 +1,5 @@
 const { AllMiddlewareArgs, SlackActionMiddlewareArgs, SlackViewMiddlewareArgs } = require("@slack/bolt")
-const { getThinkingModal, chatMessageBlock } = require("../../utils/blocks/askAnything/askAifredAnythingBlocks")
+const { chatMessageBlock } = require("../../utils/blocks/askAnything/askAifredAnythingBlocks")
 const { invokeAgainstTarget } = require("../../services/langChain")
 const { reverseOffsetSlackTimestamp, getCurrentSlackTimestamp } = require("../../utils/slack")
 const { AskAnythingType, MessageContext } = require("../../utils/enums/askAnything.enum")
@@ -27,7 +27,7 @@ const askUnreadAndLatestHandler = async ({ client, private_metadata, conversatio
   } else {
     conversation.messages.reverse()
 
-    const replies = await getAllThreads({ conversation, client, channel: private_metadata.channel, token: context.botToken })
+    const replies = await getAllThreads({ conversation, client, channel: private_metadata.channel, token: context.userToken })
 
     const messages = replies.reduce((accumulator, currentObject) => [...accumulator, ...currentObject.messages], [])
     const elements = await askGetResults({ messages, question: private_metadata.question, userId: replies[0].user })
@@ -97,23 +97,20 @@ async function askFlowSubmission({ client, context, ack, view, body }) {
           private_metadata,
           conversation,
           external_id,
-          userId: body.user.id,
           context,
         })
       } else if (private_metadata.messageContext === MessageContext.LATEST_MESSAGES) {
         let conversation = await client.conversations.history({
           token: context.userToken,
           channel: private_metadata.channel,
-          limit: 5,
+          limit: process.env.AAA_LATEST_MESSAGES || 5,
           inclusive: true,
         })
-
         await askUnreadAndLatestHandler({
           client,
           private_metadata,
           conversation,
           external_id,
-          userId: body.user.id,
           context,
         })
       } else if (private_metadata.messageContext === MessageContext.LAST_7_DAYS) {
@@ -133,7 +130,7 @@ const askAgainActionDispatch = async ({ ack, body, client }) => {
     await ack()
 
     const view = getAskModal(body.view.private_metadata)
-    await client.views.update({ external_id: "aaa_result_modal_external", view })
+    await client.views.update({ external_id: "aaa_result_modal_external_id", view })
   } catch (error) {
     console.log("askAgainActionDispatch - Error: ", error)
   }

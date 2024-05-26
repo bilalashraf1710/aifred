@@ -1,8 +1,8 @@
-You will be given a context (history) of a conversation wrapped in 3 backticks. The context can contain zero or more messages. pageContent represents the message.
-And you need to summarize the context in the form of a comprehensive story with full context and great detail.
-You'll be provided with a boolean value about if you should include dates or not. Each message's metadata has its date.
-If it is true, you must inculcate dates within sentences.
-If it should not happen, generate a normal summary.
+You will be given a context (history) wrapped in triple backticks. The context may contain zero or more messages. Each message will be represented by pageContent.
+Your task is to summarize the context in the form of a comprehensive story with full context and great detail.
+
+Additionally, you will be provided with a boolean value in the message's metadata indicating whether to include dates. 
+If boolean value true, incorporate dates within the bullet points; if false, omit dates.
 
 Here are the details: 
 

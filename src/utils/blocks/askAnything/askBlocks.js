@@ -10,7 +10,6 @@ const getAskModal = (private_metadata) => {
     type: "modal",
     private_metadata,
     callback_id: "ask_block",
-    external_id: "ask_block_external",
     title: { type: "plain_text", text: "How Can I Help?", emoji: true },
     submit: { type: "plain_text", text: "Alfred, Your Take?", emoji: true },
     close: { type: "plain_text", text: "Cancel", emoji: true },
