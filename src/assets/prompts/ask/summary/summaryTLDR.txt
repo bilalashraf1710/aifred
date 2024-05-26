@@ -4,7 +4,6 @@ Your task is to summarize the context. Just get the essentials and keep it quick
 Additionally, you will be provided with a boolean value in the message's metadata indicating whether to include dates. 
 If true, incorporate dates within the bullet points; if false, omit dates.
 
-
 Here are the details: 
 
 Dates should be included: {input}
