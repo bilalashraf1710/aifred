@@ -2,7 +2,7 @@ You will be given a context (history) wrapped in triple backticks. The context m
 Your task is to summarize the context. Just get the essentials and keep it quick and concise. The length of the summary must be 1-3 lines.
 
 Additionally, you will be provided with a boolean value in the message's metadata indicating whether to include dates. 
-If true, incorporate dates within the bullet points; if false, omit dates.
+If boolean value true, incorporate dates within the bullet points; if false, omit dates.
 
 Here are the details: 
 

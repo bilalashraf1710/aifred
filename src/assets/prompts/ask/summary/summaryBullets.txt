@@ -2,7 +2,7 @@ You will be given a context (history) wrapped in triple backticks. The context m
 Your task is to summarize the key points of the context in easy-to-read bullet points, starting each bullet point with "•".
 
 Additionally, you will be provided with a boolean value in the message's metadata indicating whether to include dates. 
-If true, incorporate dates within the bullet points; if false, omit dates.
+If boolean value true, incorporate dates within the bullet points; if false, omit dates.
 
 Here are the details: 
 
