@@ -5,19 +5,6 @@ const { ChatPromptTemplate } = require("@langchain/core/prompts")
 const { RunnableSequence } = require("@langchain/core/runnables")
 const { MessageType } = require("../utils/message")
 
-const requireText = require("require-text")
-// const { ConversationChain } = require("langchain/chains")
-
-const rephrasePrompt = requireText("../assets/prompts/initial/rephrasePrompt.txt", require)
-const chatPrompt = requireText("../assets/prompts/initial/chatPrompt.txt", require)
-// const chatPrompt2 = `Answer the user's Question.\nQuestion: {input}\nHistory: {context}`
-const translatePrompt = requireText("../assets/prompts/ask/translatePrompt.txt", require)
-const askInAskAnythingPrompt = requireText("../assets/prompts/ask/askPrompt.txt", require)
-const customActionPrompt = requireText("../assets/prompts/ask/customActionPrompt.txt", require)
-const summaryTLDRPrompt = requireText("../assets/prompts/ask/summary/summaryTLDR.txt", require)
-const summaryBulletsPrompt = requireText("../assets/prompts/ask/summary/summaryBullets.txt", require)
-const summaryStoryPrompt = requireText("../assets/prompts/ask/summary/summaryStory.txt", require)
-
 /**
  * @description LLM agent that rephrases target text with given user instructions
  * and additional context.

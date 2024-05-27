@@ -23,7 +23,7 @@ const invokeAgainstTarget = async (prompt, params, config) => {
     params.context = await loader.loadAndSplit()
   }
 
-  const llm = new LLM(getModel(process.env.LLM_MODEL || "gpt-3.5-turbo", config))
+  const llm = new LLM(getModel(process.env.LLM_MODEL || "gpt-4o", config))
   return await llm.process(prompt, params)
 }
 

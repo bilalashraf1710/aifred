@@ -68,7 +68,7 @@ async function aaaShortcut({ ack, client, body, shortcut, logger }) {
 /**
  * @param {SlackViewMiddlewareArgs & AllMiddlewareArgs} param
  */
-async function aaaFlowSelected({ ack, view, body, logger, client }) {
+async function aaaMainOptionSelected({ ack, view, body, logger, client }) {
   try {
     const selectedOption = view.state.values.aifred_features.aaa_radio_button_select.selected_option.value
     const pm = JSON.parse(view.private_metadata)
@@ -108,7 +108,8 @@ async function aaaSendAsMeAifred({ ack, view, client, context, body, logger }) {
     if (!element) return
 
     const blocks = [element]
-    const token = context.userToken
+
+    const token = private_metadata.selectedOption === SelectedOption.SUMMARIZE ? context.botToken : context.userToken
 
     if (private_metadata?.isFreeText) {
       await client.chat.postMessage({ channel: private_metadata.channel || "", blocks, token })
@@ -172,11 +173,20 @@ async function aaaFeedbackActionDispatch({ ack, client, body, context, action, l
 /**
  * @param {SlackViewMiddlewareArgs & AllMiddlewareArgs} param
  */
-async function aaaChannelSelectSubmission({ view, ack, logger, body }) {
+async function aaaChannelSelectSubmission({ view, ack, logger, body, client, context }) {
   try {
     const values = view.state.values
-    const channel = values.channel_select.channel_select_action.selected_conversation
+    let channel = values.channel_select.channel_select_action.selected_conversation
     const messageContext = values.message_context.message_context_action.selected_option.value
+
+    let dmChannel = null
+    if (channel.startsWith("U") || channel.startsWith("W")) {
+      //in case of DM selection we getting conversation id but not channel
+      const dmList = await client.conversations.list({ token: context.userToken, limit: 500, exclude_archived: true, types: "im,mpim" })
+      dmChannel = dmList.channels.find(({ user }) => user === channel)
+    }
+
+    channel = dmChannel?.id || channel
 
     const pm = JSON.parse(view?.private_metadata)
     const private_metadata = JSON.stringify({ ...pm, channel, messageContext })
@@ -194,7 +204,7 @@ async function aaaChannelSelectSubmission({ view, ack, logger, body }) {
 /**
  * @param {SlackViewMiddlewareArgs & AllMiddlewareArgs} param
  */
-async function aaaReportResponse({ ack, view, context, logger, client }) {
+async function aaaBugReportResponse({ ack, view, context, logger, client }) {
   try {
     await ack()
 
@@ -218,7 +228,7 @@ async function aaaReportResponse({ ack, view, context, logger, client }) {
 
     await cloudWatch.sendEvent("bugs", reportEvent)
   } catch (error) {
-    logger.warn("aaaReportResponse - Error:", error)
+    logger.warn("aaaBugReportResponse - Error:", error)
   }
 }
 
@@ -262,16 +272,17 @@ async function showThinkingModalAndUpdateContext({ ack, userId, metaPayload }) {
 async function performCommonExecution({ ack, client, token, userId, pm, metaPayload }) {
   const external_id = await showThinkingModalAndUpdateContext({ ack, userId, metaPayload })
   const channelInfo = await client.conversations.info({ token, channel: pm.channel })
-  return { channelName: channelInfo.channel.name, external_id }
+  const channelName = channelInfo.channel.name ? `channel ${channelInfo.channel.name}` : "DM"
+  return { channelName: channelName, external_id }
 }
 
 module.exports = {
   aaaCommand,
   aaaShortcut,
-  aaaFlowSelected,
+  aaaMainOptionSelected,
   aaaSendAsMeAifred,
   aaaFeedbackActionDispatch,
-  aaaReportResponse,
+  aaaBugReportResponse,
   aaaChannelSelectSubmission,
   performCommonExecution,
   showThinkingModalAndUpdateContext,

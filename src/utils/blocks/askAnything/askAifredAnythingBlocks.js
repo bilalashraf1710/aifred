@@ -3,6 +3,7 @@ const { feedbackBlocks, getResultDescription, getResultTitle, getRichTextBlock, 
 const { elaborateMiddleSections } = require("./elaborateBlocks")
 const { askChatSection } = require("./askBlocks")
 const { changeSummaryStyleBlocks } = require("./summarizeBlocks")
+const { SelectedOption } = require("../../enums/askAnything.enum")
 
 /**
  * @param {object} param
@@ -21,12 +22,21 @@ const getAskAnythingModal = ({ private_metadata }) => {
       {
         block_id: "aifred_features",
         type: "section",
+
         text: {
           type: "mrkdwn",
           text: "Hi, I'm Alfred :wave:, your AI-butler.\nHow can I help you today?",
         },
         accessory: {
           type: "radio_buttons",
+          focus_on_load: false,
+          initial_option: {
+            text: {
+              type: "mrkdwn",
+              text: ":question: *Ask* - Got questions about messages, channels, or threads? Just ask away and I'll get you the answers",
+            },
+            value: "ask",
+          },
           options: [
             {
               text: {
@@ -105,11 +115,11 @@ const getThinkingModal = () => {
   }
 }
 
-const askFlowSection = (flow) => (flow === "ask" ? [askChatSection] : [])
+const askFlowSection = (flow) => (flow === SelectedOption.ASK ? [askChatSection] : [])
 
-const elaborateFlowSection = (flow) => (flow === "elaborate" ? elaborateMiddleSections : [])
+const elaborateFlowSection = (flow) => (flow === SelectedOption.ELABORATE ? elaborateMiddleSections : [])
 
-const changeSummaryStyle = (flow) => (flow === "summarize" ? changeSummaryStyleBlocks : [])
+const changeSummaryStyle = (flow) => (flow === SelectedOption.SUMMARIZE ? changeSummaryStyleBlocks : [])
 
 const getAskAifredAnswerModal = (elements = [], private_metadata, flow, channelName = "#xyz") => {
   const title = getResultTitle(flow)
@@ -127,15 +137,15 @@ const getAskAifredAnswerModal = (elements = [], private_metadata, flow, channelN
     type: "modal",
     private_metadata,
     callback_id: "aaa_result_modal",
-    external_id: "aaa_result_modal_external",
+    external_id: "aaa_result_modal_external_id",
     title: { type: "plain_text", text: title },
     submit: {
       type: "plain_text",
-      text: flow === "summarize" ? "DM To Me, Alfred" : "Send As Me, Alfred",
+      text: flow === SelectedOption.SUMMARIZE ? "DM To Me, Alfred" : "Send As Me, Alfred",
     },
     close: {
       type: "plain_text",
-      text: flow === "summarize" ? "Cancel" : "Close",
+      text: flow === SelectedOption.SUMMARIZE ? "Cancel" : "Close",
     },
     blocks,
   }
