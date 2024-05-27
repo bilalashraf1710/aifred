@@ -1,7 +1,7 @@
 const { performCommonExecution } = require(".")
 const { invokeAgainstTarget } = require("../../services/langChain")
 const { getMessagesFromContext, getEmptyMessageFromContext } = require("../../services/message.service")
-const { createZeroMessageSection } = require("../../utils/askAifredAnything")
+const { createRichText } = require("../../utils/askAifredAnything")
 const { getAskAifredAnswerModal } = require("../../utils/blocks/askAnything/askAifredAnythingBlocks")
 const { getSummarizeBlock } = require("../../utils/blocks/askAnything/summarizeBlocks")
 const { SummaryPrompts } = require("../../utils/prompts/summary.prompts")
@@ -14,7 +14,7 @@ const getSummarizeResponse = async ({ client, token, pm, view }) => {
   const result = await getMessagesFromContext({ client, token, private_metadata: pm })
   if (!result) {
     const message = getEmptyMessageFromContext(pm.messageContext)
-    return [createZeroMessageSection(message)]
+    return [createRichText(message)]
   }
   pm.summaryType = selectedOption
   const { prompt, config } = SummaryPrompts[selectedOption] ?? {}
@@ -22,7 +22,7 @@ const getSummarizeResponse = async ({ client, token, pm, view }) => {
   const messages = result.flat(2)
   const response = await invokeAgainstTarget(prompt, { context: messages, input: isDateIncluded }, config)
 
-  return response.split("\n").map((res) => createZeroMessageSection(`${res}\n`)) ?? []
+  return response.split("\n").map((res) => createRichText(`${res}\n`)) ?? []
 }
 
 const summarizeSubmissionHandler = async ({ ack, view, client, context, body }) => {

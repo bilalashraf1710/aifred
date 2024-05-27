@@ -2,7 +2,7 @@ const { performCommonExecution } = require(".")
 const { actionRepository } = require("../../repositories/action.repository")
 const { invokeAgainstTarget } = require("../../services/langChain")
 const { getMessagesFromContext, getEmptyMessageFromContext } = require("../../services/message.service")
-const { createZeroMessageSection } = require("../../utils/askAifredAnything")
+const { createRichText } = require("../../utils/askAifredAnything")
 const { getAskAnythingModal, getAskAifredAnswerModal } = require("../../utils/blocks/askAnything/askAifredAnythingBlocks")
 const { getActionView } = require("../../utils/blocks/homeBlocks")
 const requireText = require("require-text")
@@ -52,14 +52,14 @@ const getCustomActionResult = async ({ ack, view, body, client, context }) => {
   let elements
   if (!result) {
     const message = getEmptyMessageFromContext(pm.messageContext)
-    elements = [createZeroMessageSection(message)]
+    elements = [createRichText(message)]
   } else {
     const action = await actionRepository.get({ id: actionId, userId: body.user.id })
     const prompt = action?.prompt
     let messages = result.flat(2)
     const response = await invokeAgainstTarget(customActionPrompt, { context: messages, input: prompt })
 
-    elements = response.split("\n").map((res) => createZeroMessageSection(`${res}\n`)) ?? []
+    elements = response.split("\n").map((res) => createRichText(`${res}\n`)) ?? []
   }
 
   const updatedView = getAskAifredAnswerModal(elements, private_metadata, pm.selectedOption, channelName)

@@ -7,24 +7,6 @@ const { MessageElement: ConvRepliesMessage } = require("@slack/web-api/dist/resp
 
 const SEVEN_DAYS_IN_SECONDS = 7 * 24 * 60 * 60
 
-const getThreadReplies = async ({ client, token, private_metadata }) => {
-  const result = await client.conversations.replies({
-    token,
-    channel: private_metadata.channel,
-    ts: private_metadata.thread,
-    inclusive: true,
-  })
-
-  return private_metadata.messageContext === MessageContext.MESSAGE_AND_RESPONSE
-    ? result.messages.filter((reply) => reply.ts >= private_metadata.message)
-    : result.messages.filter((reply) => reply.ts === private_metadata.message)
-}
-
-const getAllThreads = async ({ conversation, client, channel, token }) => {
-  const promises = conversation.messages.map((message) => client.conversations.replies({ channel, token, ts: message.ts }))
-  return Promise.all(promises)
-}
-
 /**
  * @typedef {object} MessageParam
  * @property {WebClient} client
@@ -146,4 +128,4 @@ function getEmptyMessageFromContext(messageContext) {
   return undefined
 }
 
-module.exports = { getThreadReplies, getAllThreads, getMessagesFromContext, getEmptyMessageFromContext }
+module.exports = { getMessagesFromContext, getEmptyMessageFromContext }

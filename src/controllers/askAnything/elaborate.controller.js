@@ -4,7 +4,7 @@ const { getMessagesFromContext, getEmptyMessageFromContext } = require("../../se
 const { ElaboratePrompts, ElaborateOptions } = require("../../utils/prompts/elaborate.prompts")
 const { invokeAgainstTarget } = require("../../services/langChain")
 const { getAskModal } = require("../../utils/blocks/askAnything/askBlocks")
-const { createZeroMessageSection } = require("../../utils/askAifredAnything")
+const { createRichText } = require("../../utils/askAifredAnything")
 const { getElaborateOptionsModal } = require("../../utils/blocks/askAnything/elaborateBlocks")
 const { performCommonExecution } = require(".")
 
@@ -79,7 +79,7 @@ async function getElaborateResponse(client, token, private_metadata) {
 
   if (!result) {
     const message = getEmptyMessageFromContext(pm.messageContext)
-    return [createZeroMessageSection(message)]
+    return [createRichText(message)]
   }
 
   const messages = result.flat(2)
@@ -90,7 +90,7 @@ async function getElaborateResponse(client, token, private_metadata) {
 
   const response = await invokeAgainstTarget(prompt, { context: messages, input: prompt }, config)
 
-  return response.split("\n").map((res) => createZeroMessageSection(`${res}\n`))
+  return response.split("\n").map((res) => createRichText(`${res}\n`))
 }
 
 module.exports = {

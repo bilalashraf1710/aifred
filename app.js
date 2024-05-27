@@ -93,7 +93,7 @@ function AARegisterSummarizeListeners(app) {
 function AARegisterTranslateListeners(app) {
   app.action("translate_free_text_button", translate.translationFreeTextActionDispatch) // on click of free text translation button
   app.view("translate_free_text_modal", translate.translationFreeTextSubmissionHandler)
-  app.view("translate_select_language_modal", translate.translationGenerateResults) // trigger on the select of language
+  app.view("translate_select_language_modal", translate.generateTranslationResults) // trigger on the select of language
 }
 
 /**

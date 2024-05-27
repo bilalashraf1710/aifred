@@ -1,12 +1,13 @@
 const { getFreeTextBlock } = require("../../utils/blocks/askAnything/translateBlocks")
 const { invokeAgainstTarget } = require("../../services/langChain")
-const { reverseOffsetSlackTimestamp, getCurrentSlackTimestamp } = require("../../utils/slack")
+const { getCurrentSlackTimestamp } = require("../../utils/slack")
 const { AskAnythingType, MessageContext } = require("../../utils/enums/askAnything.enum")
 const { dynamoDB } = require("../../services/dynamo.service")
-const { getThreadReplies, getAllThreads } = require("../../services/message.service")
-const { createRichText, getOuterElement, noDataView, updateView, createZeroMessageSection } = require("../../utils/askAifredAnything/index")
-const { showThinkingModalAndUpdateContext } = require(".")
+const { getMessagesFromContext, getEmptyMessageFromContext } = require("../../services/message.service")
+const { createRichText, getOuterElement, updateView } = require("../../utils/askAifredAnything/index")
+const { showThinkingModalAndUpdateContext, performCommonExecution } = require(".")
 const requireText = require("require-text")
+const { getAskAifredAnswerModal } = require("../../utils/blocks/askAnything/askAifredAnythingBlocks")
 const translatePrompt = requireText("../../assets/prompts/ask/translatePrompt.txt", require)
 
 async function translationFreeTextActionDispatch({ ack, client, body, view }) {
@@ -41,7 +42,7 @@ async function translationFreeTextSubmissionHandler({ view, ack, body, client, c
     const messageContext = [{ user: "User", type: AskAnythingType.MESSAGE, ts, text, team: "0", thread_ts: getCurrentSlackTimestamp() }]
     const translation = await invokeAgainstTarget(translatePrompt, { context: messageContext, input: language })
     const newTranslation = translation.split("\n").filter((t) => t.length > 0)
-    const elements = newTranslation.map((text) => createZeroMessageSection(text))
+    const elements = newTranslation.map((text) => createRichText(text))
 
     await dynamoDB.putItem("Responses-dev", { ts, userId: body.user.id, response: JSON.stringify(elements) })
 
@@ -51,132 +52,83 @@ async function translationFreeTextSubmissionHandler({ view, ack, body, client, c
   }
 }
 
-const translationGenerateAnswers = async (replies, language) => {
-  const promises = replies.map((reply) => invokeAgainstTarget(translatePrompt, { context: [reply], input: language }))
-  return Promise.all(promises)
-}
+async function generateTranslationResults({ view, ack, body, client, context }) {
+  const pm = JSON.parse(view.private_metadata)
+  const language = view.state.values.language_to.language_to_select.selected_option.text.text
+  pm.language = language
 
-const translationCreateNestedListElements = (replies, answer) => {
-  let innerElement = []
-  for (let i = 1; i < replies.length; i++) {
-    innerElement.push(createRichText(replies[i].user, answer[i]))
-  }
-  return { type: "rich_text_list", elements: innerElement, indent: 1, style: "bullet" }
-}
-
-const translationShortcutHandler = async ({ client, context, private_metadata, userId, external_id }) => {
-  const replies = await getThreadReplies({ client, token: context.userToken, private_metadata })
-
-  const answer = await translationGenerateAnswers(replies, private_metadata.language)
-  const elements = getOuterElement(replies[0].user, answer[0])
-  const innerElement = translationCreateNestedListElements(replies, answer)
-  elements.push(innerElement)
-
-  await updateView({ client, external_id, private_metadata, elements, token: context.userToken })
-}
-
-const translationLast7DaysHandler = async ({ client, context, private_metadata, userId, external_id }) => {
-  const ts = reverseOffsetSlackTimestamp(getCurrentSlackTimestamp(), 604800)
-  const conversation = await client.conversations.history({
+  const { channelName, external_id } = await performCommonExecution({
+    ack,
+    client,
     token: context.userToken,
-    channel: private_metadata.channel,
-    oldest: ts,
-    inclusive: true,
+    userId: body.user.id,
+    pm,
+    metaPayload: { language, messageContext: pm.messageContext || "" },
   })
 
-  if (!conversation.messages.length) await noDataView({ client, external_id, private_metadata, token: context.userToken })
-  else {
-    conversation.messages.reverse()
+  const private_metadata = JSON.stringify(pm)
+  const elements = (await getTranslateResponse(client, context.userToken, pm)) ?? []
 
-    const promises = conversation.messages.map((message) =>
-      invokeAgainstTarget(translatePrompt, { context: [message], input: private_metadata.language })
-    )
-
-    const newTranslation = await Promise.all(promises)
-    const elements = newTranslation.map((text, ind) => createRichText(conversation.messages[ind].user, text))
-
-    await updateView({ client, external_id, private_metadata, elements, token: context.userToken })
-  }
+  const updatedView = getAskAifredAnswerModal(elements, private_metadata, pm.selectedOption, channelName)
+  await client.views.update({ external_id, view: updatedView })
 }
 
-const translationUnreadAndLatestHandler = async ({ client, private_metadata, conversation, external_id, context }) => {
-  if (!conversation.messages.length) await noDataView({ client, external_id, private_metadata, token: context.userToken })
-  else {
-    conversation.messages.reverse()
-
-    const replies = await getAllThreads({ conversation, client, channel: private_metadata.channel, token: context.userToken })
-
-    const promisesArray = replies.map((reply) =>
-      reply.messages.map((message) => invokeAgainstTarget(translatePrompt, { context: [message], input: private_metadata.language }))
-    )
-
-    let count = -1
-    const elements = []
-    for (const arr of promisesArray) {
-      count++
-      const translations = await Promise.all(arr)
-      const outerElement = getOuterElement(replies[count].messages[0].user, translations[0])[0]
-
-      let innerElement = []
-      for (let i = 1; i < translations.length; i++) {
-        innerElement.push(createRichText(replies[count].messages[i].user, translations[i]))
-      }
-      elements.push(outerElement, { type: "rich_text_list", elements: innerElement, indent: 1, style: "bullet" })
-    }
-
-    await updateView({ client, external_id, private_metadata, elements, token: context.userToken })
+async function getTranslateResponse(client, token, private_metadata) {
+  const result = await getMessagesFromContext({ client, token, private_metadata })
+  if (!result) {
+    const message = getEmptyMessageFromContext(private_metadata.messageContext)
+    return [createRichText(message)]
   }
-}
 
-async function translationGenerateResults({ view, ack, body, client, context }) {
-  try {
-    const language = view.state.values.language_to.language_to_select.selected_option.text.text
-    const private_metadata = JSON.parse(view.private_metadata)
-    private_metadata.language = language
+  let elements = []
+  if (Array.isArray(result[0])) {
+    const outerPromises = []
+    const innerPromises = []
+    result.forEach((r) => {
+      // r[0] is outer
+      outerPromises.push(invokeAgainstTarget(translatePrompt, { context: [r[0]], input: private_metadata.language }))
 
-    const userId = body.user.id
-
-    const external_id = await showThinkingModalAndUpdateContext({
-      ack,
-      userId: body.user.id,
-      metaPayload: { language, messageContext: private_metadata.messageContext },
+      //rest is inner
+      innerPromises.push(
+        r[1]?.map((element) => invokeAgainstTarget(translatePrompt, { context: [element], input: private_metadata.language })) || []
+      )
     })
 
-    if (private_metadata.type === AskAnythingType.MESSAGE) {
-      await translationShortcutHandler({ client, context, private_metadata, userId, external_id })
-    } else {
-      if (private_metadata.messageContext === MessageContext.UNREAD_MESSAGES) {
-        const result = await client.conversations.info({ channel: private_metadata.channel, token: context.userToken })
-        const oldest = result.channel.last_read
-        const conversation = await client.conversations.history({
-          token: context.userToken,
-          channel: private_metadata.channel,
-          oldest,
-          inclusive: false,
-        })
-
-        await translationUnreadAndLatestHandler({ client, private_metadata, conversation, external_id, context })
-      } else if (private_metadata.messageContext === MessageContext.LAST_7_DAYS) {
-        await translationLast7DaysHandler({ client, context, private_metadata, userId, external_id })
-      } else if (private_metadata.messageContext === MessageContext.LATEST_MESSAGES) {
-        const conversation = await client.conversations.history({
-          token: context.userToken,
-          channel: private_metadata.channel,
-          limit: process.env.AAA_LATEST_MESSAGES || 5,
-          inclusive: true,
-        })
-
-        await translationUnreadAndLatestHandler({ client, private_metadata, conversation, external_id, context })
-      }
+    const outerTranslation = await Promise.all(outerPromises)
+    for (let i = 0; i < innerPromises.length; i++) {
+      const innerTranslation = await Promise.all(innerPromises[i])
+      elements = createElements({ outerText: outerTranslation[i], innerTranslation, elements, count: 0 })
     }
-  } catch (error) {
-    console.log("translationGenerateResults - Error:", error)
+    return elements
+  } else {
+    // shortcut --- [0] is the outer message
+    const promises = result[1]?.map((r) => invokeAgainstTarget(translatePrompt, { context: [r], input: private_metadata.language })) || []
+    promises.unshift(invokeAgainstTarget(translatePrompt, { context: [result[0]], input: private_metadata.language }))
+
+    const innerTranslation = await Promise.all(promises)
+    return createElements({ outerText: innerTranslation[0], innerTranslation, elements, count: 1 })
   }
+}
+
+const createElements = ({ outerText, innerTranslation, elements, count }) => {
+  const outerElement = getOuterElement(`${outerText}\n`)[0]
+  const innerElement = createInnerElementsForTranslation(innerTranslation, count)
+
+  elements.push(outerElement, { type: "rich_text_list", elements: innerElement, indent: 1, style: "bullet" })
+  return elements
+}
+
+const createInnerElementsForTranslation = (translation, count) => {
+  let innerElement = []
+  for (let i = count; i < translation.length; i++) {
+    innerElement.push(createRichText(translation[i]))
+  }
+  return innerElement
 }
 
 module.exports = {
   translationFreeTextActionDispatch,
   translationFreeTextSubmissionHandler,
-  translationGenerateResults,
+  generateTranslationResults,
   MessageContext,
 }
