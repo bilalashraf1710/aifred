@@ -16,12 +16,12 @@ const { MessageElement: ConvRepliesMessage } = require("@slack/web-api/dist/resp
  * @returns {Promise<string>}
  */
 const invokeAgainstTarget = async (prompt, params, config) => {
-  let context = []
-  if (params.context.length > 0) {
+  if (params?.context?.length > 0) {
     // We have some additional context, so process it in a way that LangChain understands
-    const loader = new SlackMessageDocumentLoader(params.context)
+    const loader = new SlackMessageDocumentLoader(params?.context)
     params.context = await loader.loadAndSplit()
   }
+  params.context = params?.context || []
 
   const llm = new LLM(getModel(process.env.LLM_MODEL || "gpt-4o", config))
   return await llm.process(prompt, params)

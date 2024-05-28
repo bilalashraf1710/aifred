@@ -38,6 +38,31 @@ async function elaborateOptionsView({ ack, view, client, logger, context, body }
 }
 
 /**
+ * @param {string} private_metadata
+ * @returns {Promise<object[]>}
+ */
+async function getElaborateResponse(client, token, private_metadata) {
+  const pm = JSON.parse(private_metadata)
+
+  const result = await getMessagesFromContext({ client, token, private_metadata: pm })
+
+  if (!result) {
+    const message = getEmptyMessageFromContext(pm.messageContext)
+    return [createRichText(message)]
+  }
+
+  const messages = result.flat(2)
+
+  /** @type {ElaborateOptions} */
+  const promptType = pm.elaborateOption
+  const { prompt, config } = ElaboratePrompts[promptType] ?? {}
+
+  const response = await invokeAgainstTarget(prompt, { context: messages, input: prompt }, config)
+
+  return response.split("\n").map((res) => createRichText(`${res}\n`))
+}
+
+/**
  * @param {SlackActionMiddlewareArgs & AllMiddlewareArgs} action
  */
 async function elaborateAgainAction({ ack, client, logger, body }) {
@@ -66,31 +91,6 @@ async function elaborateAskQuestionAction({ ack, client, body, logger }) {
   } catch (error) {
     logger.warn("elaborateAskQuestion - Error: ", error)
   }
-}
-
-/**
- * @param {string} private_metadata
- * @returns {Promise<object[]>}
- */
-async function getElaborateResponse(client, token, private_metadata) {
-  const pm = JSON.parse(private_metadata)
-
-  const result = await getMessagesFromContext({ client, token, private_metadata: pm })
-
-  if (!result) {
-    const message = getEmptyMessageFromContext(pm.messageContext)
-    return [createRichText(message)]
-  }
-
-  const messages = result.flat(2)
-
-  /** @type {ElaborateOptions} */
-  const promptType = pm.elaborateOption
-  const { prompt, config } = ElaboratePrompts[promptType] ?? {}
-
-  const response = await invokeAgainstTarget(prompt, { context: messages, input: prompt }, config)
-
-  return response.split("\n").map((res) => createRichText(`${res}\n`))
 }
 
 module.exports = {

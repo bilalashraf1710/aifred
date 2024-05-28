@@ -1,29 +1,79 @@
 const { AllMiddlewareArgs, SlackViewMiddlewareArgs } = require("@slack/bolt")
-const { getThinkingModal } = require("../utils/blocks/askAifredAnythingBlocks")
+const { performCommonExecution, getRefineInitialValues } = require("./askAnything")
+const { aaaMetaRepository } = require("../repositories/aaa-meta.repository")
+const { invokeAgainstTarget } = require("../services/langChain")
+const { createRichText } = require("../utils/askAifredAnything")
+const { getRefineModal, getRefineResultModal } = require("../utils/blocks/askAnything/refineBlocks")
+const requireText = require("require-text")
+const refinePrompt = requireText("../assets/prompts/ask/refinePrompt.txt", require)
+
+function extractValueAndText(obj) {
+  return {
+    value: obj.value,
+    text: obj.text.text.replace(/:.*?:/g, ""),
+  }
+}
+
+async function refineAgainActionDispatch({ ack, body, client }) {
+  await ack()
+  const private_metadata = body.view.private_metadata
+  const external_id = body.view.external_id
+  const pm = JSON.parse(private_metadata)
+  const { initialScope, initialTone, initialText } = await getRefineInitialValues({ userId: body.user.id, pm })
+  const view = getRefineModal({ private_metadata, initialScope, initialTone, initialText })
+  await client.views.update({ external_id, view })
+}
 
 /**
  * @param {SlackViewMiddlewareArgs & AllMiddlewareArgs} view
  */
-async function refineTextView({ ack, view, client, logger }) {
+async function refineTextView({ ack, view, client, logger, context, body }) {
   try {
-    const thinkingModal = getThinkingModal()
-    await ack({ response_action: "update", view: thinkingModal })
-
     const values = view.state.values
-    console.log(values)
-    const text = values.text_input["rich_text_input-action"].rich_text_value.elements
-    const refineStyle = values.style_selection.scope.selected_option.value
-    const refineTone = values.tone_selection.tone.selected_option.value
+    const userId = body.user.id
+    const refineText = values.text_input_refine.plain_text_input_action.value
 
-    // TODO: store the refineStyle and refineTone for the current channel in db
+    const { value: refineStyle, text: refineStyleText } = extractValueAndText(values.style_selection.scope.selected_option)
+    const { value: refineTone, text: refineToneText } = extractValueAndText(values.tone_selection.tone.selected_option)
 
     const pm = JSON.parse(view.private_metadata)
-    const private_metadata = JSON.stringify({ ...pm, refineStyle, refineTone })
+    const private_metadata = JSON.stringify({ ...pm, refineStyle, refineTone, refineText })
 
-    // await client.views.update({ external_id: thinkingModal.external_id, view: })
+    const metaPayload = {}
+    const previousData = await aaaMetaRepository.get({ userId })
+    const previousMetaPayload = JSON.parse(previousData?.refine || "{}")
+    if (pm?.channel) {
+      previousMetaPayload[pm.channel] = { refineStyle, refineTone }
+      metaPayload.refine = JSON.stringify(previousMetaPayload)
+    }
+
+    const { channelName, external_id } = await performCommonExecution({
+      ack,
+      client,
+      token: context.userToken,
+      userId,
+      pm,
+      metaPayload,
+    })
+
+    const elements = (await getRefineResponse({ private_metadata, refineStyleText, refineToneText })) ?? []
+
+    const updatedView = getRefineResultModal({ elements, private_metadata, channelName })
+    await client.views.update({ external_id, view: updatedView })
   } catch (error) {
     logger.warn("refineTextView - Error: ", error)
   }
 }
 
-module.exports = { refineTextView }
+/**
+ * @param {string} private_metadata
+ * @returns {Promise<object[]>}
+ */
+async function getRefineResponse({ private_metadata, refineStyleText, refineToneText }) {
+  const { refineText } = JSON.parse(private_metadata)
+
+  const response = await invokeAgainstTarget(refinePrompt, { refineStyle: refineStyleText, refineTone: refineToneText, refineText })
+  return response.split("\n").map((res) => createRichText(`${res}\n`))
+}
+
+module.exports = { refineTextView, refineAgainActionDispatch }

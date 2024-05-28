@@ -6,7 +6,7 @@ const {
   SlackShortcutMiddlewareArgs,
   SlackViewMiddlewareArgs,
 } = require("@slack/bolt")
-const { getAskAnythingModal, chatMessageBlock, getThinkingModal } = require("../../utils/blocks/askAnything/askAifredAnythingBlocks")
+const { getAskAnythingModal, chatMessageBlock, thinkingModal } = require("../../utils/blocks/askAnything/askAifredAnythingBlocks")
 const { getChannelSelectBlock } = require("../../utils/blocks/askAnything/channelBlocks")
 const { getCurrentSlackTimestamp } = require("../../utils/slack")
 const { AskAnythingType, SelectedOption, Sentiments } = require("../../utils/enums/askAnything.enum")
@@ -22,16 +22,25 @@ const { actionRepository } = require("../../repositories/action.repository")
 const { noActionBlock, getActionsModal } = require("../../utils/blocks/askAnything/customActionsBlocks")
 const { getSummarizeBlock } = require("../../utils/blocks/askAnything/summarizeBlocks")
 const { getMessagesFromContext } = require("../../services/message.service")
-const { getRefineTextModal } = require("../../utils/blocks/askAnything/refineBlocks")
+const { getRefineModal } = require("../../utils/blocks/askAnything/refineBlocks")
+
+async function getRefineInitialValues({ userId, pm }) {
+  const metaData = await aaaMetaRepository.get({ userId })
+  const previousData = JSON.parse(metaData?.refine || "{}")[pm?.channel]
+  const initialScope = pm?.refineStyle || previousData?.refineStyle || ""
+  const initialTone = pm?.refineTone || previousData?.refineTone || ""
+  const initialText = pm?.refineText || ""
+  return { initialScope, initialTone, initialText }
+}
 
 /**
  * @param {SlackCommandMiddlewareArgs & AllMiddlewareArgs} param
  */
-async function aaaCommand({ ack, client, body, logger }) {
+async function aaaCommand({ ack, client, body, logger, command }) {
   try {
     await ack()
 
-    const private_metadata = JSON.stringify({ type: AskAnythingType.COMMAND })
+    const private_metadata = JSON.stringify({ type: AskAnythingType.COMMAND, channel: command.channel_id })
     const view = getAskAnythingModal({ private_metadata })
 
     await client.views.open({ trigger_id: body.trigger_id, view })
@@ -43,7 +52,7 @@ async function aaaCommand({ ack, client, body, logger }) {
 /**
  * @param {SlackShortcutMiddlewareArgs & AllMiddlewareArgs} param
  */
-async function aaaShortcut({ ack, client, body, shortcut, logger }) {
+async function aaaShortcut({ ack, client, body, shortcut, logger, command }) {
   try {
     await ack()
 
@@ -72,8 +81,9 @@ async function aaaMainOptionSelected({ ack, view, body, logger, client }) {
   try {
     const selectedOption = view.state.values.aifred_features.aaa_radio_button_select.selected_option.value
     const pm = JSON.parse(view.private_metadata)
+    const userId = body.user.id
 
-    const meta = await aaaMetaRepository.get({ userId: body.user.id })
+    const meta = await aaaMetaRepository.get({ userId })
 
     const metaLanguage = meta?.language
     const metaMessageContext = meta?.messageContext
@@ -83,8 +93,14 @@ async function aaaMainOptionSelected({ ack, view, body, logger, client }) {
 
     if (selectedOption === SelectedOption.CHAT) {
       await ack()
-      const userId = body.user.id
       await client.chat.postEphemeral({ user: userId, blocks: [chatMessageBlock], channel: userId })
+      return
+    }
+
+    if (selectedOption === SelectedOption.REFINE) {
+      const { initialScope, initialTone, initialText } = await getRefineInitialValues({ userId, pm })
+      const updatedView = getRefineModal({ private_metadata, initialScope, initialTone, initialText })
+      await ack({ response_action: "update", view: updatedView })
       return
     }
 
@@ -94,6 +110,8 @@ async function aaaMainOptionSelected({ ack, view, body, logger, client }) {
     logger.warn("askAlfredAnythingView - Error: ", error)
   }
 }
+
+const EXCEPTIONS = [SelectedOption.SUMMARIZE, SelectedOption.REFINE]
 
 /**
  * @param {SlackViewMiddlewareArgs & AllMiddlewareArgs} param
@@ -109,14 +127,18 @@ async function aaaSendAsMeAifred({ ack, view, client, context, body, logger }) {
 
     const blocks = [element]
 
-    const token = private_metadata.selectedOption === SelectedOption.SUMMARIZE ? context.botToken : context.userToken
+    const token =
+      private_metadata.selectedOption === SelectedOption.SUMMARIZE || !private_metadata.channel ? context.botToken : context.userToken
 
     if (private_metadata?.isFreeText) {
       await client.chat.postMessage({ channel: private_metadata.channel || "", blocks, token })
       return
     }
+    const channel =
+      private_metadata.selectedOption === SelectedOption.SUMMARIZE || !private_metadata.channel
+        ? body.user.id
+        : private_metadata.channel || ""
 
-    const channel = private_metadata.selectedOption === SelectedOption.SUMMARIZE ? body.user.id : private_metadata.channel || ""
     const thread_ts = private_metadata.type === AskAnythingType.GLOBAL ? undefined : private_metadata.thread
     await client.chat.postMessage({ channel, blocks, token, thread_ts })
   } catch (error) {
@@ -251,8 +273,6 @@ async function selectedOptionModal(option, private_metadata, userId) {
       return getElaborateOptionsModal(private_metadata)
     case SelectedOption.TRANSLATE:
       return getSelectLanguageModal(private_metadata)
-    case SelectedOption.REFINE:
-      return getRefineTextModal(private_metadata)
     case SelectedOption.SUMMARIZE:
       return getSummarizeBlock(private_metadata)
     case SelectedOption.CUSTOM_ACTIONS:
@@ -262,17 +282,15 @@ async function selectedOptionModal(option, private_metadata, userId) {
   }
 }
 async function showThinkingModalAndUpdateContext({ ack, userId, metaPayload }) {
-  const thinkingView = getThinkingModal()
-  await ack({ response_action: "update", view: thinkingView })
-
-  await aaaMetaRepository.update({ userId }, metaPayload)
-  return thinkingView.external_id
+  await ack({ response_action: "update", view: thinkingModal })
+  if (Object.keys(metaPayload).length) await aaaMetaRepository.update({ userId }, metaPayload)
+  return thinkingModal.external_id
 }
 
 async function performCommonExecution({ ack, client, token, userId, pm, metaPayload }) {
   const external_id = await showThinkingModalAndUpdateContext({ ack, userId, metaPayload })
-  const channelInfo = await client.conversations.info({ token, channel: pm.channel })
-  const channelName = channelInfo.channel.name ? `channel ${channelInfo.channel.name}` : "DM"
+  const channelInfo = pm.channel ? await client.conversations.info({ token, channel: pm.channel }) : "DM"
+  const channelName = channelInfo?.channel?.name ? `channel ${channelInfo.channel.name}` : "DM"
   return { channelName, external_id }
 }
 
@@ -283,6 +301,7 @@ module.exports = {
   aaaSendAsMeAifred,
   aaaFeedbackActionDispatch,
   aaaBugReportResponse,
+  getRefineInitialValues,
   aaaChannelSelectSubmission,
   performCommonExecution,
   showThinkingModalAndUpdateContext,

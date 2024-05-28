@@ -14,8 +14,8 @@ const customActions = require("./src/controllers/askAnything/custom-actions.cont
 const elaborate = require("./src/controllers/askAnything/elaborate.controller")
 const translate = require("./src/controllers/askAnything/translation.controller")
 const summarize = require("./src/controllers/askAnything/summarize.controller")
-
 const askAnything = require("./src/controllers/askAnything")
+const refine = require("./src/controllers/refine.controller")
 
 const isOffline = process.env.IS_OFFLINE === "true"
 
@@ -76,6 +76,14 @@ registerHomeListeners(app)
 registerAskAnythingListeners(app)
 
 module.exports = app
+
+/**
+ * @param {App} app
+ */
+function AARegisterRefineListeners(app) {
+  app.view("refine_text_modal", refine.refineTextView)
+  app.action("refine_again_text_button", refine.refineAgainActionDispatch)
+}
 
 /**
  * @param {App} app
@@ -194,6 +202,7 @@ function registerAskAnythingListeners(app) {
   AARegisterElaborateListeners(app)
   AARegisterCustomActionListeners(app)
   AARegisterSummarizeListeners(app)
+  AARegisterRefineListeners(app)
 }
 
 /**

@@ -1,81 +1,294 @@
 const { ModalView } = require("@slack/bolt")
+const { feedbackBlocks } = require("./askAifredResultBlocks")
+
+const scopeOptions = [
+  {
+    text: {
+      type: "plain_text",
+      text: ":dart: Enhance clarity",
+    },
+    value: "enhance_clarity",
+  },
+  {
+    text: {
+      type: "plain_text",
+      text: ":abc: Spelling & Grammar",
+    },
+    value: "spelling_grammar",
+  },
+  {
+    text: {
+      type: "plain_text",
+      text: ":scissors: Make shorter",
+    },
+    value: "make_shorter",
+  },
+  {
+    text: {
+      type: "plain_text",
+      text: ":page_with_curl: Make longer",
+    },
+    value: "make_longer",
+  },
+  {
+    text: {
+      type: "plain_text",
+      text: ":baby: Simplify for understanding",
+    },
+    value: "simplify",
+  },
+  {
+    text: {
+      type: "plain_text",
+      text: ":wrench: Technical specificity",
+    },
+    value: "technical",
+  },
+  {
+    text: {
+      type: "plain_text",
+      text: ":speech_balloon: Add questions",
+    },
+    value: "add_questions",
+  },
+]
+
+const toneOptions = [
+  {
+    text: {
+      type: "plain_text",
+      text: ":briefcase: Professional",
+    },
+    value: "professional",
+  },
+  {
+    text: {
+      type: "plain_text",
+      text: ":hugging_face: Emphatic",
+    },
+    value: "emphatic",
+  },
+  {
+    text: {
+      type: "plain_text",
+      text: ":simple_smile: Casual",
+    },
+    value: "casual",
+  },
+  {
+    text: {
+      type: "plain_text",
+      text: ":white_circle: Neutral",
+    },
+    value: "neutral",
+  },
+  {
+    text: {
+      type: "plain_text",
+      text: ":mortar_board: Educational",
+    },
+    value: "educational",
+  },
+  {
+    text: {
+      type: "plain_text",
+      text: ":handshake: Persuasive",
+    },
+    value: "persuasive",
+  },
+  {
+    text: {
+      type: "plain_text",
+      text: ":wave: Friendly",
+    },
+    value: "friendly",
+  },
+  {
+    text: {
+      type: "plain_text",
+      text: ":rocket: Inspirational",
+    },
+    value: "inspirational",
+  },
+]
+
+const getInitialScope = (value) => scopeOptions.filter((opt) => opt.value === value)
+const getInitialTone = (value) => toneOptions.filter((opt) => opt.value === value)
 
 /**
  *
  * @param {string} private_metadata
  * @return {ModalView}
  */
-function getRefineTextModal(private_metadata) {
+const getRefineModal = ({ private_metadata, initialText = "", initialScope, initialTone }) => ({
+  type: "modal",
+  callback_id: "refine_text_modal",
+  private_metadata,
+  title: {
+    type: "plain_text",
+    text: "Alfred, Your Wordsmith!",
+    emoji: true,
+  },
+  submit: {
+    type: "plain_text",
+    text: "Refine Text, Alfred",
+    emoji: true,
+  },
+  close: {
+    type: "plain_text",
+    text: "Cancel",
+    emoji: true,
+  },
+  blocks: [
+    {
+      type: "section",
+      text: {
+        type: "mrkdwn",
+        text: "Enhance your writing with my help! I’ll improve clarity, adjust the tone, and correct any grammatical errors to make sure your text makes an impact.",
+      },
+    },
+    {
+      block_id: "text_input_refine",
+      type: "input",
+      element: {
+        type: "plain_text_input",
+        multiline: true,
+        action_id: "plain_text_input_action",
+        initial_value: initialText,
+        max_length: 1500,
+      },
+      label: {
+        type: "plain_text",
+        text: "Text to Refine",
+        emoji: true,
+      },
+    },
+    {
+      type: "input",
+      block_id: "style_selection",
+      element: {
+        type: "static_select",
+        placeholder: {
+          type: "plain_text",
+          text: "Select a scope",
+          emoji: true,
+        },
+        options: scopeOptions,
+        initial_option: getInitialScope(initialScope)[0],
+        action_id: "scope",
+      },
+      label: {
+        type: "plain_text",
+        text: "Choose how you'd like to adjust your text",
+        emoji: true,
+      },
+    },
+    {
+      type: "input",
+      block_id: "tone_selection",
+      element: {
+        type: "static_select",
+        placeholder: {
+          type: "plain_text",
+          text: "Select a tone",
+          emoji: true,
+        },
+        options: toneOptions,
+        initial_option: getInitialTone(initialTone)[0],
+        action_id: "tone",
+      },
+      label: {
+        type: "plain_text",
+        text: "Select the desired tone for your text",
+        emoji: true,
+      },
+    },
+  ],
+})
+
+const getRefineResultModal = ({ elements, private_metadata, channelName }) => {
   return {
     type: "modal",
-    callback_id: "refine-text-modal",
     private_metadata,
-    title: { type: "plain_text", text: "Alfred, Your Wordsmith!", emoji: true },
-    submit: { type: "plain_text", text: "Refine Text, Alfred", emoji: true },
-    close: { type: "plain_text", text: "Cancel", emoji: true },
+    callback_id: "aaa_result_modal",
+
+    external_id: "refine_result_modal",
+    title: {
+      type: "plain_text",
+      text: "Voilà, My Suggestion",
+      emoji: true,
+    },
+    submit: {
+      type: "plain_text",
+      text: "Send As Me, Alfred",
+      emoji: true,
+    },
+    close: {
+      type: "plain_text",
+      text: "Cancel",
+      emoji: true,
+    },
     blocks: [
       {
         type: "section",
         text: {
           type: "mrkdwn",
-          text: "Enhance your writing with my help! I’ll improve clarity, adjust the tone, and correct any grammatical errors to make sure your text makes an impact.",
+          text: "I've polished your text for better clarity and impact.",
         },
       },
       {
         type: "input",
-        block_id: "text_input",
+        block_id: "rich_text_block",
+        label: {
+          type: "plain_text",
+          text: "Refined Text",
+        },
         element: {
           type: "rich_text_input",
-          action_id: "rich_text_input-action",
+          action_id: "rich_text_input_action",
+          initial_value: { type: "rich_text", elements },
           dispatch_action_config: {
             trigger_actions_on: ["on_character_entered"],
           },
           focus_on_load: true,
-          placeholder: { type: "plain_text", text: "Enter text" },
         },
-        label: { type: "plain_text", text: "Text to Refine", emoji: true },
       },
       {
-        type: "input",
-        block_id: "style_selection",
-        element: {
-          type: "static_select",
-          placeholder: { type: "plain_text", text: "Select a scope", emoji: true },
-          options: [
-            { text: { type: "plain_text", text: ":dart: Enhance clarity" }, value: "enhance_clarity" },
-            { text: { type: "plain_text", text: ":abc: Spelling & Grammar" }, value: "spelling_grammar" },
-            { text: { type: "plain_text", text: ":scissors: Make shorter" }, value: "make_shorter" },
-            { text: { type: "plain_text", text: ":page_with_curl: Make longer" }, value: "make_longer" },
-            { text: { type: "plain_text", text: ":baby: Simplify for understanding" }, value: "simplify" },
-            { text: { type: "plain_text", text: ":wrench: Technical specificity" }, value: "technical" },
-            { text: { type: "plain_text", text: ":speech_balloon: Add questions" }, value: "add_questions" },
-          ],
-          action_id: "scope",
+        type: "section",
+        text: {
+          type: "mrkdwn",
+          text: "Would you like to refine again?\n_e.g. adjust the scope or tone, or add more details_",
         },
-        label: { type: "plain_text", text: "Choose how you'd like to adjust your text", emoji: true },
+        accessory: {
+          type: "button",
+          text: {
+            type: "plain_text",
+            text: "Refine Again, Alfred",
+          },
+          action_id: "refine_again_text_button",
+        },
+      },
+      ...feedbackBlocks,
+      {
+        type: "context",
+        elements: [
+          {
+            type: "mrkdwn",
+            text: "\n\n",
+          },
+        ],
       },
       {
-        type: "input",
-        block_id: "tone_selection",
-        element: {
-          type: "static_select",
-          placeholder: { type: "plain_text", text: "Select a tone", emoji: true },
-          options: [
-            { text: { type: "plain_text", text: ":briefcase: Professional" }, value: "professional" },
-            { text: { type: "plain_text", text: ":hugging_face: Emphatic" }, value: "emphatic" },
-            { text: { type: "plain_text", text: ":simple_smile: Casual" }, value: "casual" },
-            { text: { type: "plain_text", text: ":white_circle: Neutral" }, value: "neutral" },
-            { text: { type: "plain_text", text: ":mortar_board: Educational" }, value: "educational" },
-            { text: { type: "plain_text", text: ":handshake: Persuasive" }, value: "persuasive" },
-            { text: { type: "plain_text", text: ":wave: Friendly" }, value: "friendly" },
-            { text: { type: "plain_text", text: ":rocket: Inspirational" }, value: "inspirational" },
-          ],
-          action_id: "tone",
-        },
-        label: { type: "plain_text", text: "Select the desired tone for your text", emoji: true },
+        type: "context",
+        elements: [
+          {
+            type: "mrkdwn",
+            text: `If you click *Send As Me, Alfred*, I'll post the text in the Slack channel *${channelName}* as a *Reply in thread* written by you. It won't appear as me, Alfred, your AI-butler.`,
+          },
+        ],
       },
     ],
   }
 }
 
-module.exports = { getRefineTextModal }
+module.exports = { getRefineModal, getRefineResultModal }

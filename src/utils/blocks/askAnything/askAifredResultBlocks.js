@@ -53,6 +53,8 @@ const getRichBlockHeader = (option) => {
       return "Answer"
     case "summarize":
       return "Summarized Text"
+    case "refine":
+      return "Refined Text"
     default:
       return "Answer"
   }
@@ -84,13 +86,14 @@ const getRichTextBlock = ({ flow, elements }) => [
 
 /** @type {[ActionsBlock, ContextBlock]} */
 const feedbackBlocks = [
+  { type: "section", text: { type: "mrkdwn", text: "*Curious to know, how well did I do?*" } },
   {
     type: "actions",
     block_id: "feedback_action",
     elements: [
       {
         type: "static_select",
-        placeholder: { type: "plain_text", text: "Curious to know, how well did I do?" },
+        placeholder: { type: "plain_text", text: "Select a rating" },
         options: [
           { text: { type: "plain_text", text: ":star-struck: Awesome" }, value: Sentiments.AWESOME },
           { text: { type: "plain_text", text: ":smile: Good" }, value: Sentiments.GOOD },
