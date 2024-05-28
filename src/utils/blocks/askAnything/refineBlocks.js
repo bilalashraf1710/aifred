@@ -212,7 +212,7 @@ const getRefineResultModal = ({ elements, private_metadata, channelName }) => {
     private_metadata,
     callback_id: "aaa_result_modal",
 
-    external_id: "refine_result_modal",
+    external_id: "refine_result_modal_external",
     title: {
       type: "plain_text",
       text: "Voilà, My Suggestion",
