@@ -184,8 +184,8 @@ function registerHomeListeners(app) {
  * @param {App} app
  */
 function registerAskAnythingListeners(app) {
-  app.command(/^\/ask_aifred_anything*/, askAnything.aaaCommand)
-  app.shortcut(/^ask_alfred_anything_.*/, askAnything.aaaShortcut)
+  app.command(/^\/ask_aifred_anything*/, useInteractionMiddleware, askAnything.aaaCommand)
+  app.shortcut(/^ask_alfred_anything_.*/, useInteractionMiddleware, askAnything.aaaShortcut)
   app.action("back_to_main_screen", askAnything.goBackToMainScreen)
 
   app.view("ask_aifred_anything", askAnything.aaaMainOptionSelected) // On First screen option submission

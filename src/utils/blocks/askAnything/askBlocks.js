@@ -5,7 +5,7 @@ const { ModalView, SectionBlock } = require("@slack/bolt")
  * @param {string} private_metadata
  * @returns {ModalView}
  */
-const getAskModal = (private_metadata) => {
+const getAskModal = (private_metadata, question) => {
   return {
     type: "modal",
     private_metadata,
@@ -25,7 +25,7 @@ const getAskModal = (private_metadata) => {
         type: "input",
         block_id: "question_input",
         label: { type: "plain_text", text: "Your Question" },
-        element: { type: "plain_text_input", multiline: true, action_id: "question_input_action" },
+        element: { type: "plain_text_input", multiline: true, action_id: "question_input_action", initial_value: question },
       },
       {
         type: "section",
