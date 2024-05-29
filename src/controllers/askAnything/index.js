@@ -286,7 +286,9 @@ async function selectedOptionModal(option, private_metadata, userId) {
     case SelectedOption.ASK:
       return getAskModal(private_metadata)
     case SelectedOption.ELABORATE:
-      return getElaborateOptionsModal(private_metadata)
+      const previousData = await aaaMetaRepository.get({ userId })
+
+      return getElaborateOptionsModal(private_metadata, previousData?.elaborate)
     case SelectedOption.TRANSLATE:
       return getSelectLanguageModal(private_metadata)
     case SelectedOption.SUMMARIZE:
