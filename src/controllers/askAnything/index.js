@@ -111,6 +111,15 @@ async function aaaMainOptionSelected({ ack, view, body, logger, client }) {
   }
 }
 
+async function goBackToMainScreen({ ack, body, client }) {
+  await ack()
+  const { private_metadata } = body.view
+  const pm = JSON.parse(private_metadata)
+
+  const updatedView = getAskAnythingModal({ private_metadata, defaultOption: pm.selectedOption })
+  await client.views.update({ external_id: body.view.external_id, view: updatedView })
+}
+
 const EXCEPTIONS = [SelectedOption.SUMMARIZE, SelectedOption.REFINE]
 
 /**
@@ -300,6 +309,7 @@ module.exports = {
   aaaMainOptionSelected,
   aaaSendAsMeAifred,
   aaaFeedbackActionDispatch,
+  goBackToMainScreen,
   aaaBugReportResponse,
   getRefineInitialValues,
   aaaChannelSelectSubmission,

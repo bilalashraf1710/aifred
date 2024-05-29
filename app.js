@@ -16,6 +16,7 @@ const translate = require("./src/controllers/askAnything/translation.controller"
 const summarize = require("./src/controllers/askAnything/summarize.controller")
 const askAnything = require("./src/controllers/askAnything")
 const refine = require("./src/controllers/refine.controller")
+const { getAskAnythingModal } = require("./src/utils/blocks/askAnything/askAifredAnythingBlocks")
 
 const isOffline = process.env.IS_OFFLINE === "true"
 
@@ -185,6 +186,7 @@ function registerHomeListeners(app) {
 function registerAskAnythingListeners(app) {
   app.command(/^\/ask_aifred_anything*/, askAnything.aaaCommand)
   app.shortcut(/^ask_alfred_anything_.*/, askAnything.aaaShortcut)
+  app.action("back_to_main_screen", askAnything.goBackToMainScreen)
 
   app.view("ask_aifred_anything", askAnything.aaaMainOptionSelected) // On First screen option submission
   app.view("aaa_channel_select", askAnything.aaaChannelSelectSubmission)

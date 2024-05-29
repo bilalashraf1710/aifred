@@ -126,10 +126,20 @@ const getChannelSelectBlock = ({ private_metadata, type, selectedOption, showFre
       },
       label: { type: "plain_text", text: messageSelectText },
     },
+    {
+      type: "section",
+      text: { type: "mrkdwn", text: " " },
+      accessory: {
+        action_id: "back_to_main_screen",
+        type: "button",
+        text: { type: "plain_text", text: "Go Back" },
+      },
+    },
   ]
 
   return {
     type: "modal",
+    external_id: "channel_select",
     callback_id: "aaa_channel_select",
     private_metadata,
     title: { type: "plain_text", text: title },

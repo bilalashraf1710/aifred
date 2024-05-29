@@ -5,12 +5,64 @@ const { askChatSection } = require("./askBlocks")
 const { changeSummaryStyleBlocks } = require("./summarizeBlocks")
 const { SelectedOption } = require("../../enums/askAnything.enum")
 
+const options = [
+  {
+    text: {
+      type: "mrkdwn",
+      text: ":question: *Ask* - Got questions about messages, channels, or threads? Just ask away and I'll get you the answers",
+    },
+    value: "ask",
+  },
+  {
+    text: {
+      type: "mrkdwn",
+      text: ":nerd_face: *Chat* - Feel free to chat 1:1 on any topic, not just work-related. I’m here to engage and share knowledge.",
+    },
+    value: "chat",
+  },
+  {
+    text: {
+      type: "mrkdwn",
+      text: ":wrench: *Custom Actions* - Choose from the tasks you've defined, and I'll handle them for you.",
+    },
+    value: "custom_actions",
+  },
+  {
+    text: {
+      type: "mrkdwn",
+      text: ":mag_right: *Elaborate* - Unclear about a message or need more details? Ask me, and I’ll clarify or provide deeper explanations.",
+    },
+    value: "elaborate",
+  },
+  {
+    text: {
+      type: "mrkdwn",
+      text: ":globe_with_meridians: *Translate* - Quickly translate messages or any text between multiple languages.",
+    },
+    value: "translate",
+  },
+  {
+    text: {
+      type: "mrkdwn",
+      text: ":pencil2: *Refine* - Let me polish your text for clarity and impact by adjusting tone, style, or correcting grammatical errors.",
+    },
+    value: "refine",
+  },
+  {
+    text: {
+      type: "mrkdwn",
+      text: ":bar_chart: *Summarize* - Need a quick summary or action plan? I'll condense information into actionable insights and outline tasks.",
+    },
+    value: "summarize",
+  },
+]
+
 /**
  * @param {object} param
  * @param {string} param.private_metadata
  * @returns
  */
-const getAskAnythingModal = ({ private_metadata }) => ({
+const getAskAnythingModal = ({ private_metadata, defaultOption = "ask" }) => ({
   type: "modal",
   private_metadata,
   callback_id: "ask_aifred_anything",
@@ -29,64 +81,8 @@ const getAskAnythingModal = ({ private_metadata }) => ({
       accessory: {
         type: "radio_buttons",
         focus_on_load: false,
-        initial_option: {
-          text: {
-            type: "mrkdwn",
-            text: ":question: *Ask* - Got questions about messages, channels, or threads? Just ask away and I'll get you the answers",
-          },
-          value: "ask",
-        },
-        options: [
-          {
-            text: {
-              type: "mrkdwn",
-              text: ":question: *Ask* - Got questions about messages, channels, or threads? Just ask away and I'll get you the answers",
-            },
-            value: "ask",
-          },
-          {
-            text: {
-              type: "mrkdwn",
-              text: ":nerd_face: *Chat* - Feel free to chat 1:1 on any topic, not just work-related. I’m here to engage and share knowledge.",
-            },
-            value: "chat",
-          },
-          {
-            text: {
-              type: "mrkdwn",
-              text: ":wrench: *Custom Actions* - Choose from the tasks you've defined, and I'll handle them for you.",
-            },
-            value: "custom_actions",
-          },
-          {
-            text: {
-              type: "mrkdwn",
-              text: ":mag_right: *Elaborate* - Unclear about a message or need more details? Ask me, and I’ll clarify or provide deeper explanations.",
-            },
-            value: "elaborate",
-          },
-          {
-            text: {
-              type: "mrkdwn",
-              text: ":globe_with_meridians: *Translate* - Quickly translate messages or any text between multiple languages.",
-            },
-            value: "translate",
-          },
-          {
-            text: {
-              type: "mrkdwn",
-              text: ":pencil2: *Refine* - Let me polish your text for clarity and impact by adjusting tone, style, or correcting grammatical errors.",
-            },
-            value: "refine",
-          },
-          {
-            text: {
-              type: "mrkdwn",
-              text: ":bar_chart: *Summarize* - Need a quick summary or action plan? I'll condense information into actionable insights and outline tasks.",
-            },
-            value: "summarize",
-          },
-        ],
+        initial_option: options.find((opt) => opt.value === defaultOption),
+        options,
         action_id: "aaa_radio_button_select",
       },
     },
