@@ -1,6 +1,40 @@
 const { feedbackBlocks } = require("./askAifredResultBlocks")
 
-const getSummarizeBlock = (private_metadata) => ({
+const options = [
+  {
+    text: {
+      type: "mrkdwn",
+      text: ":zap: *TL;DR;* - Get the essentials. Quick, concise summary.",
+    },
+    value: "tldr",
+  },
+  {
+    text: {
+      type: "mrkdwn",
+      text: ":white_check_mark: *Bullet Points* - Key details at a glance in easy-to-read points.",
+    },
+    value: "bullet_points",
+  },
+  {
+    text: {
+      type: "mrkdwn",
+      text: ":book: *Story* - Comprehensive summary with full context and details.",
+    },
+    value: "full_narrative",
+  },
+]
+
+const checkboxOptions = [
+  {
+    text: {
+      type: "mrkdwn",
+      text: ":calendar: Include Dates",
+    },
+    value: "include_dates",
+  },
+]
+
+const getSummarizeBlock = (private_metadata, initial_option = "tldr", isDateIncluded) => ({
   type: "modal",
   private_metadata,
   callback_id: "summarize_select",
@@ -30,30 +64,9 @@ const getSummarizeBlock = (private_metadata) => ({
       },
       accessory: {
         type: "radio_buttons",
-        options: [
-          {
-            text: {
-              type: "mrkdwn",
-              text: ":zap: *TL;DR;* - Get the essentials. Quick, concise summary.",
-            },
-            value: "tldr",
-          },
-          {
-            text: {
-              type: "mrkdwn",
-              text: ":white_check_mark: *Bullet Points* - Key details at a glance in easy-to-read points.",
-            },
-            value: "bullet_points",
-          },
-          {
-            text: {
-              type: "mrkdwn",
-              text: ":book: *Story* - Comprehensive summary with full context and details.",
-            },
-            value: "full_narrative",
-          },
-        ],
+        options,
         action_id: "summary_style",
+        initial_option: initial_option ? options.find((opt) => opt.value === initial_option) : options[0],
       },
     },
     {
@@ -65,15 +78,8 @@ const getSummarizeBlock = (private_metadata) => ({
       },
       accessory: {
         type: "checkboxes",
-        options: [
-          {
-            text: {
-              type: "mrkdwn",
-              text: ":calendar: Include Dates",
-            },
-            value: "include_dates",
-          },
-        ],
+        initial_options: isDateIncluded === "Yes" ? checkboxOptions : undefined,
+        options: checkboxOptions,
         action_id: "additional_options",
       },
     },

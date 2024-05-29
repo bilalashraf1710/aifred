@@ -41,7 +41,11 @@ async function aaaCommand({ ack, client, body, logger, command }) {
     await ack()
 
     const private_metadata = JSON.stringify({ type: AskAnythingType.COMMAND, channel: command.channel_id })
-    const view = getAskAnythingModal({ private_metadata })
+
+    const aaaMeta = await aaaMetaRepository.get({ userId: body.user.id })
+    const { selectedOption } = aaaMeta
+
+    const view = getAskAnythingModal({ private_metadata, defaultOption: selectedOption })
 
     await client.views.open({ trigger_id: body.trigger_id, view })
   } catch (error) {
@@ -67,7 +71,10 @@ async function aaaShortcut({ ack, client, body, shortcut, logger, command }) {
       }
     }
 
-    const view = getAskAnythingModal({ private_metadata: JSON.stringify(private_metadata) })
+    const aaaMeta = await aaaMetaRepository.get({ userId: body.user.id })
+    const { selectedOption } = aaaMeta
+
+    const view = getAskAnythingModal({ private_metadata: JSON.stringify(private_metadata), defaultOption: selectedOption })
     await client.views.open({ trigger_id: shortcut.trigger_id, view })
   } catch (error) {
     logger.warn("askAlfredAnythingShortcut - Error: ", error)
@@ -283,7 +290,10 @@ async function selectedOptionModal(option, private_metadata, userId) {
     case SelectedOption.TRANSLATE:
       return getSelectLanguageModal(private_metadata)
     case SelectedOption.SUMMARIZE:
-      return getSummarizeBlock(private_metadata)
+      const aaaMeta = await aaaMetaRepository.get({ userId })
+      const previousSummarizeData = JSON.parse(aaaMeta?.summary || "{}")
+
+      return getSummarizeBlock(private_metadata, previousSummarizeData?.summaryType, previousSummarizeData?.isDateIncluded)
     case SelectedOption.CUSTOM_ACTIONS:
       return await getCustomActionsModal(userId, private_metadata)
     default:
@@ -297,7 +307,11 @@ async function showThinkingModalAndUpdateContext({ ack, userId, metaPayload }) {
 }
 
 async function performCommonExecution({ ack, client, token, userId, pm, metaPayload }) {
-  const external_id = await showThinkingModalAndUpdateContext({ ack, userId, metaPayload })
+  const external_id = await showThinkingModalAndUpdateContext({
+    ack,
+    userId,
+    metaPayload: { ...metaPayload, selectedOption: pm.selectedOption },
+  })
   const channelInfo = pm.channel ? await client.conversations.info({ token, channel: pm.channel }) : "DM"
   const channelName = channelInfo?.channel?.name ? `channel ${channelInfo.channel.name}` : "DM"
   return { channelName, external_id }

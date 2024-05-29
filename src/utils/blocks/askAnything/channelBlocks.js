@@ -141,7 +141,7 @@ const getChannelSelectBlock = ({ private_metadata, type, selectedOption, showFre
 
   return {
     type: "modal",
-    external_id: "channel_select",
+    external_id: "_channel_select_",
     callback_id: "aaa_channel_select",
     private_metadata,
     title: { type: "plain_text", text: title },

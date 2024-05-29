@@ -1,4 +1,5 @@
 const { performCommonExecution } = require(".")
+const { aaaMetaRepository } = require("../../repositories/aaa-meta.repository")
 const { actionRepository } = require("../../repositories/action.repository")
 const { invokeAgainstTarget } = require("../../services/langChain")
 const { getMessagesFromContext, getEmptyMessageFromContext } = require("../../services/message.service")
@@ -25,7 +26,11 @@ const backToMainScreen = async ({ ack, body, client }) => {
     await ack()
 
     const external_id = body.view.external_id
-    const view = getAskAnythingModal({ private_metadata: body?.view?.private_metadata || "" })
+
+    const aaaMeta = await aaaMetaRepository.get({ userId: body.user.id })
+    const { selectedOption } = aaaMeta
+
+    const view = getAskAnythingModal({ private_metadata: body?.view?.private_metadata || "", defaultOption: selectedOption })
     await client.views.update({ external_id, view })
   } catch (e) {
     console.log("ERROR - backToMainScreen: ", e)
