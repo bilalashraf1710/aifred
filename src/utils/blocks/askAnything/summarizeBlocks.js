@@ -1,3 +1,5 @@
+const { feedbackBlocks } = require("./askAifredResultBlocks")
+
 const getSummarizeBlock = (private_metadata) => ({
   type: "modal",
   private_metadata,
@@ -96,4 +98,77 @@ const changeSummaryStyleBlocks = [
   },
 ]
 
-module.exports = { getSummarizeBlock, changeSummaryStyleBlocks }
+const getSummaryResultModal = (elements, private_metadata) => {
+  return {
+    type: "modal",
+    private_metadata,
+    callback_id: "aaa_result_modal",
+    external_id: "aaa_summary_result_modal_",
+    title: {
+      type: "plain_text",
+      text: "Voilà, Your Summary",
+      emoji: true,
+    },
+    submit: {
+      type: "plain_text",
+      text: "DM To Me, Alfred",
+      emoji: true,
+    },
+    close: {
+      type: "plain_text",
+      text: "Cancel",
+      emoji: true,
+    },
+    blocks: [
+      {
+        type: "section",
+        text: {
+          type: "mrkdwn",
+          text: "I've condensed the information to give you a clear overview.",
+        },
+      },
+      {
+        type: "input",
+        block_id: "rich_text_block",
+        label: {
+          type: "plain_text",
+          text: "Summarized Text",
+        },
+        element: {
+          type: "rich_text_input",
+          action_id: "rich_text_input_action",
+          initial_value: {
+            type: "rich_text",
+            elements,
+          },
+          dispatch_action_config: {
+            trigger_actions_on: ["on_character_entered"],
+          },
+          focus_on_load: true,
+        },
+      },
+      ...changeSummaryStyleBlocks,
+      ...feedbackBlocks,
+      {
+        type: "context",
+        elements: [
+          {
+            type: "mrkdwn",
+            text: "\n\n",
+          },
+        ],
+      },
+      {
+        type: "context",
+        elements: [
+          {
+            type: "mrkdwn",
+            text: "If you click *DM To Me, Alfred*, I’ll send the summary directly to you via a *private message* in Slack. It will appear as if it's coming directly from me, *@Alfred*, to you.",
+          },
+        ],
+      },
+    ],
+  }
+}
+
+module.exports = { getSummarizeBlock, changeSummaryStyleBlocks, getSummaryResultModal }

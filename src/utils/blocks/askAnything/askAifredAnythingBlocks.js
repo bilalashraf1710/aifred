@@ -2,7 +2,6 @@ const { SectionBlock } = require("@slack/bolt")
 const { feedbackBlocks, getResultDescription, getResultTitle, getRichTextBlock, sendAsMeButtonBlock } = require("./askAifredResultBlocks")
 const { elaborateMiddleSections } = require("./elaborateBlocks")
 const { askChatSection } = require("./askBlocks")
-const { changeSummaryStyleBlocks } = require("./summarizeBlocks")
 const { SelectedOption } = require("../../enums/askAnything.enum")
 
 const options = [
@@ -111,16 +110,13 @@ const askFlowSection = (flow) => (flow === SelectedOption.ASK ? [askChatSection]
 
 const elaborateFlowSection = (flow) => (flow === SelectedOption.ELABORATE ? elaborateMiddleSections : [])
 
-const changeSummaryStyle = (flow) => (flow === SelectedOption.SUMMARIZE ? changeSummaryStyleBlocks : [])
-
 const getBlocks = ({ flow, elements, channelName }) => [
   { type: "section", text: { type: "mrkdwn", text: getResultDescription(flow) } },
   ...getRichTextBlock({ flow, elements }),
   ...askFlowSection(flow),
   ...elaborateFlowSection(flow),
-  ...changeSummaryStyle(flow),
   ...feedbackBlocks,
-  sendAsMeButtonBlock({ channelName, flow }),
+  sendAsMeButtonBlock({ channelName }),
 ]
 
 const getAskAifredAnswerModal = (elements = [], private_metadata, flow, channelName = "#xyz") => {
@@ -135,11 +131,11 @@ const getAskAifredAnswerModal = (elements = [], private_metadata, flow, channelN
     title: { type: "plain_text", text: title },
     submit: {
       type: "plain_text",
-      text: flow === SelectedOption.SUMMARIZE ? "DM To Me, Alfred" : "Send As Me, Alfred",
+      text: "Send As Me, Alfred",
     },
     close: {
       type: "plain_text",
-      text: flow === SelectedOption.SUMMARIZE ? "Cancel" : "Close",
+      text: "Close",
     },
     blocks,
   }

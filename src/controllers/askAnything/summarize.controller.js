@@ -2,8 +2,7 @@ const { performCommonExecution } = require(".")
 const { invokeAgainstTarget } = require("../../services/langChain")
 const { getMessagesFromContext, getEmptyMessageFromContext } = require("../../services/message.service")
 const { createRichText } = require("../../utils/askAifredAnything")
-const { getAskAifredAnswerModal } = require("../../utils/blocks/askAnything/askAifredAnythingBlocks")
-const { getSummarizeBlock } = require("../../utils/blocks/askAnything/summarizeBlocks")
+const { getSummarizeBlock, getSummaryResultModal } = require("../../utils/blocks/askAnything/summarizeBlocks")
 const { SummaryPrompts } = require("../../utils/prompts/summary.prompts")
 
 const getSummarizeResponse = async ({ client, token, pm, view }) => {
@@ -41,7 +40,7 @@ const summarizeSubmissionHandler = async ({ ack, view, client, context, body }) 
 
   const elements = await getSummarizeResponse({ client, token, pm, view })
 
-  const updatedView = getAskAifredAnswerModal(elements, private_metadata, pm.selectedOption, channelName)
+  const updatedView = getSummaryResultModal(elements, private_metadata)
   await client.views.update({ external_id, view: updatedView })
 }
 
