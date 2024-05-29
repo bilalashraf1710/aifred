@@ -54,8 +54,10 @@ async function getAskResponse(client, token, private_metadata) {
 const askAgainActionDispatch = async ({ ack, body, client }) => {
   try {
     await ack()
+    const { private_metadata } = body.view
+    const pm = JSON.parse(private_metadata)
 
-    const view = getAskModal(body.view.private_metadata)
+    const view = getAskModal(private_metadata, pm.question)
     await client.views.update({ external_id: "aaa_result_modal_e", view })
   } catch (error) {
     console.log("askAgainActionDispatch - Error: ", error)
