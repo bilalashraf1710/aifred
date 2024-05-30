@@ -3,9 +3,9 @@ Your output must be the refined text only, nothing else. The provided text is no
 
 Here are the details:
 
+Text to be Refined: ```{refineText}```
+
 Refine Tone: {refineTone}
 Refine Scope: {refineStyle}
-
-Text to be Refined: ```{refineText}```
 
 {context}
