@@ -42,7 +42,7 @@ async function aaaCommand({ ack, client, body, logger, command }) {
 
     const private_metadata = JSON.stringify({ type: AskAnythingType.COMMAND, channel: command.channel_id })
 
-    const aaaMeta = await aaaMetaRepository.get({ userId: body.user.id })
+    const aaaMeta = await aaaMetaRepository.get({ userId: body.user?.id || body.user_id })
     const { selectedOption } = aaaMeta
 
     const view = getAskAnythingModal({ private_metadata, defaultOption: selectedOption })
