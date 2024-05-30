@@ -7,7 +7,6 @@ const { getAskModal } = require("../../utils/blocks/askAnything/askBlocks")
 const { createRichText } = require("../../utils/askAifredAnything")
 const { getElaborateOptionsModal } = require("../../utils/blocks/askAnything/elaborateBlocks")
 const { performCommonExecution } = require(".")
-const { aaaMetaRepository } = require("../../repositories/aaa-meta.repository")
 
 /**
  * @param {SlackViewMiddlewareArgs & AllMiddlewareArgs} view
@@ -16,6 +15,7 @@ async function elaborateOptionsView({ ack, view, client, logger, context, body }
   try {
     const pm = JSON.parse(view.private_metadata)
     const option = view.state.values.elaborate_options.elaborate_option_select.selected_option.value
+    pm.aaaMeta.elaborate = option
 
     const { channelName, external_id } = await performCommonExecution({
       ack,
@@ -69,9 +69,9 @@ async function elaborateAgainAction({ ack, client, logger, body }) {
   try {
     await ack()
     const private_metadata = body.view.private_metadata
-    const previousData = await aaaMetaRepository.get({ userId: body.user.id })
+    const pm = JSON.parse(private_metadata)
 
-    const view = getElaborateOptionsModal(private_metadata, previousData?.elaborate)
+    const view = getElaborateOptionsModal(private_metadata, pm?.aaaMeta?.elaborate)
     await client.views.update({ external_id: body.view.external_id, view })
   } catch (error) {
     logger.warn("elaborateAgainAction - Error: ", error)

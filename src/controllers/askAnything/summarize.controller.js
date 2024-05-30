@@ -22,25 +22,26 @@ const getSummarizeResponse = async ({ client, token, pm, summaryType, isDateIncl
 }
 
 const summarizeSubmissionHandler = async ({ ack, view, client, context, body }) => {
-  const private_metadata = view.private_metadata
-  const pm = JSON.parse(private_metadata)
+  const pm = JSON.parse(view.private_metadata)
   const token = context.userToken
 
   const summaryType = view.state.values.summarize_options.summary_style.selected_option.value
   const isDateIncluded = view.state.values.date_checkbox.additional_options.selected_options.length > 0 ? "Yes" : "No"
 
+  const summaryData = { summaryType, isDateIncluded }
+  pm.aaaMeta.summary = JSON.stringify(summaryData)
   const { external_id } = await performCommonExecution({
     ack,
     client,
     token,
     userId: body.user.id,
     pm,
-    metaPayload: { messageContext: pm.messageContext, summary: JSON.stringify({ summaryType, isDateIncluded }) },
+    metaPayload: { messageContext: pm.messageContext, summary: JSON.stringify(summaryData) },
   })
 
   const elements = await getSummarizeResponse({ client, token, pm, summaryType, isDateIncluded })
 
-  const updatedView = getSummaryResultModal(elements, private_metadata)
+  const updatedView = getSummaryResultModal(elements, JSON.stringify(pm))
   await client.views.update({ external_id, view: updatedView })
 }
 
@@ -48,9 +49,10 @@ const changeSummaryStyleHandler = async ({ ack, body, client }) => {
   await ack()
 
   const aaaMeta = await aaaMetaRepository.get({ userId: body.user.id })
-  const previousSummarizeData = JSON.parse(aaaMeta?.summary || "{}")
-
-  const view = getSummarizeBlock(body.view.private_metadata, previousSummarizeData?.summaryType, previousSummarizeData?.isDateIncluded)
+  const private_metadata = body.view.private_metadata
+  const pm = JSON.parse(private_metadata)
+  const previousSummarizeData = JSON.parse(pm.aaaMeta.summary)
+  const view = getSummarizeBlock(private_metadata, previousSummarizeData?.summaryType, previousSummarizeData?.isDateIncluded)
   await client.views.update({
     external_id: body.view.external_id,
     view,

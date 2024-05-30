@@ -24,30 +24,42 @@ const { getSummarizeBlock } = require("../../utils/blocks/askAnything/summarizeB
 const { getMessagesFromContext } = require("../../services/message.service")
 const { getRefineModal } = require("../../utils/blocks/askAnything/refineBlocks")
 
-async function getRefineInitialValues({ userId, pm }) {
-  const metaData = await aaaMetaRepository.get({ userId })
-  const previousData = JSON.parse(metaData?.refine || "{}")[pm?.channel]
-  const initialScope = pm?.refineStyle || previousData?.refineStyle || ""
-  const initialTone = pm?.refineTone || previousData?.refineTone || ""
+async function getRefineInitialValues({ pm }) {
+  const previousData = JSON.parse(pm?.aaaMeta?.refine || "{}")
+  const initialScope = previousData?.refineStyle || ""
+  const initialTone = previousData?.refineTone || ""
   const initialText = pm?.refineText || ""
   return { initialScope, initialTone, initialText }
+}
+
+const createMetaDataAndShowModal = async ({ userId, channel, pm, trigger_id, client }) => {
+  const aaaMeta = await aaaMetaRepository.get({ userId })
+  const refineData = JSON.parse(aaaMeta?.refine || "{}")
+  aaaMeta.refine = channel ? JSON.stringify(refineData[channel]) : "{}"
+
+  const private_metadata = JSON.stringify({ ...pm, aaaMeta })
+  const view = getAskAnythingModal({ private_metadata, defaultOption: aaaMeta?.selectedOption })
+
+  await client.views.open({ trigger_id, view })
 }
 
 /**
  * @param {SlackCommandMiddlewareArgs & AllMiddlewareArgs} param
  */
-async function aaaCommand({ ack, client, body, logger, command }) {
+async function aaaCommand({ ack, client, body, logger, command, context }) {
   try {
     await ack()
-
-    const private_metadata = JSON.stringify({ type: AskAnythingType.COMMAND, channel: command.channel_id })
-
-    const aaaMeta = await aaaMetaRepository.get({ userId: body.user.id })
-    const { selectedOption } = aaaMeta
-
-    const view = getAskAnythingModal({ private_metadata, defaultOption: selectedOption })
-
-    await client.views.open({ trigger_id: body.trigger_id, view })
+    const channel = command.channel_id
+    const pm = { type: AskAnythingType.COMMAND, channel }
+    const { userId } = context
+    const { trigger_id } = body
+    await createMetaDataAndShowModal({
+      pm,
+      userId,
+      client,
+      channel,
+      trigger_id,
+    })
   } catch (error) {
     logger.warn("askAlfredAnythingCommand - Error: ", error)
   }
@@ -56,26 +68,31 @@ async function aaaCommand({ ack, client, body, logger, command }) {
 /**
  * @param {SlackShortcutMiddlewareArgs & AllMiddlewareArgs} param
  */
-async function aaaShortcut({ ack, client, body, shortcut, logger, command }) {
+async function aaaShortcut({ ack, client, body, shortcut, logger, context }) {
   try {
     await ack()
+    const channel = shortcut?.channel?.id
+    let pm = { type: AskAnythingType.GLOBAL } // Default global command
 
-    let private_metadata = { type: AskAnythingType.GLOBAL } // Default global command
     // for a specific message
     if (body.type === "message_action") {
-      private_metadata = {
-        channel: shortcut.channel.id,
+      pm = {
+        channel,
         message: shortcut.message_ts,
         type: AskAnythingType.MESSAGE,
         thread: body.message.thread_ts || body.message.ts,
       }
     }
 
-    const aaaMeta = await aaaMetaRepository.get({ userId: body.user.id })
-    const { selectedOption } = aaaMeta
-
-    const view = getAskAnythingModal({ private_metadata: JSON.stringify(private_metadata), defaultOption: selectedOption })
-    await client.views.open({ trigger_id: shortcut.trigger_id, view })
+    const { userId } = context
+    const { trigger_id } = shortcut
+    await createMetaDataAndShowModal({
+      pm,
+      userId,
+      client,
+      channel,
+      trigger_id,
+    })
   } catch (error) {
     logger.warn("askAlfredAnythingShortcut - Error: ", error)
   }
@@ -90,10 +107,8 @@ async function aaaMainOptionSelected({ ack, view, body, logger, client }) {
     const pm = JSON.parse(view.private_metadata)
     const userId = body.user.id
 
-    const meta = await aaaMetaRepository.get({ userId })
-
-    const metaLanguage = meta?.language
-    const metaMessageContext = meta?.messageContext
+    const metaLanguage = pm?.aaaMeta?.language
+    const metaMessageContext = pm?.aaaMeta?.messageContext
 
     const private_metadata = JSON.stringify({ ...pm, selectedOption, metaLanguage, metaMessageContext })
     const showFreeText = selectedOption === SelectedOption.TRANSLATE
@@ -105,7 +120,7 @@ async function aaaMainOptionSelected({ ack, view, body, logger, client }) {
     }
 
     if (selectedOption === SelectedOption.REFINE) {
-      const { initialScope, initialTone, initialText } = await getRefineInitialValues({ userId, pm })
+      const { initialScope, initialTone, initialText } = getRefineInitialValues({ pm })
       const updatedView = getRefineModal({ private_metadata, initialScope, initialTone, initialText })
       await ack({ response_action: "update", view: updatedView })
       return
@@ -282,19 +297,16 @@ const getCustomActionsModal = async (userId, private_metadata) => {
 }
 
 async function selectedOptionModal(option, private_metadata, userId) {
+  const pm = JSON.parse(private_metadata)
   switch (option) {
     case SelectedOption.ASK:
       return getAskModal(private_metadata)
     case SelectedOption.ELABORATE:
-      const previousData = await aaaMetaRepository.get({ userId })
-
-      return getElaborateOptionsModal(private_metadata, previousData?.elaborate)
+      return getElaborateOptionsModal(private_metadata, pm?.aaaMeta?.elaborate)
     case SelectedOption.TRANSLATE:
       return getSelectLanguageModal(private_metadata)
     case SelectedOption.SUMMARIZE:
-      const aaaMeta = await aaaMetaRepository.get({ userId })
-      const previousSummarizeData = JSON.parse(aaaMeta?.summary || "{}")
-
+      const previousSummarizeData = JSON.parse(pm?.aaaMeta?.summary || "{}")
       return getSummarizeBlock(private_metadata, previousSummarizeData?.summaryType, previousSummarizeData?.isDateIncluded)
     case SelectedOption.CUSTOM_ACTIONS:
       return await getCustomActionsModal(userId, private_metadata)
