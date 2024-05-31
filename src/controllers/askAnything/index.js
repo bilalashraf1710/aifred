@@ -24,16 +24,19 @@ const { getSummarizeBlock } = require("../../utils/blocks/askAnything/summarizeB
 const { getMessagesFromContext } = require("../../services/message.service")
 const { getRefineModal } = require("../../utils/blocks/askAnything/refineBlocks")
 
-async function getRefineInitialValues({ pm }) {
+function getRefineInitialValues({ pm }) {
   const previousData = JSON.parse(pm?.aaaMeta?.refine || "{}")
+
   const initialScope = previousData?.refineStyle || ""
   const initialTone = previousData?.refineTone || ""
-  const initialText = pm?.refineText || ""
+  const initialText = previousData?.refineText || ""
+
   return { initialScope, initialTone, initialText }
 }
 
 const createMetaDataAndShowModal = async ({ userId, channel, pm, trigger_id, client }) => {
   const aaaMeta = await aaaMetaRepository.get({ userId })
+
   const refineData = JSON.parse(aaaMeta?.refine || "{}")
   aaaMeta.refine = channel ? JSON.stringify(refineData[channel]) : "{}"
 
@@ -121,6 +124,7 @@ async function aaaMainOptionSelected({ ack, view, body, logger, client }) {
 
     if (selectedOption === SelectedOption.REFINE) {
       const { initialScope, initialTone, initialText } = getRefineInitialValues({ pm })
+
       const updatedView = getRefineModal({ private_metadata, initialScope, initialTone, initialText })
       await ack({ response_action: "update", view: updatedView })
       return

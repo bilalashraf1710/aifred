@@ -18,8 +18,10 @@ async function refineAgainActionDispatch({ ack, body, client }) {
   await ack()
   const private_metadata = body.view.private_metadata
   const external_id = body.view.external_id
+
   const pm = JSON.parse(private_metadata)
   const { initialScope, initialTone, initialText } = await getRefineInitialValues({ userId: body.user.id, pm })
+
   const view = getRefineModal({ private_metadata, initialScope, initialTone, initialText })
   await client.views.update({ external_id, view })
 }
@@ -37,7 +39,8 @@ async function refineTextView({ ack, view, client, logger, context, body }) {
     const { value: refineTone, text: refineToneText } = extractValueAndText(values.tone_selection.tone.selected_option)
 
     const pm = JSON.parse(view.private_metadata)
-    const private_metadata = JSON.stringify({ ...pm, refineStyle, refineTone, refineText })
+    pm.aaaMeta.refine = JSON.stringify({ refineStyle, refineTone, refineText })
+    const private_metadata = JSON.stringify(pm)
 
     const metaPayload = {}
     const previousData = await aaaMetaRepository.get({ userId })
