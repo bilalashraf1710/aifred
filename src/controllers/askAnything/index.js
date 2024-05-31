@@ -289,6 +289,18 @@ async function aaaBugReportResponse({ ack, view, context, logger, client }) {
   }
 }
 
+async function aaaBackToChannelSelect({ ack, body, client }) {
+  await ack()
+  const { private_metadata } = body.view
+  const { selectedOption, ...pm } = JSON.parse(private_metadata)
+
+  const showFreeText = selectedOption === SelectedOption.TRANSLATE
+  const metaMessageContext = pm?.messageContext || pm?.aaaMeta?.messageContext
+
+  const updatedView = getChannelSelectBlock({ private_metadata, type: pm.type, selectedOption, showFreeText, metaMessageContext })
+  await client.views.update({ external_id: body.view.external_id, view: updatedView })
+}
+
 const getCustomActionsModal = async (userId, private_metadata) => {
   const actions = await actionRepository.query({ userId })
   actions.sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt))
@@ -318,6 +330,7 @@ async function selectedOptionModal(option, private_metadata, userId) {
       return
   }
 }
+
 async function showThinkingModalAndUpdateContext({ ack, userId, metaPayload }) {
   await ack({ response_action: "update", view: thinkingModal })
   if (Object.keys(metaPayload).length) await aaaMetaRepository.update({ userId }, metaPayload)
@@ -347,4 +360,5 @@ module.exports = {
   aaaChannelSelectSubmission,
   performCommonExecution,
   showThinkingModalAndUpdateContext,
+  aaaBackToChannelSelect,
 }

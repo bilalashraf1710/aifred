@@ -10,6 +10,7 @@ const getAskModal = (private_metadata, question) => {
     type: "modal",
     private_metadata,
     callback_id: "ask_block",
+    external_id: "aaa_ask",
     title: { type: "plain_text", text: "How Can I Help?", emoji: true },
     submit: { type: "plain_text", text: "Alfred, Your Take?", emoji: true },
     close: { type: "plain_text", text: "Cancel", emoji: true },
@@ -38,6 +39,17 @@ const getAskModal = (private_metadata, question) => {
           text: { type: "plain_text", text: "Let's Chat!" },
           action_id: "ask_chat_action",
         },
+      },
+      {
+        type: "actions",
+        block_id: "feedback_action",
+        elements: [
+          {
+            type: "button",
+            action_id: "back_to_channel_select",
+            text: { type: "plain_text", text: "Go Back" },
+          },
+        ],
       },
     ],
   }

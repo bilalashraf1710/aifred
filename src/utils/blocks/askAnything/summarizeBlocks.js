@@ -83,6 +83,17 @@ const getSummarizeBlock = (private_metadata, initial_option = "tldr", isDateIncl
         action_id: "additional_options",
       },
     },
+    {
+      type: "actions",
+      block_id: "feedback_action",
+      elements: [
+        {
+          type: "button",
+          action_id: "back_to_channel_select",
+          text: { type: "plain_text", text: "Go Back" },
+        },
+      ],
+    },
   ],
 })
 

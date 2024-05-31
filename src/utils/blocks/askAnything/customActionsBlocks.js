@@ -43,6 +43,17 @@ const noActionBlock = (private_metadata) => ({
         action_id: "back_button",
       },
     },
+    {
+      type: "actions",
+      block_id: "feedback_action",
+      elements: [
+        {
+          type: "button",
+          action_id: "back_to_channel_select",
+          text: { type: "plain_text", text: "Go Back" },
+        },
+      ],
+    },
   ],
 })
 
@@ -90,6 +101,17 @@ const getActionsModal = ({ actions, private_metadata }) => {
           options,
           action_id: "list_actions",
         },
+      },
+      {
+        type: "actions",
+        block_id: "feedback_action",
+        elements: [
+          {
+            type: "button",
+            action_id: "back_to_channel_select",
+            text: { type: "plain_text", text: "Go Back" },
+          },
+        ],
       },
     ],
   }

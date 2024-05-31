@@ -123,6 +123,7 @@ const getInitialTone = (value) => toneOptions.filter((opt) => opt.value === valu
 const getRefineModal = ({ private_metadata, initialText = "", initialScope, initialTone }) => ({
   type: "modal",
   callback_id: "refine_text_modal",
+  external_id: "refine_modal",
   private_metadata,
   title: {
     type: "plain_text",
@@ -202,6 +203,17 @@ const getRefineModal = ({ private_metadata, initialText = "", initialScope, init
         text: "Select the desired tone for your text",
         emoji: true,
       },
+    },
+    {
+      type: "actions",
+      block_id: "feedback_action",
+      elements: [
+        {
+          type: "button",
+          action_id: "back_to_main_screen",
+          text: { type: "plain_text", text: "Go Back" },
+        },
+      ],
     },
   ],
 })

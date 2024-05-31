@@ -16,7 +16,8 @@ const translate = require("./src/controllers/askAnything/translation.controller"
 const summarize = require("./src/controllers/askAnything/summarize.controller")
 const askAnything = require("./src/controllers/askAnything")
 const refine = require("./src/controllers/refine.controller")
-const { getAskAnythingModal } = require("./src/utils/blocks/askAnything/askAifredAnythingBlocks")
+const { SelectedOption } = require("./src/utils/enums/askAnything.enum")
+const { getChannelSelectBlock } = require("./src/utils/blocks/askAnything/channelBlocks")
 
 const isOffline = process.env.IS_OFFLINE === "true"
 
@@ -198,6 +199,7 @@ function registerAskAnythingListeners(app) {
   app.view("aaa_bug_report_modal", askAnything.aaaBugReportResponse) // On bug feedback submission
 
   app.action("aaa_radio_button_select", acknowledge)
+  app.action("back_to_channel_select", askAnything.aaaBackToChannelSelect)
 
   AARegisterTranslateListeners(app)
   AARegisterAskListeners(app)

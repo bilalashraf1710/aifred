@@ -47,6 +47,7 @@ function getElaborateOptionsModal(private_metadata, defaultOption = "decoder") {
   return {
     type: "modal",
     callback_id: "elaborate_options_modal",
+    external_id: "aaa_elaborate",
     private_metadata,
     title: { type: "plain_text", text: "Alfred...Whaaat?", emoji: true },
     submit: { type: "plain_text", text: "Explain, Alfred", emoji: true },
@@ -65,6 +66,17 @@ function getElaborateOptionsModal(private_metadata, defaultOption = "decoder") {
           options,
           action_id: "elaborate_option_select",
         },
+      },
+      {
+        type: "actions",
+        block_id: "feedback_action",
+        elements: [
+          {
+            type: "button",
+            action_id: "back_to_channel_select",
+            text: { type: "plain_text", text: "Go Back" },
+          },
+        ],
       },
     ],
   }

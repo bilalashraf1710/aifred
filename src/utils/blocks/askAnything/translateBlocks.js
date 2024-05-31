@@ -91,6 +91,7 @@ const getSelectLanguageModal = (private_metadata) => {
   return {
     type: "modal",
     callback_id: "translate_select_language_modal",
+    external_id: "translation_language_select",
     private_metadata,
     title: { type: "plain_text", text: "Translate" },
     submit: { type: "plain_text", text: "Let's Go, Alfred!" },
@@ -114,6 +115,17 @@ const getSelectLanguageModal = (private_metadata) => {
           action_id: "language_to_select",
         },
         label: { type: "plain_text", text: "To Language" },
+      },
+      {
+        type: "actions",
+        block_id: "feedback_action",
+        elements: [
+          {
+            type: "button",
+            action_id: "back_to_channel_select",
+            text: { type: "plain_text", text: "Go Back" },
+          },
+        ],
       },
     ],
   }
