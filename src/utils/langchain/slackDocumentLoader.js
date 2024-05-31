@@ -51,7 +51,7 @@ class SlackMessageDocumentLoader extends BaseDocumentLoader {
 
         const date = format(fromUnixTime(message.ts), "dd MMMM, yyyy")
         return new Document({
-          pageContent: `${message.text}`,
+          pageContent: `message: ${message.text} \n date: ${date}`,
           metadata: {
             bot_id: message.bot_id,
             channel: message.channel,
@@ -59,7 +59,6 @@ class SlackMessageDocumentLoader extends BaseDocumentLoader {
             thread_ts: message.thread_ts,
             ts: message.ts,
             user: message.user,
-            date,
           },
         })
       })
