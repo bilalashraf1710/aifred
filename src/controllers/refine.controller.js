@@ -59,7 +59,7 @@ async function refineTextView({ ack, view, client, logger, context, body }) {
       metaPayload,
     })
 
-    const elements = (await getRefineResponse({ private_metadata, refineStyleText, refineToneText })) ?? []
+    const elements = (await getRefineResponse({ refineStyleText, refineToneText, refineText })) ?? []
 
     const updatedView = getRefineResultModal({ elements, private_metadata, channelName })
     await client.views.update({ external_id, view: updatedView })
@@ -72,9 +72,7 @@ async function refineTextView({ ack, view, client, logger, context, body }) {
  * @param {string} private_metadata
  * @returns {Promise<object[]>}
  */
-async function getRefineResponse({ private_metadata, refineStyleText, refineToneText }) {
-  const { refineText } = JSON.parse(private_metadata)
-
+async function getRefineResponse({ refineStyleText, refineToneText, refineText }) {
   const response = await invokeAgainstTarget(refinePrompt, { refineStyle: refineStyleText, refineTone: refineToneText, refineText })
   return response.split("\n").map((res) => createRichText(`${res}\n`))
 }
