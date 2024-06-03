@@ -11,7 +11,7 @@ You output MUST contain the answer only. NO EXTRA TEXT IS ALLOWED IN YOUR RESPON
 IF THE QUESTION IS ASKED IN ENGLISH, REPLY IN ENGLISH. IF IT IS IN ANOTHER LANGUAGE, USE THAT. 
 ONLY CHANGE LANGUAGES IF YOU'RE ASKED TO DO SO.
 
-If you intent you use bullet points, it must start from "•"
+If your intent is to use bullet points, then it must start from "•"
 
 Here are the details: 
 
