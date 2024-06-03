@@ -6,6 +6,8 @@ You'll be provided with a boolean value ('Yes' or 'No') about if you should incl
 If it should, you must inculcate dates within sentences and tell us the date of each event you're mentioning in the summary.
 If it should not, generate a normal summary without dates.
 
+If you intent you use bullet points, it must start from "•"
+
 Here are the details:  
 
 Should dates be included: {input}

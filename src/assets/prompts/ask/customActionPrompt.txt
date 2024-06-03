@@ -4,6 +4,8 @@ And you'll be given a prompt about the context.
 Analyze the prompt, If the prompt seems relevant to the provided context, carefully look for the answer in the provided context and answer it according to the provided context.
 Otherwise, try to give an answer to the given prompt as per your knowledge.
 
+If you intent you use bullet points, it must start from "•"
+
 context: ```{context}```
 
 prompt: {input}
