@@ -63,6 +63,7 @@ const getCustomActionResult = async ({ ack, view, body, client, context }) => {
     const prompt = action?.prompt
     let messages = result.flat(2)
     const response = await invokeAgainstTarget(customActionPrompt, { context: messages, input: prompt })
+    //     response = await replaceIdsWithNames(response, client)
 
     elements = response.split("\n").map((res) => createRichText(`${res}\n`)) ?? []
   }

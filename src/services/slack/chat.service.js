@@ -4,6 +4,7 @@ const { getRandomWaitingMessage } = require("../../utils/message")
 const { delay } = require("../../utils/utils")
 const { invokeAgainstTarget } = require("../langChain")
 const requireText = require("require-text")
+// const { replaceIdsWithNames } = require("../../controllers/askAnything")
 const chatPrompt = requireText("../../assets/prompts/initial/chatPrompt.txt", require)
 
 const SLACK_API_ERROR = "slack_webapi_platform_error"
@@ -58,6 +59,8 @@ async function chatAIfred({ text, channel, threadTS, logger, context, client }) 
     const targetMessage = messages.pop() || {}
 
     const response = await invokeAgainstTarget(chatPrompt, { context: messages, input: targetMessage.text })
+
+    //     response = await replaceIdsWithNames(response, client)
 
     let reply = {}
     try {

@@ -5,7 +5,6 @@ const { MessageElement: ConvHistoryMessage } = require("@slack/web-api/dist/resp
 const { MessageElement: ConvRepliesMessage } = require("@slack/web-api/dist/response/ConversationsRepliesResponse")
 const { SlackTimestamp } = require("../../utils/slack")
 const { BuiltInPrompts, AskAIfredBuiltInPrompt } = require("../../utils/prompts/builtinPrompts")
-const { invokeAgainstTarget } = require("../langChain")
 
 /**
  * @typedef {object} AskAIfredMessageBody

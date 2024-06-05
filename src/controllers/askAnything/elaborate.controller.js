@@ -58,6 +58,7 @@ async function getElaborateResponse(client, token, private_metadata) {
   const { prompt, config } = ElaboratePrompts[promptType] ?? {}
 
   const response = await invokeAgainstTarget(prompt, { context: messages, input: prompt }, config)
+  //   response = await replaceIdsWithNames(response, client)
 
   return response.split("\n").map((res) => createRichText(`${res}\n`))
 }

@@ -17,6 +17,7 @@ const getSummarizeResponse = async ({ client, token, pm, summaryType, isDateIncl
 
   const messages = result.flat(2)
   const response = await invokeAgainstTarget(prompt, { context: messages, input: isDateIncluded }, config)
+  //   response = await replaceIdsWithNames(response, client)
 
   return response.split("\n").map((res) => createRichText(`${res}\n`)) ?? []
 }

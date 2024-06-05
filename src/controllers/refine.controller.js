@@ -74,6 +74,8 @@ async function refineTextView({ ack, view, client, logger, context, body }) {
  */
 async function getRefineResponse({ refineStyleText, refineToneText, refineText }) {
   const response = await invokeAgainstTarget(refinePrompt, { refineStyle: refineStyleText, refineTone: refineToneText, refineText })
+  //   response = await replaceIdsWithNames(response, client)
+
   return response.split("\n").map((res) => createRichText(`${res}\n`))
 }
 

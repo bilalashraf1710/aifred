@@ -97,6 +97,10 @@ async function getTranslateResponse(client, token, private_metadata) {
     const outerTranslation = await Promise.all(outerPromises)
     for (let i = 0; i < innerPromises.length; i++) {
       const innerTranslation = await Promise.all(innerPromises[i])
+      //       outerTranslation[i] = await replaceIdsWithNames(outerTranslation[i], client)
+      //       innerTranslation = innerTranslation.map((translation) => replaceIdsWithNames(translation, client))
+      //       innerTranslation = await Promise.all(innerTranslation)
+
       elements = createElements({ outerText: outerTranslation[i], innerTranslation, elements, count: 0 })
     }
     return elements
@@ -106,6 +110,8 @@ async function getTranslateResponse(client, token, private_metadata) {
     promises.unshift(invokeAgainstTarget(translatePrompt, { context: [result[0]], input: private_metadata.language }))
 
     const innerTranslation = await Promise.all(promises)
+    //     innerTranslation = innerTranslation.map((translation) => replaceIdsWithNames(translation, client))
+    //     innerTranslation = await Promise.all(innerTranslation)
     return createElements({ outerText: innerTranslation[0], innerTranslation, elements, count: 1 })
   }
 }
