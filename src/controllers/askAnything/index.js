@@ -348,6 +348,38 @@ async function performCommonExecution({ ack, client, token, userId, pm, metaPayl
   return { channelName, external_id }
 }
 
+const replaceIdsWithNames = async (response, client) => {
+  const regex = /<@(\w+)>/g
+  let userIds = [],
+    match
+
+  while ((match = regex.exec(response)) !== null) userIds.push(match[1])
+
+  if (!userIds.length) return response
+
+  const users = await getUsers(client)
+  userIds.forEach((id) => {
+    const user = users.find((user) => user.id === id)
+    response = response.replace(`<@${id}>`, `${user.real_name}`)
+  })
+  return response
+}
+
+const getUsers = async (client) => {
+  const allUsers = []
+
+  let users
+  do {
+    const payload = { limit: 200 }
+    if (users?.response_metadata?.next_cursor) payload.cursor = users.response_metadata.next_cursor
+    users = await client.users.list(payload)
+
+    allUsers.push(...users.members)
+  } while (users.response_metadata.next_cursor)
+
+  return allUsers
+}
+
 module.exports = {
   aaaCommand,
   aaaShortcut,
@@ -361,4 +393,6 @@ module.exports = {
   performCommonExecution,
   showThinkingModalAndUpdateContext,
   aaaBackToChannelSelect,
+  replaceIdsWithNames,
+  getUsers,
 }

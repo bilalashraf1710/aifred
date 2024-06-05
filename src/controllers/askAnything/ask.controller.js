@@ -4,7 +4,7 @@ const { invokeAgainstTarget } = require("../../services/langChain")
 const { getAskModal } = require("../../utils/blocks/askAnything/askBlocks")
 const { getMessagesFromContext, getEmptyMessageFromContext } = require("../../services/message.service")
 const { createRichText } = require("../../utils/askAifredAnything/index")
-const { performCommonExecution } = require(".")
+const { performCommonExecution, replaceIdsWithNames } = require(".")
 const requireText = require("require-text")
 const askInAskAnythingPrompt = requireText("../../assets/prompts/ask/askPrompt.txt", require)
 
@@ -44,7 +44,8 @@ async function getAskResponse(client, token, private_metadata) {
   }
 
   const messages = result.flat(2)
-  const response = await invokeAgainstTarget(askInAskAnythingPrompt, { context: messages, input: pm.question })
+  let response = await invokeAgainstTarget(askInAskAnythingPrompt, { context: messages, input: pm.question })
+  response = await replaceIdsWithNames(response, client)
   return response.split("\n").map((res) => createRichText(`${res}\n`))
 }
 

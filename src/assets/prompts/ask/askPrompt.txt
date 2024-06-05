@@ -13,6 +13,8 @@ ONLY CHANGE LANGUAGES IF YOU'RE ASKED TO DO SO.
 
 If you intent you use bullet points, it must start from "•"
 
+Also, if you see something in this format  <@UserId>, treat it as a name and use it wherever needed.
+
 Here are the details: 
 
 instructions: {input}
