@@ -110,7 +110,7 @@ const getChannelSelectBlock = ({ private_metadata, type, selectedOption, showFre
         default_to_current_conversation: true,
         placeholder: { type: "plain_text", text: "Select a channel or conversation" },
         action_id: "channel_select_action",
-        filter: { include: ["public", "private", "mpim", "im"], exclude_bot_users: true },
+        filter: { include: ["public", "private", "mpim", "im"] },
       },
       label: { type: "plain_text", text: channelSelectText },
     },
