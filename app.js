@@ -133,7 +133,7 @@ function AARegisterCustomActionListeners(app) {
   app.action("create_action_button", customActions.createNewAction)
   app.action("back_button", customActions.backToMainScreen)
   app.action("list_actions", acknowledge)
-
+  app.action("go_back_custom_action_result", customActions.goBackFromCustomActionResult)
   app.view("custom_action_selected", customActions.getCustomActionResult)
 }
 

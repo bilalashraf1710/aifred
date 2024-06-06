@@ -73,6 +73,15 @@ const getBlocks = ({ flow, elements, channelName }) => [
     text: { type: "mrkdwn", text: "Here is the response for your question.\nIf there's anything more you need, just let me know!" },
   },
   ...getRichTextBlock({ flow, elements }),
+  {
+    type: "section",
+    text: { type: "mrkdwn", text: "Do you want to adjust any options?" },
+    accessory: {
+      type: "button",
+      text: { type: "plain_text", text: "Go Back" },
+      action_id: "ask_again_action",
+    },
+  },
   ...feedbackBlocks,
   sendAsMeButtonBlock({ channelName }),
 ]

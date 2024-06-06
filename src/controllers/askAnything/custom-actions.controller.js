@@ -1,4 +1,4 @@
-const { performCommonExecution } = require(".")
+const { performCommonExecution, getCustomActionsModal } = require(".")
 const { aaaMetaRepository } = require("../../repositories/aaa-meta.repository")
 const { actionRepository } = require("../../repositories/action.repository")
 const { invokeAgainstTarget } = require("../../services/langChain")
@@ -38,6 +38,17 @@ const backToMainScreen = async ({ ack, body, client }) => {
   }
 }
 
+const goBackFromCustomActionResult = async ({ ack, body, client }) => {
+  try {
+    await ack()
+    const pm = JSON.parse(body.view.private_metadata)
+    const view = await getCustomActionsModal(body.user.id, body.view.private_metadata, pm.customActionId)
+    await client.views.update({ external_id: body.view.external_id, view })
+  } catch (e) {
+    console.log("ERROR - goBackFromCustomActionResult: ", e)
+  }
+}
+
 const getCustomActionResult = async ({ ack, view, body, client, context }) => {
   const pm = JSON.parse(view.private_metadata)
 
@@ -51,8 +62,9 @@ const getCustomActionResult = async ({ ack, view, body, client, context }) => {
   })
 
   const actionId = view.state.values.custom_action_list.list_actions.selected_option.value
+  pm.customActionId = actionId
 
-  const private_metadata = view.private_metadata
+  const private_metadata = JSON.stringify(pm)
 
   const result = await getMessagesFromContext({ client, token: context.userToken, private_metadata: pm })
   let elements
@@ -74,4 +86,4 @@ const getCustomActionResult = async ({ ack, view, body, client, context }) => {
   await client.views.update({ external_id, view: updatedView })
 }
 
-module.exports = { createNewAction, backToMainScreen, getCustomActionResult }
+module.exports = { createNewAction, backToMainScreen, getCustomActionResult, goBackFromCustomActionResult }

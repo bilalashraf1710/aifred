@@ -77,6 +77,15 @@ const getFreeTextBlock = (initial_value, private_metadata, metaLanguage) => {
         },
         label: { type: "plain_text", text: "To Language" },
       },
+      {
+        type: "section",
+        text: { type: "mrkdwn", text: "Do you need to change the context?" },
+        accessory: {
+          type: "button",
+          text: { type: "plain_text", text: "Go Back" },
+          action_id: "back_to_channel_select",
+        },
+      },
     ],
   }
 }

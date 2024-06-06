@@ -42,7 +42,7 @@ const noActionBlock = (private_metadata) => ({
   ],
 })
 
-const getActionsModal = ({ actions, private_metadata }) => {
+const getActionsModal = ({ actions, private_metadata, defaultOption }) => {
   const options = actions.map(({ id, name, description }) => {
     return {
       text: {
@@ -84,6 +84,7 @@ const getActionsModal = ({ actions, private_metadata }) => {
         accessory: {
           type: "radio_buttons",
           options,
+          initial_option: options.find((opt) => opt.value === defaultOption),
           action_id: "list_actions",
         },
       },
@@ -103,6 +104,15 @@ const getActionsModal = ({ actions, private_metadata }) => {
 const getBlocks = ({ flow, elements, channelName }) => [
   { type: "section", text: { type: "mrkdwn", text: "Here's your answer" } },
   ...getRichTextBlock({ flow, elements }),
+  {
+    type: "section",
+    text: { type: "mrkdwn", text: "Do you want to adjust any options?" },
+    accessory: {
+      type: "button",
+      text: { type: "plain_text", text: "Go Back" },
+      action_id: "go_back_custom_action_result",
+    },
+  },
   ...feedbackBlocks,
   sendAsMeButtonBlock({ channelName }),
 ]

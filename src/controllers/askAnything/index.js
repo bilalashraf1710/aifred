@@ -301,14 +301,14 @@ async function aaaBackToChannelSelect({ ack, body, client }) {
   await client.views.update({ external_id: body.view.external_id, view: updatedView })
 }
 
-const getCustomActionsModal = async (userId, private_metadata) => {
+const getCustomActionsModal = async (userId, private_metadata, defaultOption) => {
   const actions = await actionRepository.query({ userId })
   actions.sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt))
 
   if (!actions.length) {
     return noActionBlock(private_metadata)
   } else {
-    return getActionsModal({ actions, private_metadata })
+    return getActionsModal({ actions, private_metadata, defaultOption })
   }
 }
 
@@ -394,5 +394,6 @@ module.exports = {
   showThinkingModalAndUpdateContext,
   aaaBackToChannelSelect,
   replaceIdsWithNames,
+  getCustomActionsModal,
   getUsers,
 }
