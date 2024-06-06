@@ -30,29 +30,12 @@ const noActionBlock = (private_metadata) => ({
     },
     {
       type: "section",
-      text: {
-        type: "mrkdwn",
-        text: "Need to review other options or adjust settings? Let's head back to the main menu.",
-      },
+      text: { type: "mrkdwn", text: "Do you need to change the context?" },
       accessory: {
         type: "button",
-        text: {
-          type: "plain_text",
-          text: "Go Back, Alfred",
-        },
-        action_id: "back_button",
+        text: { type: "plain_text", text: "Go Back" },
+        action_id: "back_to_channel_select",
       },
-    },
-    {
-      type: "actions",
-      block_id: "feedback_action",
-      elements: [
-        {
-          type: "button",
-          action_id: "back_to_channel_select",
-          text: { type: "plain_text", text: "Go Back" },
-        },
-      ],
     },
   ],
 })
@@ -103,15 +86,13 @@ const getActionsModal = ({ actions, private_metadata }) => {
         },
       },
       {
-        type: "actions",
-        block_id: "feedback_action",
-        elements: [
-          {
-            type: "button",
-            action_id: "back_to_channel_select",
-            text: { type: "plain_text", text: "Go Back" },
-          },
-        ],
+        type: "section",
+        text: { type: "mrkdwn", text: "Do you need to change the context?" },
+        accessory: {
+          type: "button",
+          text: { type: "plain_text", text: "Go Back" },
+          action_id: "back_to_channel_select",
+        },
       },
     ],
   }

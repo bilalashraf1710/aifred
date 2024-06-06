@@ -84,15 +84,13 @@ const getSummarizeBlock = (private_metadata, initial_option = "tldr", isDateIncl
       },
     },
     {
-      type: "actions",
-      block_id: "feedback_action",
-      elements: [
-        {
-          type: "button",
-          action_id: "back_to_channel_select",
-          text: { type: "plain_text", text: "Go Back" },
-        },
-      ],
+      type: "section",
+      text: { type: "mrkdwn", text: "Do you need to change the context?" },
+      accessory: {
+        type: "button",
+        text: { type: "plain_text", text: "Go Back" },
+        action_id: "back_to_channel_select",
+      },
     },
   ],
 })
@@ -102,13 +100,13 @@ const changeSummaryStyleBlocks = [
     type: "section",
     text: {
       type: "mrkdwn",
-      text: "Would you like to change the style?\n_e.g. TLDR, Bullet Points, Story or Include Dates_",
+      text: "Do you want to adjust any options?",
     },
     accessory: {
       type: "button",
       text: {
         type: "plain_text",
-        text: "Change Style, Alfred",
+        text: "Go Back",
       },
       action_id: "change_style_text_button",
     },

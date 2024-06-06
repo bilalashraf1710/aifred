@@ -1,4 +1,5 @@
 const { ModalView } = require("@slack/bolt")
+const { feedbackBlocks, getResultTitle, getRichTextBlock, sendAsMeButtonBlock } = require("./askAifredResultBlocks")
 
 const languages = [
   { text: { type: "plain_text", text: "Arabic" }, value: "ar" },
@@ -86,7 +87,7 @@ const getFreeTextBlock = (private_metadata, metaLanguage) => {
  * @returns {ModalView}
  */
 const getSelectLanguageModal = (private_metadata) => {
-  const { metaLanguage } = JSON.parse(private_metadata)
+  const { metaLanguage, language } = JSON.parse(private_metadata)
 
   return {
     type: "modal",
@@ -110,25 +111,63 @@ const getSelectLanguageModal = (private_metadata) => {
         element: {
           type: "static_select",
           placeholder: { type: "plain_text", text: "Select target language" },
-          initial_option: getInitialLanguage({ language: metaLanguage }),
+          initial_option: getInitialLanguage({ language: language || metaLanguage }),
           options: languages,
           action_id: "language_to_select",
         },
         label: { type: "plain_text", text: "To Language" },
       },
       {
-        type: "actions",
-        block_id: "feedback_action",
-        elements: [
-          {
-            type: "button",
-            action_id: "back_to_channel_select",
-            text: { type: "plain_text", text: "Go Back" },
-          },
-        ],
+        type: "section",
+        text: { type: "mrkdwn", text: "Do you need to change the context?" },
+        accessory: {
+          type: "button",
+          text: { type: "plain_text", text: "Go Back" },
+          action_id: "back_to_channel_select",
+        },
       },
     ],
   }
 }
 
-module.exports = { getFreeTextBlock, getSelectLanguageModal }
+const getBlocks = ({ flow, elements, channelName }) => [
+  {
+    type: "section",
+    text: { type: "mrkdwn", text: "Here's your translation!\nIf you need adjustments or more translations, just let me know." },
+  },
+  ...getRichTextBlock({ flow, elements }),
+  {
+    type: "section",
+    text: { type: "mrkdwn", text: "Do you want to adjust any options?" },
+    accessory: {
+      type: "button",
+      text: { type: "plain_text", text: "Go Back" },
+      action_id: "go_back_to_language_select",
+    },
+  },
+  ...feedbackBlocks,
+  sendAsMeButtonBlock({ channelName }),
+]
+
+const getTranslateResultModal = (elements = [], private_metadata, flow, channelName = "#xyz") => {
+  const title = getResultTitle(flow)
+  const blocks = getBlocks({ flow, elements, channelName })
+
+  return {
+    type: "modal",
+    private_metadata,
+    callback_id: "aaa_result_modal",
+    external_id: "aaa_result_modal_e",
+    title: { type: "plain_text", text: title },
+    submit: {
+      type: "plain_text",
+      text: "Send As Me, Alfred",
+    },
+    close: {
+      type: "plain_text",
+      text: "Close",
+    },
+    blocks,
+  }
+}
+module.exports = { getFreeTextBlock, getTranslateResultModal, getSelectLanguageModal }

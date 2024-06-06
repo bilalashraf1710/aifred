@@ -127,15 +127,13 @@ const getChannelSelectBlock = ({ private_metadata, type, selectedOption, showFre
       label: { type: "plain_text", text: messageSelectText },
     },
     {
-      type: "actions",
-      block_id: "feedback_action",
-      elements: [
-        {
-          type: "button",
-          action_id: "back_to_main_screen",
-          text: { type: "plain_text", text: "Go Back" },
-        },
-      ],
+      type: "section",
+      text: { type: "mrkdwn", text: "Do you want to modify your request?" },
+      accessory: {
+        type: "button",
+        text: { type: "plain_text", text: "Go Back" },
+        action_id: "back_to_main_screen",
+      },
     },
   ]
 

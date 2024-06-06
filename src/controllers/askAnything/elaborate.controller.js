@@ -88,7 +88,7 @@ async function elaborateAskQuestionAction({ ack, client, body, logger }) {
     const pm = JSON.parse(body.view.private_metadata)
     const private_metadata = JSON.stringify({ ...pm, selectedOption: "ask", elaborateOption: undefined })
 
-    const view = getAskModal({ private_metadata })
+    const view = getAskModal(private_metadata)
     await client.views.update({ external_id: body.view.external_id, view })
   } catch (error) {
     logger.warn("elaborateAskQuestion - Error: ", error)

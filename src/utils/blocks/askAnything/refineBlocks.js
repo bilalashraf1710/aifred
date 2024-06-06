@@ -205,15 +205,13 @@ const getRefineModal = ({ private_metadata, initialText = "", initialScope, init
       },
     },
     {
-      type: "actions",
-      block_id: "feedback_action",
-      elements: [
-        {
-          type: "button",
-          action_id: "back_to_main_screen",
-          text: { type: "plain_text", text: "Go Back" },
-        },
-      ],
+      type: "section",
+      text: { type: "mrkdwn", text: "Do you want to modify your request?" },
+      accessory: {
+        type: "button",
+        text: { type: "plain_text", text: "Go Back" },
+        action_id: "back_to_main_screen",
+      },
     },
   ],
 })
@@ -267,16 +265,10 @@ const getRefineResultModal = ({ elements, private_metadata, channelName }) => {
       },
       {
         type: "section",
-        text: {
-          type: "mrkdwn",
-          text: "Would you like to refine again?\n_e.g. adjust the scope or tone, or add more details_",
-        },
+        text: { type: "mrkdwn", text: "Do you want to adjust any options?" },
         accessory: {
           type: "button",
-          text: {
-            type: "plain_text",
-            text: "Refine Again, Alfred",
-          },
+          text: { type: "plain_text", text: "Go Back" },
           action_id: "refine_again_text_button",
         },
       },

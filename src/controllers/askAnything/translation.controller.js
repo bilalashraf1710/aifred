@@ -1,4 +1,4 @@
-const { getFreeTextBlock } = require("../../utils/blocks/askAnything/translateBlocks")
+const { getFreeTextBlock, getTranslateResultModal, getSelectLanguageModal } = require("../../utils/blocks/askAnything/translateBlocks")
 const { invokeAgainstTarget } = require("../../services/langChain")
 const { getCurrentSlackTimestamp } = require("../../utils/slack")
 const { AskAnythingType, MessageContext } = require("../../utils/enums/askAnything.enum")
@@ -7,8 +7,13 @@ const { getMessagesFromContext, getEmptyMessageFromContext } = require("../../se
 const { createRichText, getOuterElement, updateView } = require("../../utils/askAifredAnything/index")
 const { showThinkingModalAndUpdateContext, performCommonExecution } = require(".")
 const requireText = require("require-text")
-const { getAskAifredAnswerModal } = require("../../utils/blocks/askAnything/askAifredAnythingBlocks")
 const translatePrompt = requireText("../../assets/prompts/ask/translatePrompt.txt", require)
+
+const languageSelect = async ({ ack, body, client }) => {
+  await ack()
+  const view = getSelectLanguageModal(body.view.private_metadata)
+  await client.views.update({ external_id: body.view.external_id, view })
+}
 
 async function translationFreeTextActionDispatch({ ack, client, body, view }) {
   try {
@@ -69,7 +74,7 @@ async function generateTranslationResults({ view, ack, body, client, context }) 
   const private_metadata = JSON.stringify(pm)
   const elements = (await getTranslateResponse(client, context.userToken, pm)) ?? []
 
-  const updatedView = getAskAifredAnswerModal(elements, private_metadata, pm.selectedOption, channelName)
+  const updatedView = getTranslateResultModal(elements, private_metadata, pm.selectedOption, channelName)
   await client.views.update({ external_id, view: updatedView })
 }
 
@@ -116,6 +121,8 @@ async function getTranslateResponse(client, token, private_metadata) {
   }
 }
 
+// ---------- HELPER FUNCTIONS ----------
+
 const createElements = ({ outerText, innerTranslation, elements, count }) => {
   const outerElement = getOuterElement(`${outerText}\n`)[0]
   const innerElement = createInnerElementsForTranslation(innerTranslation, count)
@@ -137,4 +144,5 @@ module.exports = {
   translationFreeTextSubmissionHandler,
   generateTranslationResults,
   MessageContext,
+  languageSelect,
 }

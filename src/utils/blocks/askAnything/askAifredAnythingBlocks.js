@@ -1,7 +1,6 @@
 const { SectionBlock } = require("@slack/bolt")
 const { feedbackBlocks, getResultDescription, getResultTitle, getRichTextBlock, sendAsMeButtonBlock } = require("./askAifredResultBlocks")
 const { elaborateMiddleSections } = require("./elaborateBlocks")
-const { askChatSection } = require("./askBlocks")
 const { SelectedOption } = require("../../enums/askAnything.enum")
 
 const options = [
@@ -106,14 +105,14 @@ const thinkingModal = {
   ],
 }
 
-const askFlowSection = (flow) => (flow === SelectedOption.ASK ? [askChatSection] : [])
+// const askFlowSection = (flow) => (flow === SelectedOption.ASK ? [askChatSection] : [])
 
 const elaborateFlowSection = (flow) => (flow === SelectedOption.ELABORATE ? elaborateMiddleSections : [])
 
 const getBlocks = ({ flow, elements, channelName }) => [
   { type: "section", text: { type: "mrkdwn", text: getResultDescription(flow) } },
   ...getRichTextBlock({ flow, elements }),
-  ...askFlowSection(flow),
+  //   ...askFlowSection(flow),
   ...elaborateFlowSection(flow),
   ...feedbackBlocks,
   sendAsMeButtonBlock({ channelName }),
