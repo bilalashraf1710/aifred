@@ -9,9 +9,12 @@ const { showThinkingModalAndUpdateContext, performCommonExecution } = require(".
 const requireText = require("require-text")
 const translatePrompt = requireText("../../assets/prompts/ask/translatePrompt.txt", require)
 
-const languageSelect = async ({ ack, body, client }) => {
+const goBackFromTranslationResult = async ({ ack, body, client }) => {
   await ack()
-  const view = getSelectLanguageModal(body.view.private_metadata)
+  const pm = JSON.parse(body.view.private_metadata)
+  let view
+  if (pm.isFreeText) view = getFreeTextBlock(pm.freeText, body.view.private_metadata, pm.language || pm.metaLanguage)
+  else view = getSelectLanguageModal(body.view.private_metadata)
   await client.views.update({ external_id: body.view.external_id, view })
 }
 
@@ -21,9 +24,10 @@ async function translationFreeTextActionDispatch({ ack, client, body, view }) {
     const channel = body?.view?.state?.values?.channel_select?.channel_select_action?.selected_conversation
 
     const pm = JSON.parse(body?.view?.private_metadata || "{}")
+    const freeText = pm.freeText || " "
     const private_metadata = JSON.stringify({ ...pm, isFreeText: true, channel })
 
-    const view = getFreeTextBlock(private_metadata, pm.metaLanguage)
+    const view = getFreeTextBlock(freeText, private_metadata, pm.metaLanguage)
     await client.views.update({ view_id: body.view.id, hash: body.view.hash, view })
   } catch (e) {
     console.log("Error Occurred in translationFreeTextActionDispatch:", e)
@@ -37,7 +41,9 @@ async function translationFreeTextSubmissionHandler({ view, ack, body, client, c
     const language = values.language_to.language_to_select.selected_option.text.text
 
     const ts = getCurrentSlackTimestamp()
-    const private_metadata = JSON.parse(view?.private_metadata)
+    const pm = JSON.parse(view?.private_metadata)
+    pm.freeText = text
+    pm.language = language
 
     const external_id = await showThinkingModalAndUpdateContext({
       ack,
@@ -51,7 +57,7 @@ async function translationFreeTextSubmissionHandler({ view, ack, body, client, c
 
     await dynamoDB.putItem("Responses-dev", { ts, userId: body.user.id, response: JSON.stringify(elements) })
 
-    await updateView({ client, external_id, private_metadata, elements, token: context.userToken })
+    await updateView({ client, external_id, private_metadata: pm, elements, token: context.userToken })
   } catch (e) {
     console.log("Error Occurred in translationFreeTextSubmissionHandler:", e)
   }
@@ -59,6 +65,11 @@ async function translationFreeTextSubmissionHandler({ view, ack, body, client, c
 
 async function generateTranslationResults({ view, ack, body, client, context }) {
   const pm = JSON.parse(view.private_metadata)
+
+  if (pm.isFreeText) {
+    await translationFreeTextSubmissionHandler({ view, ack, body, client, context })
+    return
+  }
   const language = view.state.values.language_to.language_to_select.selected_option.text.text
   pm.language = language
 
@@ -144,5 +155,5 @@ module.exports = {
   translationFreeTextSubmissionHandler,
   generateTranslationResults,
   MessageContext,
-  languageSelect,
+  goBackFromTranslationResult,
 }

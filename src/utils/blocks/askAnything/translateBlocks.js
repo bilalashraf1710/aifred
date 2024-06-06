@@ -42,7 +42,7 @@ const getInitialLanguage = ({ language = "English" }) => languages.find((lang) =
  * @param {string} metaLanguage
  * @returns {ModalView}
  */
-const getFreeTextBlock = (private_metadata, metaLanguage) => {
+const getFreeTextBlock = (initial_value, private_metadata, metaLanguage) => {
   return {
     type: "modal",
     callback_id: "translate_free_text_modal",
@@ -62,7 +62,7 @@ const getFreeTextBlock = (private_metadata, metaLanguage) => {
       {
         block_id: "free_text",
         type: "input",
-        element: { type: "plain_text_input", multiline: true, action_id: "plain_text_input_action" },
+        element: { type: "plain_text_input", multiline: true, action_id: "plain_text_input_action", initial_value },
         label: { type: "plain_text", text: "Text To Translate", emoji: true },
       },
       {
@@ -142,7 +142,7 @@ const getBlocks = ({ flow, elements, channelName }) => [
     accessory: {
       type: "button",
       text: { type: "plain_text", text: "Go Back" },
-      action_id: "go_back_to_language_select",
+      action_id: "translation_result_go_back",
     },
   },
   ...feedbackBlocks,

@@ -1,3 +1,5 @@
+const { feedbackBlocks, getRichTextBlock, sendAsMeButtonBlock } = require("./askAifredResultBlocks")
+
 const noActionBlock = (private_metadata) => ({
   type: "modal",
   private_metadata,
@@ -97,4 +99,34 @@ const getActionsModal = ({ actions, private_metadata }) => {
     ],
   }
 }
-module.exports = { noActionBlock, getActionsModal }
+
+const getBlocks = ({ flow, elements, channelName }) => [
+  { type: "section", text: { type: "mrkdwn", text: "Here's your answer" } },
+  ...getRichTextBlock({ flow, elements }),
+  ...feedbackBlocks,
+  sendAsMeButtonBlock({ channelName }),
+]
+
+const getCustomActionResultModal = (elements = [], private_metadata, flow, channelName = "#xyz") => {
+  const title = "Voilà, Your Answer!"
+  const blocks = getBlocks({ flow, elements, channelName })
+
+  return {
+    type: "modal",
+    private_metadata,
+    callback_id: "aaa_result_modal",
+    external_id: "aaa_result_modal_e",
+    title: { type: "plain_text", text: title },
+    submit: {
+      type: "plain_text",
+      text: "Send As Me, Alfred",
+    },
+    close: {
+      type: "plain_text",
+      text: "Close",
+    },
+    blocks,
+  }
+}
+
+module.exports = { noActionBlock, getActionsModal, getCustomActionResultModal }

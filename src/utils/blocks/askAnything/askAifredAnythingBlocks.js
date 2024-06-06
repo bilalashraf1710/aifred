@@ -1,7 +1,4 @@
 const { SectionBlock } = require("@slack/bolt")
-const { feedbackBlocks, getResultDescription, getResultTitle, getRichTextBlock, sendAsMeButtonBlock } = require("./askAifredResultBlocks")
-const { elaborateMiddleSections } = require("./elaborateBlocks")
-const { SelectedOption } = require("../../enums/askAnything.enum")
 
 const options = [
   {
@@ -105,40 +102,36 @@ const thinkingModal = {
   ],
 }
 
-// const askFlowSection = (flow) => (flow === SelectedOption.ASK ? [askChatSection] : [])
+// const getBlocks = ({ flow, elements, channelName }) => [
+//   { type: "section", text: { type: "mrkdwn", text: getResultDescription(flow) } },
+//   ...getRichTextBlock({ flow, elements }),
+//   //   ...askFlowSection(flow),
+//   ...elaborateFlowSection(flow),
+//   ...feedbackBlocks,
+//   sendAsMeButtonBlock({ channelName }),
+// ]
 
-const elaborateFlowSection = (flow) => (flow === SelectedOption.ELABORATE ? elaborateMiddleSections : [])
+// const getAskAifredAnswerModal = (elements = [], private_metadata, flow, channelName = "#xyz") => {
+//   const title = getResultTitle(flow)
+//   const blocks = getBlocks({ flow, elements, channelName })
 
-const getBlocks = ({ flow, elements, channelName }) => [
-  { type: "section", text: { type: "mrkdwn", text: getResultDescription(flow) } },
-  ...getRichTextBlock({ flow, elements }),
-  //   ...askFlowSection(flow),
-  ...elaborateFlowSection(flow),
-  ...feedbackBlocks,
-  sendAsMeButtonBlock({ channelName }),
-]
-
-const getAskAifredAnswerModal = (elements = [], private_metadata, flow, channelName = "#xyz") => {
-  const title = getResultTitle(flow)
-  const blocks = getBlocks({ flow, elements, channelName })
-
-  return {
-    type: "modal",
-    private_metadata,
-    callback_id: "aaa_result_modal",
-    external_id: "aaa_result_modal_e",
-    title: { type: "plain_text", text: title },
-    submit: {
-      type: "plain_text",
-      text: "Send As Me, Alfred",
-    },
-    close: {
-      type: "plain_text",
-      text: "Close",
-    },
-    blocks,
-  }
-}
+//   return {
+//     type: "modal",
+//     private_metadata,
+//     callback_id: "aaa_result_modal",
+//     external_id: "aaa_result_modal_e",
+//     title: { type: "plain_text", text: title },
+//     submit: {
+//       type: "plain_text",
+//       text: "Send As Me, Alfred",
+//     },
+//     close: {
+//       type: "plain_text",
+//       text: "Close",
+//     },
+//     blocks,
+//   }
+// }
 
 /**
  * @type {SectionBlock}
@@ -154,6 +147,5 @@ const chatMessageBlock = {
 module.exports = {
   getAskAnythingModal,
   thinkingModal,
-  getAskAifredAnswerModal,
   chatMessageBlock,
 }

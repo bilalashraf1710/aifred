@@ -1,9 +1,10 @@
 const { Document } = require("langchain/document")
 const { BaseDocumentLoader } = require("langchain/document_loaders/base")
-
 const { MessageElement: ConvHistoryMessage } = require("@slack/web-api/dist/response/ConversationsHistoryResponse")
 const { MessageElement: ConvRepliesMessage } = require("@slack/web-api/dist/response/ConversationsRepliesResponse")
 const { fromUnixTime, format } = require("date-fns")
+const requireText = require("require-text")
+const translatePrompt = requireText("../../assets/prompts/ask/translatePrompt.txt", require)
 
 /**
  * @description A class that extends the `BaseDocumentLoader` class. It represents a
@@ -25,11 +26,12 @@ class SlackMessageDocumentLoader extends BaseDocumentLoader {
   /**
    * @description Prepares a loader for Slack message history
    * @param {(ConvHistoryMessage & ConvRepliesMessage)[]} messageHistory
-   * @param {string} type
+   * @param {string} prompt
    */
-  constructor(messageHistory) {
+  constructor(prompt, messageHistory) {
     super()
     this.messageHistory = messageHistory
+    this.prompt = prompt
   }
 
   /**
@@ -51,7 +53,7 @@ class SlackMessageDocumentLoader extends BaseDocumentLoader {
 
         const date = format(fromUnixTime(message.ts), "dd MMMM, yyyy")
         return new Document({
-          pageContent: `message: ${message.text} \n date: ${date}`,
+          pageContent: this.prompt === translatePrompt ? message.text : `message: ${message.text} \n date: ${date}`,
           metadata: {
             bot_id: message.bot_id,
             channel: message.channel,

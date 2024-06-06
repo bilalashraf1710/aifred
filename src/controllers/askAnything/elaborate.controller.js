@@ -1,11 +1,10 @@
 const { AllMiddlewareArgs, SlackActionMiddlewareArgs, SlackViewMiddlewareArgs } = require("@slack/bolt")
-const { getAskAifredAnswerModal } = require("../../utils/blocks/askAnything/askAifredAnythingBlocks")
 const { getMessagesFromContext, getEmptyMessageFromContext } = require("../../services/message.service")
 const { ElaboratePrompts, ElaborateOptions } = require("../../utils/prompts/elaborate.prompts")
 const { invokeAgainstTarget } = require("../../services/langChain")
 const { getAskModal } = require("../../utils/blocks/askAnything/askBlocks")
 const { createRichText } = require("../../utils/askAifredAnything")
-const { getElaborateOptionsModal } = require("../../utils/blocks/askAnything/elaborateBlocks")
+const { getElaborateOptionsModal, getElaborateResultModal } = require("../../utils/blocks/askAnything/elaborateBlocks")
 const { performCommonExecution } = require(".")
 
 /**
@@ -30,7 +29,8 @@ async function elaborateOptionsView({ ack, view, client, logger, context, body }
 
     const elements = (await getElaborateResponse(client, context.userToken, private_metadata)) ?? []
 
-    const updatedView = getAskAifredAnswerModal(elements, private_metadata, pm.selectedOption, channelName)
+    const updatedView = getElaborateResultModal(elements, private_metadata, pm.selectedOption, channelName)
+
     await client.views.update({ external_id, view: updatedView })
   } catch (error) {
     logger.warn("elaborateOptionsView - Error: ", error)

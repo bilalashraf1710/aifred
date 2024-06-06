@@ -18,7 +18,7 @@ const { MessageElement: ConvRepliesMessage } = require("@slack/web-api/dist/resp
 const invokeAgainstTarget = async (prompt, params, config) => {
   if (params?.context?.length > 0) {
     // We have some additional context, so process it in a way that LangChain understands
-    const loader = new SlackMessageDocumentLoader(params?.context)
+    const loader = new SlackMessageDocumentLoader(prompt, params?.context)
     params.context = await loader.loadAndSplit()
   }
   params.context = params?.context || []

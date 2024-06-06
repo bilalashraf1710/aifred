@@ -1,4 +1,5 @@
 const { ModalView, SectionBlock } = require("@slack/bolt")
+const { feedbackBlocks, getRichTextBlock, sendAsMeButtonBlock } = require("./askAifredResultBlocks")
 
 /**
  *
@@ -66,4 +67,35 @@ const askChatSection = {
   },
 }
 
-module.exports = { getAskModal, askChatSection }
+const getBlocks = ({ flow, elements, channelName }) => [
+  {
+    type: "section",
+    text: { type: "mrkdwn", text: "Here is the response for your question.\nIf there's anything more you need, just let me know!" },
+  },
+  ...getRichTextBlock({ flow, elements }),
+  ...feedbackBlocks,
+  sendAsMeButtonBlock({ channelName }),
+]
+
+const getAskResultModal = (elements = [], private_metadata, flow, channelName = "#xyz") => {
+  const blocks = getBlocks({ flow, elements, channelName })
+
+  return {
+    type: "modal",
+    private_metadata,
+    callback_id: "aaa_result_modal",
+    external_id: "aaa_result_modal_e",
+    title: { type: "plain_text", text: "Voilà, Your Answer!" },
+    submit: {
+      type: "plain_text",
+      text: "Send As Me, Alfred",
+    },
+    close: {
+      type: "plain_text",
+      text: "Close",
+    },
+    blocks,
+  }
+}
+
+module.exports = { getAskModal, askChatSection, getAskResultModal }

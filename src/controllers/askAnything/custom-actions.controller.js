@@ -4,7 +4,8 @@ const { actionRepository } = require("../../repositories/action.repository")
 const { invokeAgainstTarget } = require("../../services/langChain")
 const { getMessagesFromContext, getEmptyMessageFromContext } = require("../../services/message.service")
 const { createRichText } = require("../../utils/askAifredAnything")
-const { getAskAnythingModal, getAskAifredAnswerModal } = require("../../utils/blocks/askAnything/askAifredAnythingBlocks")
+const { getAskAnythingModal } = require("../../utils/blocks/askAnything/askAifredAnythingBlocks")
+const { getCustomActionResultModal } = require("../../utils/blocks/askAnything/customActionsBlocks")
 const { getActionView } = require("../../utils/blocks/homeBlocks")
 const requireText = require("require-text")
 const customActionPrompt = requireText("../../assets/prompts/ask/customActionPrompt.txt", require)
@@ -68,7 +69,8 @@ const getCustomActionResult = async ({ ack, view, body, client, context }) => {
     elements = response.split("\n").map((res) => createRichText(`${res}\n`)) ?? []
   }
 
-  const updatedView = getAskAifredAnswerModal(elements, private_metadata, pm.selectedOption, channelName)
+  const updatedView = getCustomActionResultModal(elements, private_metadata, pm.selectedOption, channelName)
+
   await client.views.update({ external_id, view: updatedView })
 }
 

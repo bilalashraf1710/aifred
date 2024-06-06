@@ -1,7 +1,7 @@
 const { AllMiddlewareArgs, SlackActionMiddlewareArgs } = require("@slack/bolt")
-const { chatMessageBlock, getAskAifredAnswerModal } = require("../../utils/blocks/askAnything/askAifredAnythingBlocks")
+const { chatMessageBlock } = require("../../utils/blocks/askAnything/askAifredAnythingBlocks")
 const { invokeAgainstTarget } = require("../../services/langChain")
-const { getAskModal } = require("../../utils/blocks/askAnything/askBlocks")
+const { getAskModal, getAskResultModal } = require("../../utils/blocks/askAnything/askBlocks")
 const { getMessagesFromContext, getEmptyMessageFromContext } = require("../../services/message.service")
 const { createRichText } = require("../../utils/askAifredAnything/index")
 const { performCommonExecution } = require(".")
@@ -27,7 +27,8 @@ async function askFlowSubmission({ ack, view, client, logger, context, body }) {
     const private_metadata = JSON.stringify(pm)
     const elements = (await getAskResponse(client, context.userToken, private_metadata)) ?? []
 
-    const updatedView = getAskAifredAnswerModal(elements, private_metadata, pm.selectedOption, channelName)
+    const updatedView = getAskResultModal(elements, private_metadata, pm.selectedOption, channelName)
+
     await client.views.update({ external_id, view: updatedView })
   } catch (error) {
     logger.warn("elaborateOptionsView - Error: ", error)
