@@ -1,5 +1,5 @@
 const { ModalView } = require("@slack/bolt")
-const { feedbackBlocks, getResultTitle, getRichTextBlock, sendAsMeButtonBlock } = require("./askAifredResultBlocks")
+const { feedbackBlocks, getResultTitle, getRichTextBlock, getSendMessageDropdown } = require("./askAifredResultBlocks")
 
 const languages = [
   { text: { type: "plain_text", text: "Arabic" }, value: "ar" },
@@ -139,7 +139,7 @@ const getSelectLanguageModal = (private_metadata) => {
   }
 }
 
-const getBlocks = ({ flow, elements, channelName }) => [
+const getBlocks = ({ flow, elements, channelName, type }) => [
   {
     type: "section",
     text: { type: "mrkdwn", text: "Here's your translation!\nIf you need adjustments or more translations, just let me know." },
@@ -155,12 +155,13 @@ const getBlocks = ({ flow, elements, channelName }) => [
     },
   },
   ...feedbackBlocks,
-  sendAsMeButtonBlock({ channelName }),
+  ...getSendMessageDropdown(type),
 ]
 
 const getTranslateResultModal = (elements = [], private_metadata, flow, channelName = "#xyz") => {
+  const { type } = JSON.parse(private_metadata)
   const title = getResultTitle(flow)
-  const blocks = getBlocks({ flow, elements, channelName })
+  const blocks = getBlocks({ flow, elements, channelName, type })
 
   return {
     type: "modal",

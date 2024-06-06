@@ -1,5 +1,5 @@
 const { SectionBlock, ModalView } = require("@slack/bolt")
-const { feedbackBlocks, getRichTextBlock, sendAsMeButtonBlock } = require("./askAifredResultBlocks")
+const { feedbackBlocks, getRichTextBlock, getSendMessageDropdown } = require("./askAifredResultBlocks")
 const { SelectedOption } = require("../../enums/askAnything.enum")
 
 const options = [
@@ -106,17 +106,19 @@ const elaborateMiddleSections = [
 
 const elaborateFlowSection = (flow) => (flow === SelectedOption.ELABORATE ? elaborateMiddleSections : [])
 
-const getBlocks = ({ flow, elements, channelName }) => [
+const getBlocks = ({ flow, elements, channelName, type }) => [
   { type: "section", text: { type: "mrkdwn", text: "This is the elaborated text, I hope that it helps you understand better." } },
   ...getRichTextBlock({ flow, elements }),
   ...elaborateFlowSection(flow),
   ...feedbackBlocks,
-  sendAsMeButtonBlock({ channelName }),
+  ...getSendMessageDropdown(type),
 ]
 
 const getElaborateResultModal = (elements = [], private_metadata, flow, channelName = "#xyz") => {
+  const { type } = JSON.parse(private_metadata)
+
   const title = "Voilà, My Explanation"
-  const blocks = getBlocks({ flow, elements, channelName })
+  const blocks = getBlocks({ flow, elements, channelName, type })
 
   return {
     type: "modal",

@@ -1,5 +1,5 @@
 const { Block, ActionsBlock, ContextBlock, ModalView, RichTextInput } = require("@slack/bolt")
-const { Sentiments, SelectedOption } = require("../../enums/askAnything.enum")
+const { SelectedOption, AskAnythingType } = require("../../enums/askAnything.enum")
 
 /**
  * @param {SelectedOption} option
@@ -86,39 +86,68 @@ const getRichTextBlock = ({ flow, elements }) => [
 
 /** @type {[ActionsBlock, ContextBlock]} */
 const feedbackBlocks = [
-  { type: "section", text: { type: "mrkdwn", text: "*Curious to know, how well did I do?*" } },
   {
-    type: "actions",
-    block_id: "feedback_action",
-    elements: [
-      {
-        type: "static_select",
-        placeholder: { type: "plain_text", text: "Select a rating" },
-        options: [
-          { text: { type: "plain_text", text: ":star-struck: Awesome" }, value: Sentiments.AWESOME },
-          { text: { type: "plain_text", text: ":smile: Good" }, value: Sentiments.GOOD },
-          { text: { type: "plain_text", text: ":neutral_face: Okay" }, value: Sentiments.OKAY },
-          { text: { type: "plain_text", text: ":slightly_frowning_face: Poor" }, value: Sentiments.POOR },
-          { text: { type: "plain_text", text: ":thumbsdown: Unhelpful" }, value: Sentiments.UNHELPFUL },
-          { text: { type: "plain_text", text: ":ladybug: Report a bug" }, value: Sentiments.BUG },
-        ],
-        action_id: "aaa_feedback_action",
-      },
-    ],
-  },
-  { type: "context", elements: [{ type: "mrkdwn", text: "\n\n" }] },
-]
-
-/** @type {Block} */
-const sendAsMeButtonBlock = ({ channelName }) => ({
-  type: "context",
-  elements: [
-    {
+    type: "section",
+    block_id: "aaa_feedback",
+    text: {
       type: "mrkdwn",
-      text: `If you click *Send As Me, Alfred*, I'll post the text in the Slack *${channelName}* as a *Reply in thread* written by you. It won't appear as me, Alfred, your AI-butler.`,
+      text: "Curious to know, how well did I do?",
+      verbatim: false,
     },
-  ],
-})
+    accessory: {
+      type: "static_select",
+      placeholder: {
+        type: "plain_text",
+        text: "Select a rating",
+      },
+      options: [
+        {
+          text: {
+            type: "plain_text",
+            text: ":star-struck: Awesome",
+          },
+          value: "awesome",
+        },
+        {
+          text: {
+            type: "plain_text",
+            text: ":smile: Good",
+          },
+          value: "good",
+        },
+        {
+          text: {
+            type: "plain_text",
+            text: ":neutral_face: Okay",
+          },
+          value: "okay",
+        },
+        {
+          text: {
+            type: "plain_text",
+            text: ":slightly_frowning_face: Poor",
+          },
+          value: "poor",
+        },
+        {
+          text: {
+            type: "plain_text",
+            text: ":thumbsdown: Unhelpful",
+          },
+          value: "unhelpful",
+        },
+        {
+          text: {
+            type: "plain_text",
+            text: ":ladybug: Report a bug",
+          },
+          value: "bug",
+        },
+      ],
+      action_id: "feedback_action_action",
+    },
+  },
+]
 
 /**
  * @param {string} text
@@ -200,6 +229,69 @@ const getReportModal = (private_metadata) => ({
   ],
 })
 
+const getSendMessageDropdown = (type) => [
+  {
+    type: "input",
+    block_id: "send_message_select",
+    optional: true,
+    element: {
+      type: "static_select",
+      placeholder: {
+        type: "plain_text",
+        text: "Select an option or leave blank",
+      },
+      options: [
+        {
+          text: {
+            type: "plain_text",
+            text: ":white_check_mark: That's it, thanks for your help!",
+          },
+          value: "close_modal",
+        },
+        {
+          text: {
+            type: "plain_text",
+            text: ":speech_balloon: Send as Me, as new message",
+          },
+          value: "send_new_message",
+        },
+
+        ...(type === AskAnythingType.MESSAGE
+          ? [
+              {
+                text: {
+                  type: "plain_text",
+                  text: ":speech_balloon: Send as Me, as threaded response",
+                },
+                value: "send_threaded_response",
+              },
+            ]
+          : []),
+
+        {
+          text: {
+            type: "plain_text",
+            text: ":bell: Reminder: DM to Me",
+          },
+          value: "reminder_dm",
+        },
+        {
+          text: {
+            type: "plain_text",
+            text: ":eyes: Reminder: Send as only visible to me",
+          },
+          value: "reminder_private",
+        },
+      ],
+      action_id: "send_message_select_action",
+    },
+    label: {
+      type: "plain_text",
+      text: "What should I do next with this message?",
+    },
+  },
+]
+
 module.exports = {
   feedbackBlocks,
   getResultDescription,
@@ -207,8 +299,8 @@ module.exports = {
   getRichBlockHeader,
   getElement,
   getRichTextBlock,
-  sendAsMeButtonBlock,
   mkdContextBlock,
   getUpdatedResultModal,
   getReportModal,
+  getSendMessageDropdown,
 }

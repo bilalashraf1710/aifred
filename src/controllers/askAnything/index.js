@@ -10,7 +10,7 @@ const { getAskAnythingModal, chatMessageBlock, thinkingModal } = require("../../
 const { getChannelSelectBlock } = require("../../utils/blocks/askAnything/channelBlocks")
 const { getCurrentSlackTimestamp } = require("../../utils/slack")
 const { AskAnythingType, SelectedOption, Sentiments } = require("../../utils/enums/askAnything.enum")
-const { mkdContextBlock, getReportModal, getUpdatedResultModal } = require("../../utils/blocks/askAnything/askAifredResultBlocks")
+const { getReportModal } = require("../../utils/blocks/askAnything/askAifredResultBlocks")
 const { sentimentRepository } = require("../../repositories/sentiment.repository")
 const { getAskModal } = require("../../utils/blocks/askAnything/askBlocks")
 const { getSelectLanguageModal } = require("../../utils/blocks/askAnything/translateBlocks")
@@ -153,77 +153,66 @@ const EXCEPTIONS = [SelectedOption.SUMMARIZE, SelectedOption.REFINE]
  */
 async function aaaSendAsMeAifred({ ack, view, client, context, body, logger }) {
   try {
-    await ack()
-
-    const private_metadata = JSON.parse(view.private_metadata)
+    /** @type {keyof sentimentResponses} */
+    const sentiment = view.state.values.aaa_feedback.feedback_action_action?.selected_option?.value
     const element = view.state.values.rich_text_block.rich_text_input_action.rich_text_value
+    const sendingOption = view.state.values.send_message_select.send_message_select_action.selected_option.value
 
+    const pm = JSON.parse(view.private_metadata)
+    if (sentiment) {
+      const { id } = await sentimentRepository.put({
+        userId: context.userId,
+        teamId: context.teamId,
+        type: pm.selectedOption,
+        message: pm.thread || getCurrentSlackTimestamp(),
+        response: JSON.stringify(body.view.blocks),
+        sentiment,
+      })
+
+      const private_metadata = JSON.stringify({ ...pm, sentimentId: id })
+
+      if (sentiment === Sentiments.BUG) {
+        const view = getReportModal(private_metadata)
+        await ack({ response_action: "update", view })
+
+        return
+      }
+    }
+
+    await ack()
     if (!element) return
 
     const blocks = [element]
+    let channel = pm.channel || body.user.id,
+      token = context.userToken,
+      thread_ts
 
-    const token =
-      private_metadata.selectedOption === SelectedOption.SUMMARIZE || !private_metadata.channel ? context.botToken : context.userToken
+    switch (sendingOption) {
+      case "close_modal":
+        return
+      case "send_new_message":
+        break
+      case "send_threaded_response":
+        thread_ts = pm?.thread
+        break
+      case "reminder_dm":
+        channel = body.user.id
+        break
+      case "reminder_private":
+        await client.chat.postEphemeral({ token, channel, user: body.user.id, blocks })
+        return
+      default:
+        break
+    }
 
-    if (private_metadata?.isFreeText) {
-      await client.chat.postMessage({ channel: private_metadata.channel || "", blocks, token })
+    if (pm?.isFreeText) {
+      await client.chat.postMessage({ channel: pm.channel || "", blocks, token })
       return
     }
-    const channel =
-      private_metadata.selectedOption === SelectedOption.SUMMARIZE || !private_metadata.channel
-        ? body.user.id
-        : private_metadata.channel || ""
 
-    const thread_ts = private_metadata.type === AskAnythingType.GLOBAL ? undefined : private_metadata.thread
     await client.chat.postMessage({ channel, blocks, token, thread_ts })
   } catch (error) {
     logger.warn("aaaSendAsMeAifred - Error:", error)
-  }
-}
-
-/**
- * @param {SlackActionMiddlewareArgs & AllMiddlewareArgs} param
- */
-async function aaaFeedbackActionDispatch({ ack, client, body, context, action, logger }) {
-  try {
-    await ack()
-    const external_id = body.view.external_id
-
-    /** @type {keyof sentimentResponses} */
-    const sentiment = action.selected_option.value
-    const pm = JSON.parse(body.view.private_metadata)
-
-    /** @type {Block[]} */
-    const blocks = body.view.blocks
-
-    const { id } = await sentimentRepository.put({
-      userId: context.userId,
-      teamId: context.teamId,
-      type: pm.selectedOption,
-      message: pm.thread || getCurrentSlackTimestamp(),
-      response: JSON.stringify(blocks),
-      sentiment,
-    })
-
-    const private_metadata = JSON.stringify({ ...pm, sentimentId: id })
-
-    if (sentiment === Sentiments.BUG) {
-      const view = getReportModal(private_metadata)
-      await client.views.update({ external_id, view })
-      return
-    }
-
-    const updatedBlocks = blocks.map((block) => {
-      if (block.block_id === "feedback_action") {
-        return mkdContextBlock(sentimentResponses[sentiment])
-      }
-      return block
-    })
-
-    const view = getUpdatedResultModal({ private_metadata, option: pm.selectedOption, external_id, blocks: updatedBlocks })
-    await client.views.update({ external_id, view })
-  } catch (e) {
-    logger.warn("aaaFeedbackActionDispatch - Error:", e)
   }
 }
 
@@ -385,7 +374,6 @@ module.exports = {
   aaaShortcut,
   aaaMainOptionSelected,
   aaaSendAsMeAifred,
-  aaaFeedbackActionDispatch,
   goBackToMainScreen,
   aaaBugReportResponse,
   getRefineInitialValues,

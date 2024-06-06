@@ -15,7 +15,7 @@ async function askFlowSubmission({ ack, view, client, logger, context, body }) {
     const pm = JSON.parse(view.private_metadata)
     pm.question = question
 
-    const { channelName, external_id } = await performCommonExecution({
+    const { external_id } = await performCommonExecution({
       ack,
       client,
       token: context.userToken,
@@ -27,7 +27,7 @@ async function askFlowSubmission({ ack, view, client, logger, context, body }) {
     const private_metadata = JSON.stringify(pm)
     const elements = (await getAskResponse(client, context.userToken, private_metadata)) ?? []
 
-    const updatedView = getAskResultModal(elements, private_metadata, pm.selectedOption, channelName)
+    const updatedView = getAskResultModal(elements, private_metadata, pm.selectedOption)
 
     await client.views.update({ external_id, view: updatedView })
   } catch (error) {
@@ -60,7 +60,7 @@ const askAgainActionDispatch = async ({ ack, body, client }) => {
     const pm = JSON.parse(private_metadata)
 
     const view = getAskModal(private_metadata, pm.question)
-    await client.views.update({ external_id: "aaa_result_modal_e", view })
+    await client.views.update({ external_id: body.view.external_id, view })
   } catch (error) {
     console.log("askAgainActionDispatch - Error: ", error)
   }

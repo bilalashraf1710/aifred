@@ -193,13 +193,12 @@ function registerAskAnythingListeners(app) {
   app.view("ask_aifred_anything", askAnything.aaaMainOptionSelected) // On First screen option submission
   app.view("aaa_channel_select", askAnything.aaaChannelSelectSubmission)
   app.view("aaa_result_modal", askAnything.aaaSendAsMeAifred)
-
-  app.view("aaa_thinking_modal", acknowledge)
-
-  app.action("aaa_feedback_action", askAnything.aaaFeedbackActionDispatch)
   app.view("aaa_bug_report_modal", askAnything.aaaBugReportResponse) // On bug feedback submission
 
+  app.view("aaa_thinking_modal", acknowledge)
+  app.action("feedback_action_action", acknowledge)
   app.action("aaa_radio_button_select", acknowledge)
+
   app.action("back_to_channel_select", askAnything.aaaBackToChannelSelect)
 
   AARegisterTranslateListeners(app)

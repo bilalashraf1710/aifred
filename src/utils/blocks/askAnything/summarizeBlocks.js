@@ -1,4 +1,4 @@
-const { feedbackBlocks } = require("./askAifredResultBlocks")
+const { feedbackBlocks, getSendMessageDropdown } = require("./askAifredResultBlocks")
 
 const options = [
   {
@@ -114,6 +114,7 @@ const changeSummaryStyleBlocks = [
 ]
 
 const getSummaryResultModal = (elements, private_metadata) => {
+  const { type } = JSON.parse(private_metadata)
   return {
     type: "modal",
     private_metadata,
@@ -182,6 +183,7 @@ const getSummaryResultModal = (elements, private_metadata) => {
           },
         ],
       },
+      ...getSendMessageDropdown(type),
     ],
   }
 }

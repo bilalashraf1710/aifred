@@ -1,4 +1,4 @@
-const { feedbackBlocks, getRichTextBlock, sendAsMeButtonBlock } = require("./askAifredResultBlocks")
+const { feedbackBlocks, getRichTextBlock, getSendMessageDropdown } = require("./askAifredResultBlocks")
 
 const noActionBlock = (private_metadata) => ({
   type: "modal",
@@ -101,7 +101,7 @@ const getActionsModal = ({ actions, private_metadata, defaultOption }) => {
   }
 }
 
-const getBlocks = ({ flow, elements, channelName }) => [
+const getBlocks = ({ flow, elements, channelName, type }) => [
   { type: "section", text: { type: "mrkdwn", text: "Here's your answer" } },
   ...getRichTextBlock({ flow, elements }),
   {
@@ -114,12 +114,13 @@ const getBlocks = ({ flow, elements, channelName }) => [
     },
   },
   ...feedbackBlocks,
-  sendAsMeButtonBlock({ channelName }),
+  ...getSendMessageDropdown(type),
 ]
 
 const getCustomActionResultModal = (elements = [], private_metadata, flow, channelName = "#xyz") => {
+  const { type } = JSON.parse(private_metadata)
   const title = "Voilà, Your Answer!"
-  const blocks = getBlocks({ flow, elements, channelName })
+  const blocks = getBlocks({ flow, elements, channelName, type })
 
   return {
     type: "modal",

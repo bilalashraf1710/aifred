@@ -1,5 +1,5 @@
 const { ModalView } = require("@slack/bolt")
-const { feedbackBlocks } = require("./askAifredResultBlocks")
+const { feedbackBlocks, getSendMessageDropdown } = require("./askAifredResultBlocks")
 
 const scopeOptions = [
   {
@@ -217,6 +217,7 @@ const getRefineModal = ({ private_metadata, initialText = "", initialScope, init
 })
 
 const getRefineResultModal = ({ elements, private_metadata, channelName }) => {
+  const { type } = JSON.parse(private_metadata)
   return {
     type: "modal",
     private_metadata,
@@ -273,24 +274,7 @@ const getRefineResultModal = ({ elements, private_metadata, channelName }) => {
         },
       },
       ...feedbackBlocks,
-      {
-        type: "context",
-        elements: [
-          {
-            type: "mrkdwn",
-            text: "\n\n",
-          },
-        ],
-      },
-      {
-        type: "context",
-        elements: [
-          {
-            type: "mrkdwn",
-            text: `If you click *Send As Me, Alfred*, I'll post the text in the Slack channel *${channelName}* as a *Reply in thread* written by you. It won't appear as me, Alfred, your AI-butler.`,
-          },
-        ],
-      },
+      ...getSendMessageDropdown(type),
     ],
   }
 }
