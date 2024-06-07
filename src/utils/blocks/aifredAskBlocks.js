@@ -9,7 +9,7 @@ function getAIfredAskModal(showOptions, props = {}) {
   return {
     type: "modal",
     callback_id: createCallbackId("aifred_ask_modal", ...Object.values(props)),
-    title: { type: "plain_text", text: "Ask AIfred", emoji: true },
+    title: { type: "plain_text", text: "Ask Alfred", emoji: true },
     submit: { type: "plain_text", text: "Ask", emoji: true },
     close: { type: "plain_text", text: "Cancel", emoji: true },
     blocks: [
@@ -19,7 +19,7 @@ function getAIfredAskModal(showOptions, props = {}) {
           {
             type: "plain_text",
             text:
-              "Ask AIfred to consider previous messages for context and provide answers.\n" +
+              "Ask Alfred to consider previous messages for context and provide answers.\n" +
               "Ideal for follow-ups or detailed inquiries. Improve your understanding, secretly.",
             emoji: true,
           },
