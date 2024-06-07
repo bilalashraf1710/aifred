@@ -22,6 +22,17 @@ class SentryService {
     console.log(`Exception captured: ${exception.message}`)
   }
 
+  static captureEventWrapper({ message, level = "info", additionalMessage = "", section, userId }) {
+    const event = {
+      message,
+      level,
+      tags: { section },
+      user: { id: userId },
+    }
+    if (additionalMessage) event.extra = { customInfo: additionalMessage }
+    this.captureEvent(event)
+  }
+
   static captureEvent(event) {
     Sentry.captureEvent(event)
     console.log(`Event captured: ${event.message}`)

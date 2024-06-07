@@ -130,7 +130,7 @@ const getCustomActionResultModal = (elements = [], private_metadata, flow, chann
     title: { type: "plain_text", text: title },
     submit: {
       type: "plain_text",
-      text: "Send As Me, Alfred",
+      text: "Let's Do, Alfred",
     },
     close: {
       type: "plain_text",

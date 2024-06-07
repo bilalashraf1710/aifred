@@ -98,7 +98,7 @@ const getAskResultModal = (elements = [], private_metadata, flow) => {
     title: { type: "plain_text", text: "Voilà, Your Answer!" },
     submit: {
       type: "plain_text",
-      text: "Send As Me, Alfred",
+      text: "Let's Do, Alfred",
     },
     close: {
       type: "plain_text",

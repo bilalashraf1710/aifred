@@ -331,7 +331,7 @@ const getRefineResultModal = ({ elements, private_metadata, channelName }) => {
     },
     submit: {
       type: "plain_text",
-      text: "Send As Me, Alfred",
+      text: "Let's Do, Alfred",
       emoji: true,
     },
     close: {

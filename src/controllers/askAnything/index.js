@@ -157,8 +157,8 @@ async function aaaSendAsMeAifred({ ack, view, client, context, body, logger }) {
   try {
     /** @type {keyof sentimentResponses} */
     const sentiment = view.state.values.aaa_feedback.feedback_action_action?.selected_option?.value
-    const element = view.state.values.rich_text_block.rich_text_input_action.rich_text_value
-    const sendingOption = view.state.values.send_message_select.send_message_select_action.selected_option.value
+    const element = view.state.values.rich_text_block.rich_text_input_action?.rich_text_value
+    const sendingOption = view.state.values.send_message_select.send_message_select_action.selected_option?.value
 
     const pm = JSON.parse(view.private_metadata)
     if (sentiment) {
@@ -182,7 +182,7 @@ async function aaaSendAsMeAifred({ ack, view, client, context, body, logger }) {
     }
 
     await ack()
-    if (!element) return
+    if (!element || !sendingOption) return
 
     const blocks = [element]
     let channel = pm.channel || body.user.id,

@@ -128,7 +128,7 @@ const getElaborateResultModal = (elements = [], private_metadata, flow, channelN
     title: { type: "plain_text", text: title },
     submit: {
       type: "plain_text",
-      text: "Send As Me, Alfred",
+      text: "Let's Do, Alfred",
     },
     close: {
       type: "plain_text",

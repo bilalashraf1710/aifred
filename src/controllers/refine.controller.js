@@ -5,6 +5,7 @@ const { invokeAgainstTarget } = require("../services/langChain")
 const { createRichText } = require("../utils/askAifredAnything")
 const { getRefineModal, getRefineResultModal } = require("../utils/blocks/askAnything/refineBlocks")
 const requireText = require("require-text")
+const SentryService = require("../services/sentry.service")
 const refinePrompt = requireText("../assets/prompts/ask/refinePrompt1.txt", require)
 
 function extractValueAndText(obj) {
@@ -31,6 +32,7 @@ async function refineAgainActionDispatch({ ack, body, client }) {
  */
 async function refineTextView({ ack, view, client, logger, context, body }) {
   try {
+    SentryService.captureEventWrapper({ message: "Text sent to be Refined", section: "view-submission", userId: body.user.id })
     const values = view.state.values
     const userId = body.user.id
     //     const refineText = " values.text_input_refine.plain_text_input_action.value"
