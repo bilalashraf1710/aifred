@@ -78,17 +78,14 @@ async function refineTextView({ ack, view, client, logger, context, body }) {
 async function getRefineResponse({ refineStyleText, refineToneText, refineText }) {
   const response = await invokeAgainstTarget(refinePrompt, { refineStyle: refineStyleText, refineTone: refineToneText, refineText })
   //   response = await replaceIdsWithNames(response, client)
-  console.log("\n\n\n here are the response: ", response)
 
   const res = response.match(/{.*}/s)?.[0] || null
-  console.log("\n\n\n here are the res: ", res)
 
   const json = JSON.parse(res)
-  console.log("\n\n\n here are the json: ", json)
 
   return json
 
-  return response.split("\n").map((res) => createRichText(`${res}\n`))
+  // return response.split("\n").map((res) => createRichText(`${res}\n`))
 }
 
 module.exports = { refineTextView, refineAgainActionDispatch }
