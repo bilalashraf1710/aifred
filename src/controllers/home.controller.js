@@ -16,6 +16,7 @@ const { actionRepository } = require("../repositories/action.repository")
 const { userRepository } = require("../repositories/user.repository")
 const { stripeService } = require("../services/stripe.service")
 const { planRepository } = require("../repositories/plan.repository")
+const SentryService = require("../services/sentry.service")
 
 const ACTION_UPDATE = "home_action_update_"
 const INSTRUCTION_UPDATE = "home_instruction_update_"
@@ -190,6 +191,7 @@ async function updateAction({ ack, view, context, client, logger }) {
  */
 async function handleHomeOpen({ client, context, logger }) {
   try {
+    SentryService.captureMessage("Home Page Open")
     logger.info("Home Opened")
 
     await publishHomeView(context.userId, client)

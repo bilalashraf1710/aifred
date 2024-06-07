@@ -23,6 +23,7 @@ const { noActionBlock, getActionsModal } = require("../../utils/blocks/askAnythi
 const { getSummarizeBlock } = require("../../utils/blocks/askAnything/summarizeBlocks")
 const { getMessagesFromContext } = require("../../services/message.service")
 const { getRefineModal } = require("../../utils/blocks/askAnything/refineBlocks")
+const SentryService = require("../../services/sentry.service")
 
 function getRefineInitialValues({ pm }) {
   const previousData = JSON.parse(pm?.aaaMeta?.refine || "{}")
@@ -64,6 +65,7 @@ async function aaaCommand({ ack, client, body, logger, command, context }) {
       trigger_id,
     })
   } catch (error) {
+    SentryService.captureException("askAlfredAnything - aaaCommand", error)
     logger.warn("askAlfredAnythingCommand - Error: ", error)
   }
 }
