@@ -79,12 +79,42 @@ registerAskAnythingListeners(app)
 
 module.exports = app
 
+const inputBlock = {
+  type: "input",
+  block_id: "rich_text_block",
+  label: {
+    type: "plain_text",
+    text: "Refined Text",
+  },
+  element: {
+    type: "rich_text_input",
+    action_id: "rich_text_input_action",
+    initial_value: {
+      type: "rich_text",
+      elements: [],
+    },
+
+    focus_on_load: false,
+  },
+}
+
 /**
  * @param {App} app
  */
 function AARegisterRefineListeners(app) {
   app.view("refine_text_modal", refine.refineTextView)
   app.action("refine_again_text_button", refine.refineAgainActionDispatch)
+
+  app.action("edit_result", async ({ ack, body, client }) => {
+    await ack()
+    const view = body.view
+    const previousBlock = view.blocks[1]
+    inputBlock.element.initial_value = previousBlock
+    view.blocks[1] = inputBlock
+    view.blocks = view.blocks.filter((_, index) => index !== 2)
+    const { id, team_id, state, hash, previous_view_id, root_view_id, app_id, app_installed_team_id, bot_id, ...rest } = view
+    await client.views.update({ external_id: body.view.external_id, view: rest })
+  })
 }
 
 /**

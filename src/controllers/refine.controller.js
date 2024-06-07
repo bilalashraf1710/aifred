@@ -5,7 +5,7 @@ const { invokeAgainstTarget } = require("../services/langChain")
 const { createRichText } = require("../utils/askAifredAnything")
 const { getRefineModal, getRefineResultModal } = require("../utils/blocks/askAnything/refineBlocks")
 const requireText = require("require-text")
-const refinePrompt = requireText("../assets/prompts/ask/refinePrompt.txt", require)
+const refinePrompt = requireText("../assets/prompts/ask/refinePrompt1.txt", require)
 
 function extractValueAndText(obj) {
   return {
@@ -33,13 +33,15 @@ async function refineTextView({ ack, view, client, logger, context, body }) {
   try {
     const values = view.state.values
     const userId = body.user.id
-    const refineText = values.text_input_refine.plain_text_input_action.value
+    //     const refineText = " values.text_input_refine.plain_text_input_action.value"
+    //     const refineText = values.text_input_refine.plain_text_input_action.value
 
+    const refineText = values.rich_text_block.rich_text_input_action.rich_text_value.elements
     const { value: refineStyle, text: refineStyleText } = extractValueAndText(values.style_selection.scope.selected_option)
     const { value: refineTone, text: refineToneText } = extractValueAndText(values.tone_selection.tone.selected_option)
 
     const pm = JSON.parse(view.private_metadata)
-    pm.aaaMeta.refine = JSON.stringify({ refineStyle, refineTone, refineText })
+    pm.aaaMeta.refine = JSON.stringify({ refineStyle, refineTone })
     const private_metadata = JSON.stringify(pm)
 
     const metaPayload = {}
@@ -59,8 +61,7 @@ async function refineTextView({ ack, view, client, logger, context, body }) {
       metaPayload,
     })
 
-    const elements = (await getRefineResponse({ refineStyleText, refineToneText, refineText })) ?? []
-
+    const { elements } = (await getRefineResponse({ refineStyleText, refineToneText, refineText: JSON.stringify(refineText) })) ?? []
     const updatedView = getRefineResultModal({ elements, private_metadata, channelName })
     await client.views.update({ external_id, view: updatedView })
   } catch (error) {
@@ -75,6 +76,15 @@ async function refineTextView({ ack, view, client, logger, context, body }) {
 async function getRefineResponse({ refineStyleText, refineToneText, refineText }) {
   const response = await invokeAgainstTarget(refinePrompt, { refineStyle: refineStyleText, refineTone: refineToneText, refineText })
   //   response = await replaceIdsWithNames(response, client)
+  console.log("\n\n\n here are the response: ", response)
+
+  const res = response.match(/{.*}/s)?.[0] || null
+  console.log("\n\n\n here are the res: ", res)
+
+  const json = JSON.parse(res)
+  console.log("\n\n\n here are the json: ", json)
+
+  return json
 
   return response.split("\n").map((res) => createRichText(`${res}\n`))
 }
