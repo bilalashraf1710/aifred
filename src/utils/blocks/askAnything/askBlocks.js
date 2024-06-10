@@ -1,4 +1,4 @@
-const { ModalView, SectionBlock } = require("@slack/bolt")
+const { ModalView } = require("@slack/bolt")
 const { feedbackBlocks, getRichTextBlock, getSendMessageDropdown } = require("./askAifredResultBlocks")
 
 /**
@@ -54,19 +54,6 @@ const getAskModal = (private_metadata, question) => {
   }
 }
 
-/**
- * @type {SectionBlock}
- */
-const askChatSection = {
-  type: "section",
-  text: { type: "mrkdwn", text: "Do you have another question? Just ask!" },
-  accessory: {
-    type: "button",
-    text: { type: "plain_text", text: "Ask Question, Alfred" },
-    action_id: "ask_again_action",
-  },
-}
-
 const getBlocks = ({ flow, elements, type }) => [
   {
     type: "section",
@@ -108,4 +95,4 @@ const getAskResultModal = (elements = [], private_metadata, flow) => {
   }
 }
 
-module.exports = { getAskModal, askChatSection, getAskResultModal }
+module.exports = { getAskModal, getAskResultModal }
