@@ -10,8 +10,6 @@ const QUOTA_EXCEEDED_MESSAGE = `Sorry--we couldn't process this request because 
  * @param {SlackEventMiddlewareArgs<"message"> & AllMiddlewareArgs}
  */
 async function useInteractionMiddleware({ payload, context, client, next, logger }) {
-  await next()
-  return
   let userId = context.userId
 
   const messageChanged = payload.subtype && payload.subtype === "message_changed"
