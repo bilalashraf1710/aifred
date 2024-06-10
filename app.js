@@ -6,7 +6,6 @@ const { expressApp } = require("./src/customRouter")
 const { useInteractionMiddleware } = require("./src/middleware/interaction.middleware")
 const { messageMiddlewares, noUpdateMessage, noDeleteMessagesByBot } = require("./src/middleware/message.middleware")
 
-// const ask = require("./src/controllers/ask.controller")
 const ask = require("./src/controllers/askAnything/ask.controller")
 const chat = require("./src/controllers/chat.controller")
 const home = require("./src/controllers/home.controller")
@@ -16,8 +15,7 @@ const translate = require("./src/controllers/askAnything/translation.controller"
 const summarize = require("./src/controllers/askAnything/summarize.controller")
 const askAnything = require("./src/controllers/askAnything")
 const refine = require("./src/controllers/refine.controller")
-const { SelectedOption } = require("./src/utils/enums/askAnything.enum")
-const { getChannelSelectBlock } = require("./src/utils/blocks/askAnything/channelBlocks")
+const SentryService = require("./src/services/sentry.service")
 
 const isOffline = process.env.IS_OFFLINE === "true"
 
@@ -106,14 +104,24 @@ function AARegisterRefineListeners(app) {
   app.action("refine_again_text_button", refine.refineAgainActionDispatch)
 
   app.action("edit_result", async ({ ack, body, client }) => {
-    await ack()
-    const view = body.view
-    const previousBlock = view.blocks[1]
-    inputBlock.element.initial_value = previousBlock
-    view.blocks[1] = inputBlock
-    view.blocks = view.blocks.filter((_, index) => index !== 2)
-    const { id, team_id, state, hash, previous_view_id, root_view_id, app_id, app_installed_team_id, bot_id, ...rest } = view
-    await client.views.update({ external_id: body.view.external_id, view: rest })
+    try {
+      await ack()
+      SentryService.captureEventWrapper({
+        message: "Edit the produced result",
+        section: "action - aaa - edit the result",
+        userId: body.user.id,
+      })
+      const view = body.view
+      const previousBlock = view.blocks[1]
+      inputBlock.element.initial_value = previousBlock
+      view.blocks[1] = inputBlock
+      view.blocks = view.blocks.filter((_, index) => index !== 2)
+      const { id, team_id, state, hash, previous_view_id, root_view_id, app_id, app_installed_team_id, bot_id, ...rest } = view
+      await client.views.update({ external_id: body.view.external_id, view: rest })
+    } catch (e) {
+      console.log("Error Occurred - edit_result: ", e)
+      SentryService.captureException("aaa - edit_result", e)
+    }
   })
 }
 
@@ -161,7 +169,6 @@ function AARegisterElaborateListeners(app) {
  */
 function AARegisterCustomActionListeners(app) {
   app.action("create_action_button", customActions.createNewAction)
-  app.action("back_button", customActions.backToMainScreen)
   app.action("list_actions", acknowledge)
   app.action("go_back_custom_action_result", customActions.goBackFromCustomActionResult)
   app.view("custom_action_selected", customActions.getCustomActionResult)
@@ -245,8 +252,10 @@ function registerAskAnythingListeners(app) {
  */
 async function acknowledge({ ack, body, logger }) {
   try {
+    SentryService.captureEventWrapper({ message: "Just acknowledging the event", section: "acknowledge", userId: body.user.id })
     await ack()
-  } catch (error) {
-    logger.warn(` - Error: `, error, body)
+  } catch (e) {
+    logger.warn(` - Error: `, e, body)
+    SentryService.captureException("aaa - acknowledge", e)
   }
 }

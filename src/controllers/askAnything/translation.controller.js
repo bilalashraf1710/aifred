@@ -7,20 +7,38 @@ const { getMessagesFromContext, getEmptyMessageFromContext } = require("../../se
 const { createRichText, getOuterElement, updateView } = require("../../utils/askAifredAnything/index")
 const { showThinkingModalAndUpdateContext, performCommonExecution } = require(".")
 const requireText = require("require-text")
+const SentryService = require("../../services/sentry.service")
 const translatePrompt = requireText("../../assets/prompts/ask/translatePrompt.txt", require)
 
 const goBackFromTranslationResult = async ({ ack, body, client }) => {
-  await ack()
-  const pm = JSON.parse(body.view.private_metadata)
-  let view
-  if (pm.isFreeText) view = getFreeTextBlock(pm.freeText, body.view.private_metadata, pm.language || pm.metaLanguage)
-  else view = getSelectLanguageModal(body.view.private_metadata)
-  await client.views.update({ external_id: body.view.external_id, view })
-}
-
-async function translationFreeTextActionDispatch({ ack, client, body, view }) {
   try {
     await ack()
+    SentryService.captureEventWrapper({
+      message: "going back to select language modal",
+      section: " action - translation - go back",
+      userId: body.user.id,
+    })
+    const pm = JSON.parse(body.view.private_metadata)
+    let view
+    if (pm.isFreeText) view = getFreeTextBlock(pm.freeText, body.view.private_metadata, pm.language || pm.metaLanguage)
+    else view = getSelectLanguageModal(body.view.private_metadata)
+
+    SentryService.captureMessage("navigating to language select modal")
+    await client.views.update({ external_id: body.view.external_id, view })
+  } catch (e) {
+    console.log("Error Occurred - goBackFromTranslationResult: ", e)
+    SentryService.captureException("aaa - goBackFromTranslationResult", e)
+  }
+}
+
+async function translationFreeTextActionDispatch({ ack, client, body }) {
+  try {
+    await ack()
+    SentryService.captureEventWrapper({
+      message: "free text translation button clicked",
+      section: "action -  translation - free text button",
+      userId: body.user.id,
+    })
     const channel = body?.view?.state?.values?.channel_select?.channel_select_action?.selected_conversation
 
     const pm = JSON.parse(body?.view?.private_metadata || "{}")
@@ -28,14 +46,22 @@ async function translationFreeTextActionDispatch({ ack, client, body, view }) {
     const private_metadata = JSON.stringify({ ...pm, isFreeText: true, channel })
 
     const view = getFreeTextBlock(freeText, private_metadata, pm.metaLanguage)
+
+    SentryService.captureMessage("navigating to free text modal")
     await client.views.update({ view_id: body.view.id, hash: body.view.hash, view })
   } catch (e) {
     console.log("Error Occurred in translationFreeTextActionDispatch:", e)
+    SentryService.captureException("aaa - translationFreeTextActionDispatch", e)
   }
 }
 
 async function translationFreeTextSubmissionHandler({ view, ack, body, client, context }) {
   try {
+    SentryService.captureEventWrapper({
+      message: "free text sent to be translated",
+      section: "view translation - free text result",
+      userId: body.user.id,
+    })
     const values = view.state.values
     const text = values.free_text?.plain_text_input_action?.value
     const language = values.language_to.language_to_select.selected_option.text.text
@@ -57,36 +83,50 @@ async function translationFreeTextSubmissionHandler({ view, ack, body, client, c
 
     await dynamoDB.putItem("Responses-dev", { ts, userId: body.user.id, response: JSON.stringify(elements) })
 
+    SentryService.captureMessage("navigating to translation result modal")
     await updateView({ client, external_id, private_metadata: pm, elements, token: context.userToken })
   } catch (e) {
     console.log("Error Occurred in translationFreeTextSubmissionHandler:", e)
+    SentryService.captureException("aaa - translationFreeTextSubmissionHandler", e)
   }
 }
 
 async function generateTranslationResults({ view, ack, body, client, context }) {
-  const pm = JSON.parse(view.private_metadata)
+  try {
+    SentryService.captureEventWrapper({
+      message: "Language selected and data sent to be translated",
+      section: "view - translation - result",
+      userId: body.user.id,
+    })
+    const pm = JSON.parse(view.private_metadata)
 
-  if (pm.isFreeText) {
-    await translationFreeTextSubmissionHandler({ view, ack, body, client, context })
-    return
+    if (pm.isFreeText) {
+      await translationFreeTextSubmissionHandler({ view, ack, body, client, context })
+      return
+    }
+    const language = view.state.values.language_to.language_to_select.selected_option.text.text
+    pm.language = language
+
+    const { channelName, external_id } = await performCommonExecution({
+      ack,
+      client,
+      token: context.userToken,
+      userId: body.user.id,
+      pm,
+      metaPayload: { language, messageContext: pm.messageContext || "" },
+    })
+
+    const private_metadata = JSON.stringify(pm)
+    const elements = (await getTranslateResponse(client, context.userToken, pm)) ?? []
+
+    const updatedView = getTranslateResultModal(elements, private_metadata, pm.selectedOption, channelName)
+
+    SentryService.captureMessage("navigating to translation result modal")
+    await client.views.update({ external_id, view: updatedView })
+  } catch (e) {
+    console.log("Error Occurred - generateTranslationResults: ", e)
+    SentryService.captureException("aaa - generateTranslationResults", e)
   }
-  const language = view.state.values.language_to.language_to_select.selected_option.text.text
-  pm.language = language
-
-  const { channelName, external_id } = await performCommonExecution({
-    ack,
-    client,
-    token: context.userToken,
-    userId: body.user.id,
-    pm,
-    metaPayload: { language, messageContext: pm.messageContext || "" },
-  })
-
-  const private_metadata = JSON.stringify(pm)
-  const elements = (await getTranslateResponse(client, context.userToken, pm)) ?? []
-
-  const updatedView = getTranslateResultModal(elements, private_metadata, pm.selectedOption, channelName)
-  await client.views.update({ external_id, view: updatedView })
 }
 
 async function getTranslateResponse(client, token, private_metadata) {

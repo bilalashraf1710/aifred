@@ -53,10 +53,14 @@ const createMetaDataAndShowModal = async ({ userId, channel, pm, trigger_id, cli
 async function aaaCommand({ ack, client, body, logger, command, context }) {
   try {
     await ack()
+    SentryService.captureEventWrapper({ message: "aaa command triggered", section: "command", userId: context.userId })
+
     const channel = command.channel_id
     const pm = { type: AskAnythingType.COMMAND, channel }
     const { userId } = context
     const { trigger_id } = body
+
+    SentryService.captureMessage("navigating to aaa select main option")
     await createMetaDataAndShowModal({
       pm,
       userId,
@@ -64,9 +68,9 @@ async function aaaCommand({ ack, client, body, logger, command, context }) {
       channel,
       trigger_id,
     })
-  } catch (error) {
-    SentryService.captureException("askAlfredAnything - aaaCommand", error)
-    logger.warn("askAlfredAnythingCommand - Error: ", error)
+  } catch (e) {
+    SentryService.captureException("aaa - aaaCommand", e)
+    logger.warn("aaaCommand - Error: ", e)
   }
 }
 
@@ -76,6 +80,8 @@ async function aaaCommand({ ack, client, body, logger, command, context }) {
 async function aaaShortcut({ ack, client, body, shortcut, logger, context }) {
   try {
     await ack()
+    SentryService.captureEventWrapper({ message: "aaa shortcut triggered", section: "shortcut", userId: context.userId })
+
     const channel = shortcut?.channel?.id
     let pm = { type: AskAnythingType.GLOBAL } // Default global command
 
@@ -91,6 +97,8 @@ async function aaaShortcut({ ack, client, body, shortcut, logger, context }) {
 
     const { userId } = context
     const { trigger_id } = shortcut
+
+    SentryService.captureMessage("navigating to aaa select main option")
     await createMetaDataAndShowModal({
       pm,
       userId,
@@ -98,8 +106,9 @@ async function aaaShortcut({ ack, client, body, shortcut, logger, context }) {
       channel,
       trigger_id,
     })
-  } catch (error) {
-    logger.warn("askAlfredAnythingShortcut - Error: ", error)
+  } catch (e) {
+    logger.warn("aaaShortcut - Error: ", e)
+    SentryService.captureException("aaa - aaaShortcut", e)
   }
 }
 
@@ -108,6 +117,12 @@ async function aaaShortcut({ ack, client, body, shortcut, logger, context }) {
  */
 async function aaaMainOptionSelected({ ack, view, body, logger, client }) {
   try {
+    SentryService.captureEventWrapper({
+      userId: body.user.id,
+      section: "view - aaa - flow selected",
+      message: "aaa - main option selected",
+    })
+
     const selectedOption = view.state.values.aifred_features.aaa_radio_button_select.selected_option.value
     const pm = JSON.parse(view.private_metadata)
     const userId = body.user.id
@@ -120,6 +135,8 @@ async function aaaMainOptionSelected({ ack, view, body, logger, client }) {
 
     if (selectedOption === SelectedOption.CHAT) {
       await ack()
+
+      SentryService.captureMessage("posting an ephemeral message to initiate chat")
       await client.chat.postEphemeral({ user: userId, blocks: [chatMessageBlock], channel: userId })
       return
     }
@@ -128,24 +145,37 @@ async function aaaMainOptionSelected({ ack, view, body, logger, client }) {
       const { initialScope, initialTone, initialText } = getRefineInitialValues({ pm })
 
       const updatedView = getRefineModal({ private_metadata, initialScope, initialTone, initialText })
+
+      SentryService.captureMessage("navigating to refine modal")
       await ack({ response_action: "update", view: updatedView })
       return
     }
 
     const updatedView = getChannelSelectBlock({ private_metadata, type: pm.type, selectedOption, showFreeText, metaMessageContext })
+
+    SentryService.captureMessage("navigating to channel select modal")
     await ack({ response_action: "update", view: updatedView })
-  } catch (error) {
-    logger.warn("askAlfredAnythingView - Error: ", error)
+  } catch (e) {
+    logger.warn("aaaMainOptionSelected - Error: ", e)
+    SentryService.captureException("aaa - aaaMainOptionSelected", e)
   }
 }
 
 async function goBackToMainScreen({ ack, body, client }) {
-  await ack()
-  const { private_metadata } = body.view
-  const pm = JSON.parse(private_metadata)
+  try {
+    await ack()
+    SentryService.captureEventWrapper({ userId: body.user.id, section: "action - 2nd screen - go back", message: "Go back to select flow" })
+    const { private_metadata } = body.view
+    const pm = JSON.parse(private_metadata)
 
-  const updatedView = getAskAnythingModal({ private_metadata, defaultOption: pm.selectedOption })
-  await client.views.update({ external_id: body.view.external_id, view: updatedView })
+    const updatedView = getAskAnythingModal({ private_metadata, defaultOption: pm.selectedOption })
+
+    SentryService.captureMessage("navigating to aaa select main option")
+    await client.views.update({ external_id: body.view.external_id, view: updatedView })
+  } catch (e) {
+    console.log("Error Occurred - goBackToMainScreen: ", e)
+    SentryService.captureException("aaa - goBackToMainScreen", e)
+  }
 }
 
 const EXCEPTIONS = [SelectedOption.SUMMARIZE, SelectedOption.REFINE]
@@ -155,6 +185,13 @@ const EXCEPTIONS = [SelectedOption.SUMMARIZE, SelectedOption.REFINE]
  */
 async function aaaSendAsMeAifred({ ack, view, client, context, body, logger }) {
   try {
+    SentryService.captureEventWrapper({
+      userId: body.user.id,
+      section: "view - aaa - result modal (send)",
+      message: "aaa - result modal (send)",
+    })
+    SentryService.captureMessage("result modal submitted. sending feedback, if any. Posting message if demanded")
+
     /** @type {keyof sentimentResponses} */
     const sentiment = view.state.values.aaa_feedback.feedback_action_action?.selected_option?.value
     const element = view.state.values.rich_text_block.rich_text_input_action?.rich_text_value
@@ -213,8 +250,9 @@ async function aaaSendAsMeAifred({ ack, view, client, context, body, logger }) {
     }
 
     await client.chat.postMessage({ channel, blocks, token, thread_ts })
-  } catch (error) {
-    logger.warn("aaaSendAsMeAifred - Error:", error)
+  } catch (e) {
+    logger.warn("aaaSendAsMeAifred - Error:", e)
+    SentryService.captureException("aaa - aaaSendAsMeAifred", e)
   }
 }
 
@@ -223,6 +261,11 @@ async function aaaSendAsMeAifred({ ack, view, client, context, body, logger }) {
  */
 async function aaaChannelSelectSubmission({ view, ack, logger, body, client, context }) {
   try {
+    SentryService.captureEventWrapper({
+      userId: body.user.id,
+      section: "view - aaa - channel and message context selected",
+      message: "aaa - channel and message context selected",
+    })
     const values = view.state.values
     let channel = values.channel_select.channel_select_action.selected_conversation
     const messageContext = values.message_context.message_context_action.selected_option.value
@@ -243,9 +286,12 @@ async function aaaChannelSelectSubmission({ view, ack, logger, body, client, con
 
     const updateView = await selectedOptionModal(pm.selectedOption, private_metadata, body.user.id)
     if (!updateView) throw new Error(`No modalView found for ${pm.selectedOption}`)
+
+    SentryService.captureMessage("navigating to desired modal after channel and message context selection")
     await ack({ response_action: "update", view: updateView })
-  } catch (error) {
-    logger.warn("channelSelectSubmissionView - Error:", error)
+  } catch (e) {
+    logger.warn("aaaChannelSelectSubmission - Error:", e)
+    SentryService.captureException("aaa - aaaChannelSelectSubmission", e)
   }
 }
 
@@ -255,7 +301,11 @@ async function aaaChannelSelectSubmission({ view, ack, logger, body, client, con
 async function aaaBugReportResponse({ ack, view, context, logger, client }) {
   try {
     await ack()
-
+    SentryService.captureEventWrapper({
+      userId: context.userId,
+      section: "view - aaa - bug reported",
+      message: "aaa - bug reported for the generated response",
+    })
     const private_metadata = JSON.parse(view.private_metadata) ?? {}
 
     const values = view.state.values
@@ -274,22 +324,36 @@ async function aaaBugReportResponse({ ack, view, context, logger, client }) {
       reportEvent.context = result.flat(2)
     }
 
+    SentryService.captureMessage("sending bug report to cloud watch")
     await cloudWatch.sendEvent("bugs", reportEvent)
-  } catch (error) {
-    logger.warn("aaaBugReportResponse - Error:", error)
+  } catch (e) {
+    logger.warn("aaaBugReportResponse - Error:", e)
+    SentryService.captureException("aaa - aaaBugReportResponse", e)
   }
 }
 
 async function aaaBackToChannelSelect({ ack, body, client }) {
-  await ack()
-  const { private_metadata } = body.view
-  const { selectedOption, ...pm } = JSON.parse(private_metadata)
+  try {
+    await ack()
+    SentryService.captureEventWrapper({
+      userId: body.user.id,
+      section: "action - aaa - go back to channel and message context selection",
+      message: "aaa - go back to channel and message context selection",
+    })
+    const { private_metadata } = body.view
+    const { selectedOption, ...pm } = JSON.parse(private_metadata)
 
-  const showFreeText = selectedOption === SelectedOption.TRANSLATE
-  const metaMessageContext = pm?.messageContext || pm?.aaaMeta?.messageContext
+    const showFreeText = selectedOption === SelectedOption.TRANSLATE
+    const metaMessageContext = pm?.messageContext || pm?.aaaMeta?.messageContext
 
-  const updatedView = getChannelSelectBlock({ private_metadata, type: pm.type, selectedOption, showFreeText, metaMessageContext })
-  await client.views.update({ external_id: body.view.external_id, view: updatedView })
+    const updatedView = getChannelSelectBlock({ private_metadata, type: pm.type, selectedOption, showFreeText, metaMessageContext })
+
+    SentryService.captureMessage("navigating to channel select modal")
+    await client.views.update({ external_id: body.view.external_id, view: updatedView })
+  } catch (e) {
+    console.log("Error Occurred - aaaBackToChannelSelect: ", e)
+    SentryService.captureException("aaa - aaaBackToChannelSelect", e)
+  }
 }
 
 const getCustomActionsModal = async (userId, private_metadata, defaultOption) => {

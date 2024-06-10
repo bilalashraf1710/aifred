@@ -16,15 +16,28 @@ function extractValueAndText(obj) {
 }
 
 async function refineAgainActionDispatch({ ack, body, client }) {
-  await ack()
-  const private_metadata = body.view.private_metadata
-  const external_id = body.view.external_id
+  try {
+    await ack()
+    SentryService.captureEventWrapper({
+      message: "Going back to change options",
+      section: "action - refine - go back",
+      userId: body.user.id,
+    })
 
-  const pm = JSON.parse(private_metadata)
-  const { initialScope, initialTone, initialText } = await getRefineInitialValues({ userId: body.user.id, pm })
+    const private_metadata = body.view.private_metadata
+    const external_id = body.view.external_id
 
-  const view = getRefineModal({ private_metadata, initialScope, initialTone, initialText })
-  await client.views.update({ external_id, view })
+    const pm = JSON.parse(private_metadata)
+    const { initialScope, initialTone, initialText } = await getRefineInitialValues({ userId: body.user.id, pm })
+
+    const view = getRefineModal({ private_metadata, initialScope, initialTone, initialText })
+
+    SentryService.captureMessage("navigating to refine modal")
+    await client.views.update({ external_id, view })
+  } catch (e) {
+    console.log("Error Occurred - refineAgainActionDispatch: ", e)
+    SentryService.captureException("aaa - refineAgainActionDispatch", e)
+  }
 }
 
 /**
@@ -65,9 +78,12 @@ async function refineTextView({ ack, view, client, logger, context, body }) {
 
     const { elements } = (await getRefineResponse({ refineStyleText, refineToneText, refineText: JSON.stringify(refineText) })) ?? []
     const updatedView = getRefineResultModal({ elements, private_metadata, channelName })
+
+    SentryService.captureMessage("navigating to refine result modal")
     await client.views.update({ external_id, view: updatedView })
-  } catch (error) {
-    logger.warn("refineTextView - Error: ", error)
+  } catch (e) {
+    logger.warn("refineTextView - Error: ", e)
+    SentryService.captureException("aaa - refineTextView", e)
   }
 }
 
@@ -87,8 +103,6 @@ async function getRefineResponse({ refineStyleText, refineToneText, refineText }
   console.log("\n\n\n here are the json: ", json)
 
   return json
-
-  return response.split("\n").map((res) => createRichText(`${res}\n`))
 }
 
 module.exports = { refineTextView, refineAgainActionDispatch }

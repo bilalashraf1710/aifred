@@ -6,12 +6,18 @@ const { getAskModal } = require("../../utils/blocks/askAnything/askBlocks")
 const { createRichText } = require("../../utils/askAifredAnything")
 const { getElaborateOptionsModal, getElaborateResultModal } = require("../../utils/blocks/askAnything/elaborateBlocks")
 const { performCommonExecution } = require(".")
+const SentryService = require("../../services/sentry.service")
 
 /**
  * @param {SlackViewMiddlewareArgs & AllMiddlewareArgs} view
  */
 async function elaborateOptionsView({ ack, view, client, logger, context, body }) {
   try {
+    SentryService.captureEventWrapper({
+      message: "Data sent to be elaborated ",
+      section: "view - elaborate - result",
+      userId: body.user.id,
+    })
     const pm = JSON.parse(view.private_metadata)
     const option = view.state.values.elaborate_options.elaborate_option_select.selected_option.value
     pm.aaaMeta.elaborate = option
@@ -31,9 +37,11 @@ async function elaborateOptionsView({ ack, view, client, logger, context, body }
 
     const updatedView = getElaborateResultModal(elements, private_metadata, pm.selectedOption, channelName)
 
+    SentryService.captureMessage("navigating to elaborate result modal")
     await client.views.update({ external_id, view: updatedView })
-  } catch (error) {
-    logger.warn("elaborateOptionsView - Error: ", error)
+  } catch (e) {
+    logger.warn("elaborateOptionsView - Error: ", e)
+    SentryService.captureException("aaa - elaborateOptionsView", e)
   }
 }
 
@@ -69,13 +77,21 @@ async function getElaborateResponse(client, token, private_metadata) {
 async function elaborateAgainAction({ ack, client, logger, body }) {
   try {
     await ack()
+    SentryService.captureEventWrapper({
+      message: "Going back to change elaborate options",
+      section: "action - elaborate - go back",
+      userId: body.user.id,
+    })
     const private_metadata = body.view.private_metadata
     const pm = JSON.parse(private_metadata)
 
     const view = getElaborateOptionsModal(private_metadata, pm?.aaaMeta?.elaborate)
+
+    SentryService.captureMessage("navigating to elaborate options modal")
     await client.views.update({ external_id: body.view.external_id, view })
-  } catch (error) {
-    logger.warn("elaborateAgainAction - Error: ", error)
+  } catch (e) {
+    logger.warn("elaborateAgainAction - Error: ", e)
+    SentryService.captureException("aaa - elaborateAgainAction", e)
   }
 }
 
@@ -85,13 +101,21 @@ async function elaborateAgainAction({ ack, client, logger, body }) {
 async function elaborateAskQuestionAction({ ack, client, body, logger }) {
   try {
     await ack()
+    SentryService.captureEventWrapper({
+      message: "Going to ask flow from elaborate",
+      section: "action - elaborate - ask question",
+      userId: body.user.id,
+    })
     const pm = JSON.parse(body.view.private_metadata)
     const private_metadata = JSON.stringify({ ...pm, selectedOption: "ask", elaborateOption: undefined })
 
     const view = getAskModal(private_metadata)
+
+    SentryService.captureMessage("navigating to ask modal from elaborate")
     await client.views.update({ external_id: body.view.external_id, view })
-  } catch (error) {
-    logger.warn("elaborateAskQuestion - Error: ", error)
+  } catch (e) {
+    logger.warn("elaborateAskQuestionAction - Error: ", e)
+    SentryService.captureException("aaa - elaborateAskQuestionAction", e)
   }
 }
 
