@@ -1,4 +1,4 @@
-const { ModalView, SectionBlock } = require("@slack/bolt")
+const { ModalView } = require("@slack/bolt")
 const { feedbackBlocks, getRichTextBlock, getSendMessageDropdown } = require("./askAifredResultBlocks")
 
 /**

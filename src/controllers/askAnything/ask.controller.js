@@ -7,7 +7,6 @@ const { createRichText } = require("../../utils/askAifredAnything/index")
 const { performCommonExecution } = require(".")
 const requireText = require("require-text")
 const SentryService = require("../../services/sentry.service")
-const e = require("express")
 const askInAskAnythingPrompt = requireText("../../assets/prompts/ask/askPrompt.txt", require)
 
 async function askFlowSubmission({ ack, view, client, logger, context, body }) {

@@ -2,7 +2,6 @@ const { AllMiddlewareArgs, SlackViewMiddlewareArgs } = require("@slack/bolt")
 const { performCommonExecution, getRefineInitialValues } = require("./askAnything")
 const { aaaMetaRepository } = require("../repositories/aaa-meta.repository")
 const { invokeAgainstTarget } = require("../services/langChain")
-const { createRichText } = require("../utils/askAifredAnything")
 const { getRefineModal, getRefineResultModal } = require("../utils/blocks/askAnything/refineBlocks")
 const requireText = require("require-text")
 const SentryService = require("../services/sentry.service")
@@ -94,13 +93,10 @@ async function refineTextView({ ack, view, client, logger, context, body }) {
 async function getRefineResponse({ refineStyleText, refineToneText, refineText }) {
   const response = await invokeAgainstTarget(refinePrompt, { refineStyle: refineStyleText, refineTone: refineToneText, refineText })
   //   response = await replaceIdsWithNames(response, client)
-  console.log("\n\n\n here are the response: ", response)
 
   const res = response.match(/{.*}/s)?.[0] || null
-  console.log("\n\n\n here are the res: ", res)
 
   const json = JSON.parse(res)
-  console.log("\n\n\n here are the json: ", json)
 
   return json
 }

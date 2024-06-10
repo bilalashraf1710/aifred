@@ -1,7 +1,5 @@
 const {
   AllMiddlewareArgs,
-  Block,
-  SlackActionMiddlewareArgs,
   SlackCommandMiddlewareArgs,
   SlackShortcutMiddlewareArgs,
   SlackViewMiddlewareArgs,
