@@ -98,7 +98,7 @@ async function askAIfredViewOption({ ack, respond, logger, context, action, body
       return
     }
 
-    const tableName = process.env.DYNAMO_SENTIMENT_TABLE_NAME
+    const tableName = "AskSentiments-" + process.env.ENV_NAME //"AskSentiments-${env:ENV_NAME}"
     const Key = { userId: context.userId, id: messageId }
     const Item = { sentiment: option, updatedAt: new Date().toISOString() }
 
@@ -140,7 +140,7 @@ async function sendEphemeralMessage({ context, client, prompt, builtInPrompt, ch
 
     const message = prompt ?? lastMessage
     const type = prompt && !builtInPrompt ? "prompt" : builtInPrompt
-    const tableName = process.env.DYNAMO_SENTIMENT_TABLE_NAME
+    const tableName = "AskSentiments-" + process.env.ENV_NAME
     const item = getItemInput(context, message, response, type)
 
     await dynamoDB.putItem(tableName, item)
