@@ -1,13 +1,8 @@
-const {
-  AllMiddlewareArgs,
-  SlackCommandMiddlewareArgs,
-  SlackShortcutMiddlewareArgs,
-  SlackViewMiddlewareArgs,
-} = require("@slack/bolt")
+const { AllMiddlewareArgs, SlackCommandMiddlewareArgs, SlackShortcutMiddlewareArgs, SlackViewMiddlewareArgs } = require("@slack/bolt")
 const { getAskAnythingModal, chatMessageBlock, thinkingModal } = require("../../utils/blocks/askAnything/askAifredAnythingBlocks")
 const { getChannelSelectBlock } = require("../../utils/blocks/askAnything/channelBlocks")
 const { getCurrentSlackTimestamp } = require("../../utils/slack")
-const { AskAnythingType, SelectedOption, Sentiments } = require("../../utils/enums/askAnything.enum")
+const { AskAnythingType, SelectedOption, Sentiments, SendingOptions } = require("../../utils/enums/askAnything.enum")
 const { getReportModal } = require("../../utils/blocks/askAnything/askAifredResultBlocks")
 const { sentimentRepository } = require("../../repositories/sentiment.repository")
 const { getAskModal } = require("../../utils/blocks/askAnything/askBlocks")
@@ -176,78 +171,19 @@ async function goBackToMainScreen({ ack, body, client }) {
   }
 }
 
-const EXCEPTIONS = [SelectedOption.SUMMARIZE, SelectedOption.REFINE]
-
 /**
  * @param {SlackViewMiddlewareArgs & AllMiddlewareArgs} param
  */
 async function aaaSendAsMeAifred({ ack, view, client, context, body, logger }) {
   try {
-    SentryService.captureEventWrapper({
-      userId: body.user.id,
-      section: "view - aaa - result modal (send)",
-      message: "aaa - result modal (send)",
-    })
-    SentryService.captureMessage("result modal submitted. sending feedback, if any. Posting message if demanded")
+    const user = body.user.id
+    const { sentiment, element, sendingOption, pm } = extractValues(view)
 
-    /** @type {keyof sentimentResponses} */
-    const sentiment = view.state.values.aaa_feedback.feedback_action_action?.selected_option?.value
-    const element = view.state.values.rich_text_block.rich_text_input_action?.rich_text_value
-    const sendingOption = view.state.values.send_message_select.send_message_select_action.selected_option?.value
-
-    const pm = JSON.parse(view.private_metadata)
-    if (sentiment) {
-      const { id } = await sentimentRepository.put({
-        userId: context.userId,
-        teamId: context.teamId,
-        type: pm.selectedOption,
-        message: pm.thread || getCurrentSlackTimestamp(),
-        response: JSON.stringify(body.view.blocks),
-        sentiment,
-      })
-
-      const private_metadata = JSON.stringify({ ...pm, sentimentId: id })
-
-      if (sentiment === Sentiments.BUG) {
-        const view = getReportModal(private_metadata)
-        await ack({ response_action: "update", view })
-
-        return
-      }
-    }
+    logEvents(user)
+    await processSentiment({ sentiment, context, pm, blocks: body.view.blocks, ack })
 
     await ack()
-    if (!element || !sendingOption) return
-
-    const blocks = [element]
-    let channel = pm.channel || body.user.id,
-      token = context.userToken,
-      thread_ts
-
-    switch (sendingOption) {
-      case "close_modal":
-        return
-      case "send_new_message":
-        break
-      case "send_threaded_response":
-        thread_ts = pm?.thread
-        break
-      case "reminder_dm":
-        channel = body.user.id
-        break
-      case "reminder_private":
-        await client.chat.postEphemeral({ token, channel, user: body.user.id, blocks })
-        return
-      default:
-        break
-    }
-
-    if (pm?.isFreeText) {
-      await client.chat.postMessage({ channel: pm.channel || "", blocks, token })
-      return
-    }
-
-    await client.chat.postMessage({ channel, blocks, token, thread_ts })
+    await processMessage({ element, sendingOption, user, token: context.userToken, pm, client })
   } catch (e) {
     logger.warn("aaaSendAsMeAifred - Error:", e)
     SentryService.captureException("aaa - aaaSendAsMeAifred", e)
@@ -433,6 +369,70 @@ const getUsers = async (client) => {
   return allUsers
 }
 
+// ---------- HELPER FUNCTIONS ----------
+
+const extractValues = (view) => {
+  /** @type {keyof sentimentResponses} */
+  const sentiment = view.state.values.aaa_feedback.feedback_action_action?.selected_option?.value
+  const element = view.state.values.rich_text_block.rich_text_input_action?.rich_text_value
+  const sendingOption = view.state.values.send_message_select.send_message_select_action.selected_option?.value
+  const pm = JSON.parse(view.private_metadata)
+
+  return { sentiment, element, sendingOption, pm }
+}
+
+const logEvents = (userId) => {
+  SentryService.captureEventWrapper({
+    userId,
+    section: "view - aaa - result modal (send)",
+    message: "aaa - result modal (send)",
+  })
+  SentryService.captureMessage("result modal submitted. sending feedback, if any. Posting message if demanded")
+}
+
+const processSentiment = async ({ sentiment, context, pm, blocks, ack }) => {
+  if (!sentiment) return
+
+  const { id } = await sentimentRepository.put({
+    userId: context.userId,
+    teamId: context.teamId,
+    type: pm.selectedOption,
+    message: pm.thread || getCurrentSlackTimestamp(),
+    response: JSON.stringify(blocks),
+    sentiment,
+  })
+
+  const private_metadata = JSON.stringify({ ...pm, sentimentId: id })
+  if (sentiment === Sentiments.BUG) {
+    const view = getReportModal(private_metadata)
+    await ack({ response_action: "update", view })
+
+    return
+  }
+}
+
+const processMessage = async ({ element, sendingOption, user, token, pm, client }) => {
+  if (!element || !sendingOption) return
+
+  const blocks = [element]
+
+  const pmChannel = pm?.channel || user
+  let channel = sendingOption === SendingOptions.REMINDER ? user : pmChannel
+  let thread_ts = sendingOption === SendingOptions.THREAD_RESPONSE ? pm?.thread : undefined
+
+  if (pm?.isFreeText) {
+    await client.chat.postMessage({ channel: pm.channel || "", blocks, token })
+    return
+  }
+
+  if (sendingOption === SendingOptions.CLOSE) return
+  else if (sendingOption === SendingOptions.PRIVATE_REMINDER) {
+    await client.chat.postEphemeral({ token, channel, user, blocks })
+    return
+  }
+
+  await client.chat.postMessage({ channel, blocks, token, thread_ts })
+}
 module.exports = {
   aaaCommand,
   aaaShortcut,

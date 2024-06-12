@@ -19,7 +19,7 @@ class SentryService {
 
   static captureException(message, error) {
     Sentry.captureException(`${message} ${error}`)
-    console.log(`Exception captured: ${exception.message}`)
+    console.log(`Exception captured: ${error?.message}`)
   }
 
   static captureEventWrapper({ message, level = "info", additionalMessage = "", section, userId }) {
