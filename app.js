@@ -5,6 +5,7 @@ const installer = require("./src/middleware/slack/installerCallback")
 const { expressApp } = require("./src/customRouter")
 const { useInteractionMiddleware } = require("./src/middleware/interaction.middleware")
 const { messageMiddlewares, noUpdateMessage, noDeleteMessagesByBot } = require("./src/middleware/message.middleware")
+const Mixpanel = require("./src/services/mixpanel.service")
 
 const ask = require("./src/controllers/askAnything/ask.controller")
 const chat = require("./src/controllers/chat.controller")
@@ -106,6 +107,8 @@ function AARegisterRefineListeners(app) {
   app.action("edit_result", async ({ ack, body, client }) => {
     try {
       await ack()
+      Mixpanel.track("action - aaa - edit the result", { message: "Edit the produced result" })
+
       SentryService.captureEventWrapper({
         message: "Edit the produced result",
         section: "action - aaa - edit the result",
@@ -119,8 +122,9 @@ function AARegisterRefineListeners(app) {
       const { id, team_id, state, hash, previous_view_id, root_view_id, app_id, app_installed_team_id, bot_id, ...rest } = view
       await client.views.update({ external_id: body.view.external_id, view: rest })
     } catch (e) {
-      console.log("Error Occurred - edit_result: ", e)
-      SentryService.captureException("aaa - edit_result", e)
+      console.log("\n\n Error Occurred - aaa - edit_result: ", e)
+      SentryService.captureException("Error Occurred - aaa - edit_result:  ", e)
+      Mixpanel.track("Error", { message: `Error Occurred - aaa - edit_result:   ${e}` })
     }
   })
 }
@@ -252,10 +256,12 @@ function registerAskAnythingListeners(app) {
  */
 async function acknowledge({ ack, body, logger }) {
   try {
+    Mixpanel.track("acknowledge", { message: "Just acknowledging the event" })
     SentryService.captureEventWrapper({ message: "Just acknowledging the event", section: "acknowledge", userId: body.user.id })
     await ack()
   } catch (e) {
-    logger.warn(` - Error: `, e, body)
-    SentryService.captureException("aaa - acknowledge", e)
+    logger.warn(` Error Occurred - acknowledge:   `, e, body)
+    Mixpanel.track("Error", { message: `Error Occurred - acknowledge:   ${e}` })
+    SentryService.captureException("Error Occurred - acknowledge:   ", e)
   }
 }

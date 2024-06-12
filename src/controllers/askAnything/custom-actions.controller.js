@@ -8,10 +8,12 @@ const { getCustomActionResultModal } = require("../../utils/blocks/askAnything/c
 const { getActionView } = require("../../utils/blocks/homeBlocks")
 const requireText = require("require-text")
 const customActionPrompt = requireText("../../assets/prompts/ask/customActionPrompt.txt", require)
+const Mixpanel = require("../../services/mixpanel.service")
 
 const createNewAction = async ({ ack, body, client }) => {
   try {
     await ack()
+    Mixpanel.track("action - custom action - create new action", { message: "Create new action button clicked " })
     SentryService.captureEventWrapper({
       message: "Create new action button clicked ",
       section: "action - custom action - create new action",
@@ -20,17 +22,20 @@ const createNewAction = async ({ ack, body, client }) => {
     const external_id = body.view.external_id
     const view = getActionView()
 
+    Mixpanel.track("navigating to create action modal")
     SentryService.captureMessage("navigating to create action modal")
     await client.views.update({ external_id, view })
   } catch (e) {
-    console.log("ERROR - createNewAction: ", e)
-    SentryService.captureException("aaa - createNewAction", error)
+    console.log("\n\n Error Occurred - aaa - createNewAction: ", e)
+    Mixpanel.track("Error", { message: `Error Occurred - aaa - createNewAction:   ${e}` })
+    SentryService.captureException("Error Occurred - aaa - createNewAction: ", error)
   }
 }
 
 const goBackFromCustomActionResult = async ({ ack, body, client }) => {
   try {
     await ack()
+    Mixpanel.track("action - custom actions - go back", { message: "Going back to adjust options" })
     SentryService.captureEventWrapper({
       message: "Going back to adjust options",
       section: "action - custom actions - go back",
@@ -39,16 +44,19 @@ const goBackFromCustomActionResult = async ({ ack, body, client }) => {
     const pm = JSON.parse(body.view.private_metadata)
     const view = await getCustomActionsModal(body.user.id, body.view.private_metadata, pm.customActionId)
 
+    Mixpanel.track("navigating to customs action listing modal")
     SentryService.captureMessage("navigating to customs action listing modal")
     await client.views.update({ external_id: body.view.external_id, view })
   } catch (e) {
-    console.log("ERROR - goBackFromCustomActionResult: ", e)
-    SentryService.captureException("aaa - goBackFromCustomActionResult", e)
+    console.log("\n\n Error Occurred - aaa - goBackFromCustomActionResult: ", e)
+    Mixpanel.track("Error", { message: `Error Occurred - aaa - goBackFromCustomActionResult:  ${e}` })
+    SentryService.captureException("Error Occurred - aaa - goBackFromCustomActionResult:", e)
   }
 }
 
 const getCustomActionResult = async ({ ack, view, body, client, context }) => {
   try {
+    Mixpanel.track("view - custom actions - result", { message: "Processing data to show result" })
     SentryService.captureEventWrapper({
       message: "Processing data to show result",
       section: "view - custom actions - result",
@@ -87,11 +95,13 @@ const getCustomActionResult = async ({ ack, view, body, client, context }) => {
 
     const updatedView = getCustomActionResultModal(elements, private_metadata, pm.selectedOption, channelName)
 
+    Mixpanel.track("navigating to custom action result modal")
     SentryService.captureMessage("navigating to custom action result modal")
     await client.views.update({ external_id, view: updatedView })
   } catch (e) {
-    console.log("Error Occurred - getCustomActionResult: ", e)
-    SentryService.captureException("aaa - getCustomActionResult", e)
+    console.log("\n\n  Error Occurred - aaa -  getCustomActionResult: ", e)
+    Mixpanel.track("Error", { message: ` Error Occurred - aaa -  getCustomActionResult:  ${e}` })
+    SentryService.captureException(" Error Occurred - aaa -  getCustomActionResult: ", e)
   }
 }
 

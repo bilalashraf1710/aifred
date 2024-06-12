@@ -6,6 +6,7 @@ const SentryService = require("../../services/sentry.service")
 const { createRichText } = require("../../utils/askAifredAnything")
 const { getSummarizeBlock, getSummaryResultModal } = require("../../utils/blocks/askAnything/summarizeBlocks")
 const { SummaryPrompts } = require("../../utils/prompts/summary.prompts")
+const Mixpanel = require("../../services/mixpanel.service")
 
 const getSummarizeResponse = async ({ client, token, pm, summaryType, isDateIncluded }) => {
   const result = await getMessagesFromContext({ client, token, private_metadata: pm })
@@ -25,6 +26,7 @@ const getSummarizeResponse = async ({ client, token, pm, summaryType, isDateIncl
 
 const summarizeSubmissionHandler = async ({ ack, view, client, context, body }) => {
   try {
+    Mixpanel.track("view - summarize - result", { message: "Data sent to be summarized" })
     SentryService.captureEventWrapper({
       message: "Data sent to be summarized",
       section: "view - summarize - result",
@@ -51,17 +53,20 @@ const summarizeSubmissionHandler = async ({ ack, view, client, context, body }) 
 
     const updatedView = getSummaryResultModal(elements, JSON.stringify(pm))
 
+    Mixpanel.track("navigating to summarize result modal")
     SentryService.captureMessage("navigating to summarize result modal")
     await client.views.update({ external_id, view: updatedView })
   } catch (e) {
-    console.log("Error Occurred - summarizeSubmissionHandler: ", e)
-    SentryService.captureException("aaa - summarizeSubmissionHandler", e)
+    console.log("\n\n Error Occurred - aaa - summarizeSubmissionHandler: ", e)
+    Mixpanel.track("Error", { message: `  Error Occurred - aaa - summarizeSubmissionHandler:  ${e}` })
+    SentryService.captureException(" Error Occurred - aaa - summarizeSubmissionHandler: ", e)
   }
 }
 
 const changeSummaryStyleHandler = async ({ ack, body, client }) => {
   try {
     await ack()
+    Mixpanel.track("action  - summarize - change summary style", { message: "Change summary style button clicked" })
     SentryService.captureEventWrapper({
       message: "Change summary style button clicked",
       section: "action  - summarize - change summary style",
@@ -73,14 +78,16 @@ const changeSummaryStyleHandler = async ({ ack, body, client }) => {
     const previousSummarizeData = JSON.parse(pm.aaaMeta.summary)
     const view = getSummarizeBlock(private_metadata, previousSummarizeData?.summaryType, previousSummarizeData?.isDateIncluded)
 
+    Mixpanel.track("navigating to summarize option select modal")
     SentryService.captureMessage("navigating to summarize option select modal")
     await client.views.update({
       external_id: body.view.external_id,
       view,
     })
   } catch (e) {
-    console.log("Error Occurred - changeSummaryStyleHandler: ", e)
-    SentryService.captureException("aaa - changeSummaryStyleHandler", e)
+    console.log("\n\n Error Occurred - aaa - changeSummaryStyleHandler: ", e)
+    Mixpanel.track("Error", { message: `  Error Occurred - aaa - changeSummaryStyleHandler: ${e}` })
+    SentryService.captureException(" Error Occurred - aaa - changeSummaryStyleHandler: ", e)
   }
 }
 

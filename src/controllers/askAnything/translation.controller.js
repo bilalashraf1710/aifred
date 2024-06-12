@@ -9,13 +9,15 @@ const { showThinkingModalAndUpdateContext, performCommonExecution } = require(".
 const requireText = require("require-text")
 const SentryService = require("../../services/sentry.service")
 const translatePrompt = requireText("../../assets/prompts/ask/translatePrompt.txt", require)
+const Mixpanel = require("../../services/mixpanel.service")
 
 const goBackFromTranslationResult = async ({ ack, body, client }) => {
   try {
     await ack()
+    Mixpanel.track("action - translation - go back", { message: "going back to select language modal" })
     SentryService.captureEventWrapper({
       message: "going back to select language modal",
-      section: " action - translation - go back",
+      section: "action - translation - go back",
       userId: body.user.id,
     })
     const pm = JSON.parse(body.view.private_metadata)
@@ -23,17 +25,20 @@ const goBackFromTranslationResult = async ({ ack, body, client }) => {
     if (pm.isFreeText) view = getFreeTextBlock(pm.freeText, body.view.private_metadata, pm.language || pm.metaLanguage)
     else view = getSelectLanguageModal(body.view.private_metadata)
 
+    Mixpanel.track("navigating to language select modal")
     SentryService.captureMessage("navigating to language select modal")
     await client.views.update({ external_id: body.view.external_id, view })
   } catch (e) {
-    console.log("Error Occurred - goBackFromTranslationResult: ", e)
-    SentryService.captureException("aaa - goBackFromTranslationResult", e)
+    console.log("\n\n Error Occurred - aaa - goBackFromTranslationResult: ", e)
+    SentryService.captureException(" Error Occurred - aaa - goBackFromTranslationResult:", e)
+    Mixpanel.track("Error", { message: ` Error Occurred - aaa - goBackFromTranslationResult:  ${e}` })
   }
 }
 
 async function translationFreeTextActionDispatch({ ack, client, body }) {
   try {
     await ack()
+    Mixpanel.track("action -  translation - free text button", { message: "free text translation button clicked" })
     SentryService.captureEventWrapper({
       message: "free text translation button clicked",
       section: "action -  translation - free text button",
@@ -47,16 +52,19 @@ async function translationFreeTextActionDispatch({ ack, client, body }) {
 
     const view = getFreeTextBlock(freeText, private_metadata, pm.metaLanguage)
 
+    Mixpanel.track("navigating to free text modal")
     SentryService.captureMessage("navigating to free text modal")
     await client.views.update({ view_id: body.view.id, hash: body.view.hash, view })
   } catch (e) {
-    console.log("Error Occurred in translationFreeTextActionDispatch:", e)
-    SentryService.captureException("aaa - translationFreeTextActionDispatch", e)
+    console.log("\n\n Error Occurred - aaa - translationFreeTextActionDispatch:", e)
+    SentryService.captureException("Error Occurred - aaa - translationFreeTextActionDispatch:", e)
+    Mixpanel.track("Error", { message: `Error Occurred - aaa - translationFreeTextActionDispatch:  ${e}` })
   }
 }
 
 async function translationFreeTextSubmissionHandler({ view, ack, body, client, context }) {
   try {
+    Mixpanel.track("view translation - free text result", { message: "free text sent to be translated" })
     SentryService.captureEventWrapper({
       message: "free text sent to be translated",
       section: "view translation - free text result",
@@ -83,16 +91,19 @@ async function translationFreeTextSubmissionHandler({ view, ack, body, client, c
 
     await dynamoDB.putItem("Responses-dev", { ts, userId: body.user.id, response: JSON.stringify(elements) })
 
+    Mixpanel.track("navigating to translation result modal")
     SentryService.captureMessage("navigating to translation result modal")
     await updateView({ client, external_id, private_metadata: pm, elements, token: context.userToken })
   } catch (e) {
-    console.log("Error Occurred in translationFreeTextSubmissionHandler:", e)
-    SentryService.captureException("aaa - translationFreeTextSubmissionHandler", e)
+    console.log("\n\n Error Occurred - aaa - translationFreeTextSubmissionHandler:", e)
+    SentryService.captureException("Error Occurred - aaa - translationFreeTextSubmissionHandler:", e)
+    Mixpanel.track("Error", { message: `Error Occurred - aaa - translationFreeTextSubmissionHandler:  ${e}` })
   }
 }
 
 async function generateTranslationResults({ view, ack, body, client, context }) {
   try {
+    Mixpanel.track("view - translation - result", { message: "Language selected and data sent to be translated" })
     SentryService.captureEventWrapper({
       message: "Language selected and data sent to be translated",
       section: "view - translation - result",
@@ -121,13 +132,17 @@ async function generateTranslationResults({ view, ack, body, client, context }) 
 
     const updatedView = getTranslateResultModal(elements, private_metadata, pm.selectedOption, channelName)
 
+    Mixpanel.track("navigating to translation result modal")
     SentryService.captureMessage("navigating to translation result modal")
     await client.views.update({ external_id, view: updatedView })
   } catch (e) {
-    console.log("Error Occurred - generateTranslationResults: ", e)
-    SentryService.captureException("aaa - generateTranslationResults", e)
+    console.log("\n\n Error Occurred - aaa - generateTranslationResults: ", e)
+    SentryService.captureException(" Error Occurred - aaa - generateTranslationResults: ", e)
+    Mixpanel.track("Error", { message: ` Error Occurred - aaa - generateTranslationResults:   ${e}` })
   }
 }
+
+// ---------- HELPER FUNCTIONS ----------
 
 async function getTranslateResponse(client, token, private_metadata) {
   const result = await getMessagesFromContext({ client, token, private_metadata })
@@ -171,8 +186,6 @@ async function getTranslateResponse(client, token, private_metadata) {
     return createElements({ outerText: innerTranslation[0], innerTranslation, elements, count: 1 })
   }
 }
-
-// ---------- HELPER FUNCTIONS ----------
 
 const createElements = ({ outerText, innerTranslation, elements, count }) => {
   const outerElement = getOuterElement(`${outerText}\n`)[0]

@@ -9,6 +9,7 @@ const {
   getActionBlocks,
   getInstructionBlocks,
 } = require("../utils/blocks/homeBlocks")
+const Mixpanel = require("../services/mixpanel.service")
 
 const { removePrefix } = require("../utils/utils")
 const { instructionRepository } = require("../repositories/instruction.repository")
@@ -28,16 +29,20 @@ async function deleteCustomInstruction({ ack, view, context, client, logger }) {
   try {
     await ack()
     SentryService.captureEventWrapper({ message: "Delete Custom Instruction", section: "view", userId: context.userId })
+    Mixpanel.track("view", { message: "Delete Custom Instruction" })
 
     const instructionId = removePrefix(view.callback_id, "home_delete_instruction_")
 
     await instructionRepository.delete({ id: instructionId, userId: context.userId })
 
     SentryService.captureMessage("Publishing home view after deleting custom instruction")
+    Mixpanel.track("Publishing home view after deleting custom instruction")
+
     await publishHomeView(context.userId, client)
   } catch (e) {
     logger.warn("Home deleteCustomInstruction - Error: ", e)
-    SentryService.captureException("home - deleteCustomInstruction", e)
+    SentryService.captureException("Home deleteCustomInstruction - Error: ", e)
+    Mixpanel.track("Error", { message: `Home deleteCustomInstruction - Error:   ${e}` })
   }
 }
 
@@ -48,19 +53,24 @@ async function deleteCustomAction({ ack, context, view, client, logger }) {
   try {
     await ack()
     SentryService.captureEventWrapper({
-      message: "delete custom action",
+      message: "home - delete custom action",
       section: "view",
       userId: context.userId,
     })
+    Mixpanel.track("view", { message: "home - delete custom action" })
+
     const actionId = removePrefix(view.callback_id, "home_delete_action_")
 
     await actionRepository.delete({ id: actionId, userId: context.userId })
 
     SentryService.captureMessage("Publishing home view after deleting custom action")
+    Mixpanel.track("Publishing home view after deleting custom action")
+
     await publishHomeView(context.userId, client)
   } catch (e) {
     logger.warn("Home deleteCustomAction - Error", e)
-    SentryService.captureException("home - deleteCustomAction", e)
+    SentryService.captureException("Home deleteCustomAction - Error", e)
+    Mixpanel.track("Error", { message: `Home deleteCustomAction - Error:   ${e}` })
   }
 }
 
@@ -71,6 +81,8 @@ async function handleEditOrDeleteInstruction({ ack, body, client, action, logger
   try {
     await ack()
     SentryService.captureEventWrapper({ message: "Edit or Delete Custom Instruction clicked", section: "action", userId: body.user.id })
+    Mixpanel.track("action", { message: "Edit or Delete Custom Instruction clicked" })
+
     const userId = body.user.id
     const instructionId = removePrefix(action.action_id, "home_edit_or_delete_instruction_")
     const option = action.selected_option.value
@@ -82,10 +94,12 @@ async function handleEditOrDeleteInstruction({ ack, body, client, action, logger
     else view = getDeleteInstructionView(`home_delete_instruction_${instructionId}`)
 
     SentryService.captureMessage("opening modal for editing or deleting custom instruction")
+    Mixpanel.track("opening modal for editing or deleting custom instruction")
     await client.views.open({ trigger_id: body.trigger_id, view })
   } catch (e) {
     logger.warn("Home handleEditOrDeleteInstruction - Error: ", e)
-    SentryService.captureException("home - handleEditOrDeleteInstruction", e)
+    SentryService.captureException("Home handleEditOrDeleteInstruction - Error", e)
+    Mixpanel.track("Error", { message: `Home handleEditOrDeleteInstruction - Error:   ${e}` })
   }
 }
 
@@ -96,6 +110,8 @@ async function handleEditOrDeleteAction({ ack, body, client, action, logger }) {
   try {
     await ack()
     SentryService.captureEventWrapper({ userId: body.user.id, section: "action", message: "Edit or Delete Custom Action button clicked" })
+    Mixpanel.track("action", { message: "Edit or Delete Custom Action button clicked" })
+
     const actionId = removePrefix(action.action_id, "home_edit_or_delete_action_")
     const option = action.selected_option.value
 
@@ -106,10 +122,12 @@ async function handleEditOrDeleteAction({ ack, body, client, action, logger }) {
     else view = getDeleteActionView(`home_delete_action_${actionId}`, item.name)
 
     SentryService.captureMessage("opening modal for editing or deleting custom action")
+    Mixpanel.track("opening modal for editing or deleting custom action")
     await client.views.open({ trigger_id: body.trigger_id, view })
   } catch (e) {
     logger.warn("Home handleEditOrDeleteAction - Error: ", e)
-    SentryService.captureException("home - handleEditOrDeleteAction", e)
+    SentryService.captureException("Home handleEditOrDeleteAction - Error:", e)
+    Mixpanel.track("Error", { message: `Home handleEditOrDeleteAction - Error:   ${e}` })
   }
 }
 
@@ -120,14 +138,17 @@ async function handleAddInstructionOrAction({ ack, body, action, client, logger 
   try {
     await ack()
     SentryService.captureEventWrapper({ section: "action", message: "Add Custom Instruction or Custom Action ", userId: body.user.id })
+    Mixpanel.track("action", { message: "Add Custom Instruction or Custom Action " })
     const option = action.selected_option.value
     const view = option === "add_custom_instruction" ? getInstructionView() : getActionView()
 
     SentryService.captureMessage("opening modal for adding new custom instruction or custom action")
+    Mixpanel.track("opening modal for adding new custom instruction or custom action")
     await client.views.open({ trigger_id: body.trigger_id, view })
   } catch (e) {
     logger.warn("Home handleAddInstructionOrAction - Error: ", e)
-    SentryService.captureException("home - handleAddInstructionOrAction", e)
+    SentryService.captureException("Home handleAddInstructionOrAction - Error", e)
+    Mixpanel.track("Error", { message: `Home handleAddInstructionOrAction - Error:   ${e}` })
   }
 }
 
@@ -138,15 +159,18 @@ async function saveInstruction({ ack, view, context, client, logger }) {
   try {
     await ack()
     SentryService.captureEventWrapper({ message: "Save Custom Instruction", section: "view", userId: context.userId })
+    Mixpanel.track("view", { message: "Save Custom Instruction" })
     const instruction = view.state.values.instructions_input.instructions_input_action.value.trim()
 
     await instructionRepository.put({ userId: context.userId, instruction })
 
     SentryService.captureMessage("publishing new home view after saving custom instructions")
+    Mixpanel.track("publishing new home view after saving custom instructions")
     await publishHomeView(context.userId, client)
   } catch (e) {
     logger.warn("Home saveInstruction - Error: ", e)
-    SentryService.captureException("home - saveInstruction", e)
+    SentryService.captureException("Home saveInstruction - Error", e)
+    Mixpanel.track("Error", { message: `Home saveInstruction - Error:   ${e}` })
   }
 }
 
@@ -157,6 +181,7 @@ async function saveAction({ ack, body, context, client, logger }) {
   try {
     await ack()
     SentryService.captureEventWrapper({ userId: body.user.id, section: "view", message: "save custom action" })
+    Mixpanel.track("view", { message: "save custom action" })
     const actionData = body.view.state.values
     const name = actionData.name_input.name_input_action.value?.trim()
     const description = actionData.short_description_input.short_description_input_action.value?.trim()
@@ -166,10 +191,12 @@ async function saveAction({ ack, body, context, client, logger }) {
     await actionRepository.put({ userId: context.userId, name, description, prompt, outputFormat })
 
     SentryService.captureMessage("publishing new home view after saving custom action")
+    Mixpanel.track("publishing new home view after saving custom action")
     await publishHomeView(context.userId, client)
   } catch (e) {
-    logger.warn("saveAction - Error: ", e)
-    SentryService.captureException("home - saveAction", e)
+    logger.warn("home - saveAction - Error: ", e)
+    SentryService.captureException("home - saveAction - Error: ", e)
+    Mixpanel.track("Error", { message: `home - saveAction - Error:  ${e}` })
   }
 }
 
@@ -179,7 +206,8 @@ async function saveAction({ ack, body, context, client, logger }) {
 async function updateInstruction({ ack, view, context, client, logger }) {
   try {
     await ack()
-    SentryService.captureEventWrapper({ message: "Update Custom Instruction", section: "view", userId: context.userId })
+    SentryService.captureEventWrapper({ message: "Home - Update Custom Instruction", section: "view", userId: context.userId })
+    Mixpanel.track("view", { message: "Home - Update Custom Instruction" })
 
     const instructionId = removePrefix(view.callback_id, INSTRUCTION_UPDATE)
     const instruction = view.state.values.instructions_input.instructions_input_action.value.trim()
@@ -187,10 +215,12 @@ async function updateInstruction({ ack, view, context, client, logger }) {
     await instructionRepository.update({ id: instructionId, userId: context.userId }, { instruction })
 
     SentryService.captureMessage("publishing new home view after updating custom instructions")
+    Mixpanel.track("publishing new home view after updating custom instructions")
     await publishHomeView(context.userId, client)
   } catch (e) {
     logger.warn("Home updateInstruction - Error: ", e)
-    SentryService.captureException("home - updateInstruction", e)
+    SentryService.captureException("Home updateInstruction - Error:", e)
+    Mixpanel.track("Error", { message: `Home updateInstruction - Error:  ${e}` })
   }
 }
 
@@ -200,7 +230,8 @@ async function updateInstruction({ ack, view, context, client, logger }) {
 async function updateAction({ ack, view, context, client, logger }) {
   try {
     await ack()
-    SentryService.captureEventWrapper({ message: "update custom action", section: "view", userId: context.userId })
+    SentryService.captureEventWrapper({ message: "Home - update custom action", section: "view", userId: context.userId })
+    Mixpanel.track("view", { message: "Home - update custom action" })
     const actionId = removePrefix(view.callback_id, ACTION_UPDATE)
     const actionData = view.state.values
 
@@ -212,10 +243,12 @@ async function updateAction({ ack, view, context, client, logger }) {
     await actionRepository.update({ id: actionId, userId: context.userId }, { name, description, prompt, outputFormat })
 
     SentryService.captureMessage("publishing new home view after updating custom action")
+    Mixpanel.track("publishing new home view after updating custom action")
     await publishHomeView(context.userId, client)
   } catch (e) {
     logger.info("Home updateAction - Error: ", e)
-    SentryService.captureException("home - updateAction", e)
+    SentryService.captureException("Home updateAction - Error:", e)
+    Mixpanel.track("Error", { message: `Home updateAction - Error:  ${e}` })
   }
 }
 
@@ -226,12 +259,15 @@ async function handleHomeOpen({ client, context, logger }) {
   try {
     logger.info("Home Opened")
     SentryService.captureEventWrapper({ message: "Home Page Open", section: "event", userId: context.userId })
+    Mixpanel.track("event", { message: "Home Page Open" })
 
     SentryService.captureMessage("publishing new home view")
+    Mixpanel.track("publishing new home view")
     await publishHomeView(context.userId, client)
   } catch (e) {
     logger.warn("Home handleHomeOpen - Error: ", e)
-    SentryService.captureException("home - handleHomeOpen", e)
+    SentryService.captureException("Home handleHomeOpen - Error:", e)
+    Mixpanel.track("Error", { message: `Home handleHomeOpen - Error:  ${e}` })
   }
 }
 /**

@@ -6,6 +6,7 @@ const { getRefineModal, getRefineResultModal } = require("../utils/blocks/askAny
 const requireText = require("require-text")
 const SentryService = require("../services/sentry.service")
 const refinePrompt = requireText("../assets/prompts/ask/refinePrompt1.txt", require)
+const Mixpanel = require("../services/mixpanel.service")
 
 function extractValueAndText(obj) {
   return {
@@ -22,6 +23,7 @@ async function refineAgainActionDispatch({ ack, body, client }) {
       section: "action - refine - go back",
       userId: body.user.id,
     })
+    Mixpanel.track("action - refine - go back", { message: "Going back to change options" })
 
     const private_metadata = body.view.private_metadata
     const external_id = body.view.external_id
@@ -30,12 +32,14 @@ async function refineAgainActionDispatch({ ack, body, client }) {
     const { initialScope, initialTone, initialText } = await getRefineInitialValues({ userId: body.user.id, pm })
 
     const view = getRefineModal({ private_metadata, initialScope, initialTone, initialText })
-
     SentryService.captureMessage("navigating to refine modal")
+    Mixpanel.track("navigating to refine modal")
+
     await client.views.update({ external_id, view })
   } catch (e) {
-    console.log("Error Occurred - refineAgainActionDispatch: ", e)
-    SentryService.captureException("aaa - refineAgainActionDispatch", e)
+    console.log("\n\n Error Occurred - aaa - refineAgainActionDispatch: ", e)
+    Mixpanel.track("Error", { message: `Error Occurred - aaa - refineAgainActionDispatch ${e}` })
+    SentryService.captureException("Error Occurred - aaa - refineAgainActionDispatch", e)
   }
 }
 
@@ -44,7 +48,9 @@ async function refineAgainActionDispatch({ ack, body, client }) {
  */
 async function refineTextView({ ack, view, client, logger, context, body }) {
   try {
-    SentryService.captureEventWrapper({ message: "Text sent to be Refined", section: "view-submission", userId: body.user.id })
+    SentryService.captureEventWrapper({ message: "Text sent to be Refined", section: "view", userId: body.user.id })
+    Mixpanel.track("view", { message: "Text sent to be Refined" })
+
     const values = view.state.values
     const userId = body.user.id
     //     const refineText = " values.text_input_refine.plain_text_input_action.value"
@@ -79,10 +85,13 @@ async function refineTextView({ ack, view, client, logger, context, body }) {
     const updatedView = getRefineResultModal({ elements, private_metadata, channelName })
 
     SentryService.captureMessage("navigating to refine result modal")
+    Mixpanel.track("navigating to refine result modal")
+
     await client.views.update({ external_id, view: updatedView })
   } catch (e) {
-    logger.warn("refineTextView - Error: ", e)
-    SentryService.captureException("aaa - refineTextView", e)
+    logger.warn("Error Occurred - aaa - refineTextView: ", e)
+    SentryService.captureException("Error Occurred - aaa - refineTextView:", e)
+    Mixpanel.track("Error", { message: `Error Occurred - aaa - refineTextView:  ${e}` })
   }
 }
 

@@ -2,12 +2,14 @@ const { AllMiddlewareArgs, SlackEventMiddlewareArgs, SlackShortcutMiddlewareArgs
 const { AIfredChatModal } = require("../utils/blocks/aifredChatBlocks")
 const { chatAIfred, deleteChatAIfred } = require("../services/slack/chat.service")
 const SentryService = require("../services/sentry.service")
+const Mixpanel = require("../services/mixpanel.service")
 
 /**
  * @param {SlackEventMiddlewareArgs<"message"> & AllMiddlewareArgs} message
  */
 async function chatWithAIfred({ event, logger, context, client }) {
   try {
+    Mixpanel.track("message", { message: "chatting with bot" })
     SentryService.captureEventWrapper({
       message: "chatting with bot",
       section: "message",
@@ -18,10 +20,13 @@ async function chatWithAIfred({ event, logger, context, client }) {
     const { text, channel, ts, thread_ts } = event
     const thread = thread_ts || ts
     SentryService.captureMessage("chatting with bot")
+    Mixpanel.track("chatting with bot")
+
     await chatAIfred({ text, channel, threadTS: thread, context, logger, client })
   } catch (e) {
     logger.info("ChatWithAIfred - Error", e)
-    SentryService.captureException("aaa - ChatWithAIfred", e)
+    SentryService.captureException("ChatWithAIfred - Error", e)
+    Mixpanel.track("Error", { message: `ChatWithAIfred - Error: ${e}` })
   }
 }
 
@@ -31,6 +36,7 @@ async function chatWithAIfred({ event, logger, context, client }) {
 async function chatWithAIfredModify({ event, client, logger, context }) {
   try {
     logger.info("chatWithAIfredModify - Updating a chat message", event)
+    Mixpanel.track("message", { message: "Updating a chat message" })
     SentryService.captureEventWrapper({
       message: "Updating a chat message",
       section: "message",
@@ -51,12 +57,14 @@ async function chatWithAIfredModify({ event, client, logger, context }) {
       return
     }
 
+    Mixpanel.track("Updating a chat message")
     SentryService.captureMessage("Updating a chat message")
     await deleteChatAIfred({ channel, thread_ts: threadTS, ts, context, logger, client })
     await chatAIfred({ text, channel, threadTS, logger, context, client })
   } catch (e) {
     logger.info("chatWithAIfredModify - Error: ", e)
-    SentryService.captureException("aaa - chatWithAIfredModify", e)
+    SentryService.captureException("chatWithAIfredModify - Error: ", e)
+    Mixpanel.track("Error", { message: `chatWithAIfredModify - Error: ${e}` })
   }
 }
 
@@ -66,6 +74,7 @@ async function chatWithAIfredModify({ event, client, logger, context }) {
 async function chatWithAIfredDelete({ event, client, context, logger }) {
   try {
     logger.info("chatWithAIfredDelete - Deleting a chat message with bot", event)
+    Mixpanel.track("message", { message: "Deleting a chat message with bot" })
     SentryService.captureEventWrapper({
       message: "Deleting a chat message with bot",
       section: "message",
@@ -75,11 +84,13 @@ async function chatWithAIfredDelete({ event, client, context, logger }) {
     const { thread_ts, ts } = event.previous_message
     const threadTS = thread_ts || ts
 
+    Mixpanel.track("Deleting a chat message")
     SentryService.captureMessage("Deleting a chat message")
     await deleteChatAIfred({ channel, thread_ts: threadTS, ts, context, logger, client })
   } catch (e) {
     logger.info("chatWithAIfredDelete - Error: ", e)
-    SentryService.captureException("aaa - chatWithAIfredDelete", e)
+    SentryService.captureException("chatWithAIfredDelete - Error: ", e)
+    Mixpanel.track("Error", { message: `chatWithAIfredDelete - Error:  ${e}` })
   }
 }
 
@@ -89,6 +100,7 @@ async function chatWithAIfredDelete({ event, client, context, logger }) {
 async function chatWithAIfredShortcut({ ack, client, logger, shortcut, context }) {
   try {
     logger.info("chatWithAIfredShortcut - Opening modal for chat")
+    Mixpanel.track("shortcut", { message: "Opening modal for chat" })
     SentryService.captureEventWrapper({
       message: "Opening modal for chat",
       section: "shortcut",
@@ -96,11 +108,13 @@ async function chatWithAIfredShortcut({ ack, client, logger, shortcut, context }
     })
     await ack()
 
+    Mixpanel.track("Opening modal for chat")
     SentryService.captureMessage("Opening modal for chat")
     await client.views.open({ trigger_id: shortcut.trigger_id, view: AIfredChatModal })
   } catch (e) {
     logger.warn("chatWithAIfredShortcut - Error: ", e)
-    SentryService.captureException("aaa - chatWithAIfredShortcut", e)
+    SentryService.captureException("chatWithAIfredShortcut - Error: ", e)
+    Mixpanel.track("Error", { message: `chatWithAIfredShortcut - Error:  ${e}` })
   }
 }
 
@@ -110,6 +124,7 @@ async function chatWithAIfredShortcut({ ack, client, logger, shortcut, context }
 async function chatWithAIfredView({ ack, client, view, logger, context }) {
   try {
     logger.info(`chatWithAIfredView - Starting chat with user ${context.userId} in dm`)
+    Mixpanel.track("view", { message: "Starting chat with user" })
     SentryService.captureEventWrapper({
       message: "Starting chat with user",
       section: "view",
@@ -121,10 +136,13 @@ async function chatWithAIfredView({ ack, client, view, logger, context }) {
     const text = view.state.values.textarea_block.textarea.value
 
     SentryService.captureMessage("Starting chat with user")
+    Mixpanel.track("Starting chat with user")
+
     await client.chat.postMessage({ channel: dm.channel?.id || "", text, token: context.userToken })
   } catch (e) {
     logger.warn("chatWithAIfredView - Error: ", e)
-    SentryService.captureException("aaa - chatWithAIfredView", e)
+    SentryService.captureException("chatWithAIfredView - Error: ", e)
+    Mixpanel.track("Error", { message: `chatWithAIfredView - Error:  ${e}` })
   }
 }
 

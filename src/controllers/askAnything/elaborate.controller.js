@@ -7,12 +7,14 @@ const { createRichText } = require("../../utils/askAifredAnything")
 const { getElaborateOptionsModal, getElaborateResultModal } = require("../../utils/blocks/askAnything/elaborateBlocks")
 const { performCommonExecution } = require(".")
 const SentryService = require("../../services/sentry.service")
+const Mixpanel = require("../../services/mixpanel.service")
 
 /**
  * @param {SlackViewMiddlewareArgs & AllMiddlewareArgs} view
  */
 async function elaborateOptionsView({ ack, view, client, logger, context, body }) {
   try {
+    Mixpanel.track("view - elaborate - result", { message: "Data sent to be elaborated " })
     SentryService.captureEventWrapper({
       message: "Data sent to be elaborated ",
       section: "view - elaborate - result",
@@ -37,11 +39,13 @@ async function elaborateOptionsView({ ack, view, client, logger, context, body }
 
     const updatedView = getElaborateResultModal(elements, private_metadata, pm.selectedOption, channelName)
 
+    Mixpanel.track("navigating to elaborate result modal")
     SentryService.captureMessage("navigating to elaborate result modal")
     await client.views.update({ external_id, view: updatedView })
   } catch (e) {
-    logger.warn("elaborateOptionsView - Error: ", e)
-    SentryService.captureException("aaa - elaborateOptionsView", e)
+    logger.warn(" Error Occurred - aaa - elaborateOptionsView: ", e)
+    Mixpanel.track("Error", { message: `  Error Occurred - aaa - elaborateOptionsView:  ${e}` })
+    SentryService.captureException(" Error Occurred - aaa - elaborateOptionsView: ", e)
   }
 }
 
@@ -77,6 +81,7 @@ async function getElaborateResponse(client, token, private_metadata) {
 async function elaborateAgainAction({ ack, client, logger, body }) {
   try {
     await ack()
+    Mixpanel.track("action - elaborate - go back", { message: "Going back to change elaborate options" })
     SentryService.captureEventWrapper({
       message: "Going back to change elaborate options",
       section: "action - elaborate - go back",
@@ -87,11 +92,13 @@ async function elaborateAgainAction({ ack, client, logger, body }) {
 
     const view = getElaborateOptionsModal(private_metadata, pm?.aaaMeta?.elaborate)
 
+    Mixpanel.track("navigating to elaborate options modal")
     SentryService.captureMessage("navigating to elaborate options modal")
     await client.views.update({ external_id: body.view.external_id, view })
   } catch (e) {
-    logger.warn("elaborateAgainAction - Error: ", e)
-    SentryService.captureException("aaa - elaborateAgainAction", e)
+    Mixpanel.track("Error", { message: `Error Occurred - aaa - elaborateAgainAction:  ${e}` })
+    logger.warn(" Error Occurred - aaa - elaborateAgainAction: ", e)
+    SentryService.captureException("Error Occurred - aaa - elaborateAgainAction: ", e)
   }
 }
 
@@ -101,6 +108,7 @@ async function elaborateAgainAction({ ack, client, logger, body }) {
 async function elaborateAskQuestionAction({ ack, client, body, logger }) {
   try {
     await ack()
+    Mixpanel.track("action - elaborate - ask question", { message: "Going to ask flow from elaborate" })
     SentryService.captureEventWrapper({
       message: "Going to ask flow from elaborate",
       section: "action - elaborate - ask question",
@@ -111,11 +119,13 @@ async function elaborateAskQuestionAction({ ack, client, body, logger }) {
 
     const view = getAskModal(private_metadata)
 
+    Mixpanel.track("navigating to ask modal from elaborate")
     SentryService.captureMessage("navigating to ask modal from elaborate")
     await client.views.update({ external_id: body.view.external_id, view })
   } catch (e) {
-    logger.warn("elaborateAskQuestionAction - Error: ", e)
-    SentryService.captureException("aaa - elaborateAskQuestionAction", e)
+    Mixpanel.track("Error", { message: ` Error Occurred - aaa - elaborateAskQuestionAction:  ${e}` })
+    logger.warn("Error Occurred - aaa - elaborateAskQuestionAction: ", e)
+    SentryService.captureException("Error Occurred - aaa - elaborateAskQuestionAction: ", e)
   }
 }
 
