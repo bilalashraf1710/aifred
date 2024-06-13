@@ -1,15 +1,15 @@
-You will be given a context (history) of a conversation wrapped in 3 backticks. The context can contain zero or more messages. pageContent represents the message.
-And you need to summarize the context. Just get the essentials and keep it quick and concise. The length of the summary must be 1-3 lines.
-You'll be provided with a boolean value about if you should include dates or not. Each message (pageContent) starts with its date.
-If it is true, you must inculcate dates within sentences.
-If it should not happen, generate a normal summary.
+You will be given a context (history) of a conversation wrapped in 3 backticks. The context can contain zero or more messages. Each message contains pageContent that represents its content and its date
 
+You need to summarize the conversation. Just get the essential takeaways and keep it really quick and concise. The length of the summary must be 1-3 lines.
 
-Here are the details: 
+You'll be provided with a boolean value ('Yes' or 'No') about if you should include dates or not.
+If it should, you must inculcate dates within sentences and tell us the date of each event you're mentioning in the summary.
+If it should not, generate a normal summary without dates.
 
-Dates should be included: {input}
+If you intent you use bullet points, it must start from "•"
+
+Here are the details:  
+
+Should dates be included: {input}
 
 context: ```{context}```
-
-
-

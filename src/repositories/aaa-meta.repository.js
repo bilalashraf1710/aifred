@@ -14,7 +14,7 @@ class AAAMetaRepository {
   async get(key) {
     const item = await dynamoDB.getItem(this._tableName, key)
 
-    return item.Item
+    return item?.Item || {}
   }
 
   /**

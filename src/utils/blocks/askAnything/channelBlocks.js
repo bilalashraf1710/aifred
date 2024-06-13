@@ -110,7 +110,7 @@ const getChannelSelectBlock = ({ private_metadata, type, selectedOption, showFre
         default_to_current_conversation: true,
         placeholder: { type: "plain_text", text: "Select a channel or conversation" },
         action_id: "channel_select_action",
-        filter: { include: ["public", "private", "mpim", "im"], exclude_bot_users: true },
+        filter: { include: ["public", "private", "mpim", "im"] },
       },
       label: { type: "plain_text", text: channelSelectText },
     },
@@ -126,10 +126,20 @@ const getChannelSelectBlock = ({ private_metadata, type, selectedOption, showFre
       },
       label: { type: "plain_text", text: messageSelectText },
     },
+    {
+      type: "section",
+      text: { type: "mrkdwn", text: "Do you want to modify your request?" },
+      accessory: {
+        type: "button",
+        text: { type: "plain_text", text: "Go Back" },
+        action_id: "back_to_main_screen",
+      },
+    },
   ]
 
   return {
     type: "modal",
+    external_id: "_channel_select_and_message_context_select",
     callback_id: "aaa_channel_select",
     private_metadata,
     title: { type: "plain_text", text: title },

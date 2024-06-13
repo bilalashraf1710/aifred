@@ -1,19 +1,26 @@
 const { AllMiddlewareArgs, SlackActionMiddlewareArgs, SlackViewMiddlewareArgs } = require("@slack/bolt")
-const { getAskAifredAnswerModal, getThinkingModal } = require("../../utils/blocks/askAnything/askAifredAnythingBlocks")
 const { getMessagesFromContext, getEmptyMessageFromContext } = require("../../services/message.service")
-const { ElaboratePrompts } = require("../../utils/prompts/elaborate.prompts")
+const { ElaboratePrompts, ElaborateOptions } = require("../../utils/prompts/elaborate.prompts")
 const { invokeAgainstTarget } = require("../../services/langChain")
 const { getAskModal } = require("../../utils/blocks/askAnything/askBlocks")
-const { createZeroMessageSection } = require("../../utils/askAifredAnything")
-const { getElaborateOptionsModal } = require("../../utils/blocks/askAnything/elaborateBlocks")
+const { createRichText } = require("../../utils/askAifredAnything")
+const { getElaborateOptionsModal, getElaborateResultModal } = require("../../utils/blocks/askAnything/elaborateBlocks")
 const { performCommonExecution } = require(".")
+const SentryService = require("../../services/sentry.service")
 
 /**
  * @param {SlackViewMiddlewareArgs & AllMiddlewareArgs} view
  */
 async function elaborateOptionsView({ ack, view, client, logger, context, body }) {
   try {
+    SentryService.captureEventWrapper({
+      message: "Data sent to be elaborated ",
+      section: "view - elaborate - result",
+      userId: body.user.id,
+    })
     const pm = JSON.parse(view.private_metadata)
+    const option = view.state.values.elaborate_options.elaborate_option_select.selected_option.value
+    pm.aaaMeta.elaborate = option
 
     const { channelName, external_id } = await performCommonExecution({
       ack,
@@ -21,50 +28,20 @@ async function elaborateOptionsView({ ack, view, client, logger, context, body }
       token: context.userToken,
       userId: body.user.id,
       pm,
-      metaPayload: { messageContext: pm.messageContext || "" },
+      metaPayload: { messageContext: pm.messageContext || "", elaborate: option },
     })
-
-    const option = view.state.values.elaborate_options.elaborate_option_select.selected_option.value
 
     const private_metadata = JSON.stringify({ ...pm, elaborateOption: option })
 
     const elements = (await getElaborateResponse(client, context.userToken, private_metadata)) ?? []
 
-    const updatedView = getAskAifredAnswerModal(elements, private_metadata, pm.selectedOption, channelName)
+    const updatedView = getElaborateResultModal(elements, private_metadata, pm.selectedOption, channelName)
+
+    SentryService.captureMessage("navigating to elaborate result modal")
     await client.views.update({ external_id, view: updatedView })
-  } catch (error) {
-    logger.warn("elaborateOptionsView - Error: ", error)
-  }
-}
-
-/**
- * @param {SlackActionMiddlewareArgs & AllMiddlewareArgs} action
- */
-async function elaborateAgainAction({ ack, client, logger, body }) {
-  try {
-    await ack()
-    const private_metadata = body.view.private_metadata
-
-    const view = getElaborateOptionsModal(private_metadata)
-    await client.views.update({ external_id: body.view.external_id, view })
-  } catch (error) {
-    logger.warn("elaborateAgainAction - Error: ", error)
-  }
-}
-
-/**
- * @param {SlackActionMiddlewareArgs & AllMiddlewareArgs} action
- */
-async function elaborateAskQuestionAction({ ack, client, body, logger }) {
-  try {
-    await ack()
-    const pm = JSON.parse(body.view.private_metadata)
-    const private_metadata = JSON.stringify({ ...pm, selectedOption: "ask", elaborateOption: undefined })
-
-    const view = getAskModal({ private_metadata })
-    await client.views.update({ external_id: body.view.external_id, view })
-  } catch (error) {
-    logger.warn("elaborateAskQuestion - Error: ", error)
+  } catch (e) {
+    logger.warn("elaborateOptionsView - Error: ", e)
+    SentryService.captureException("aaa - elaborateOptionsView", e)
   }
 }
 
@@ -79,18 +56,67 @@ async function getElaborateResponse(client, token, private_metadata) {
 
   if (!result) {
     const message = getEmptyMessageFromContext(pm.messageContext)
-    return [createZeroMessageSection(message)]
+    return [createRichText(message)]
   }
 
   const messages = result.flat(2)
 
-  /** @type {keyof ElaboratePrompts} */
+  /** @type {ElaborateOptions} */
   const promptType = pm.elaborateOption
   const { prompt, config } = ElaboratePrompts[promptType] ?? {}
 
-  const response = await invokeAgainstTarget({ text: "" }, messages, "Elaborate", prompt, config)
+  const response = await invokeAgainstTarget(prompt, { context: messages, input: prompt }, config)
+  //   response = await replaceIdsWithNames(response, client)
 
-  return response.split("\n").map((res) => createZeroMessageSection(`${res}\n`))
+  return response.split("\n").map((res) => createRichText(`${res}\n`))
+}
+
+/**
+ * @param {SlackActionMiddlewareArgs & AllMiddlewareArgs} action
+ */
+async function elaborateAgainAction({ ack, client, logger, body }) {
+  try {
+    await ack()
+    SentryService.captureEventWrapper({
+      message: "Going back to change elaborate options",
+      section: "action - elaborate - go back",
+      userId: body.user.id,
+    })
+    const private_metadata = body.view.private_metadata
+    const pm = JSON.parse(private_metadata)
+
+    const view = getElaborateOptionsModal(private_metadata, pm?.aaaMeta?.elaborate)
+
+    SentryService.captureMessage("navigating to elaborate options modal")
+    await client.views.update({ external_id: body.view.external_id, view })
+  } catch (e) {
+    logger.warn("elaborateAgainAction - Error: ", e)
+    SentryService.captureException("aaa - elaborateAgainAction", e)
+  }
+}
+
+/**
+ * @param {SlackActionMiddlewareArgs & AllMiddlewareArgs} action
+ */
+async function elaborateAskQuestionAction({ ack, client, body, logger }) {
+  try {
+    await ack()
+    SentryService.captureEventWrapper({
+      message: "Going to ask flow from elaborate",
+      section: "action - elaborate - ask question",
+      userId: body.user.id,
+    })
+    const pm = JSON.parse(body.view.private_metadata)
+    const private_metadata = JSON.stringify({ ...pm, selectedOption: "ask", elaborateOption: undefined })
+
+    const view = getAskModal(private_metadata)
+
+    SentryService.captureMessage("navigating to ask modal from elaborate")
+    await client.views.update({ external_id: body.view.external_id, view })
+  } catch (e) {
+    logger.warn("elaborateAskQuestionAction - Error: ", e)
+    SentryService.captureException("aaa - elaborateAskQuestionAction", e)
+  }
 }
 
 module.exports = {

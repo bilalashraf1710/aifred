@@ -42,10 +42,12 @@ const Sentiments = Object.freeze({
   BUG: "bug",
 })
 
-const summaryOptions = Object.freeze({
-  tldr: "SummaryTLDR",
-  bullet_points: "SummaryPoints",
-  full_narrative: "SummaryStory",
+const SendingOptions = Object.freeze({
+  CLOSE: "close_modal",
+  NEW_MESSAGE: "send_new_message",
+  THREAD_RESPONSE: "send_threaded_response",
+  REMINDER: "reminder_dm",
+  PRIVATE_REMINDER: "reminder_private",
 })
 
-module.exports = { summaryOptions, MessageContext, AskAnythingType, SelectedOption, Sentiments }
+module.exports = { MessageContext, AskAnythingType, SelectedOption, SendingOptions, Sentiments }

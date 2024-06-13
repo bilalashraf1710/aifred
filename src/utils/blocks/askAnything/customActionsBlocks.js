@@ -1,3 +1,5 @@
+const { feedbackBlocks, getRichTextBlock, getSendMessageDropdown } = require("./askAifredResultBlocks")
+
 const noActionBlock = (private_metadata) => ({
   type: "modal",
   private_metadata,
@@ -30,23 +32,17 @@ const noActionBlock = (private_metadata) => ({
     },
     {
       type: "section",
-      text: {
-        type: "mrkdwn",
-        text: "Need to review other options or adjust settings? Let's head back to the main menu.",
-      },
+      text: { type: "mrkdwn", text: "Do you need to change the context?" },
       accessory: {
         type: "button",
-        text: {
-          type: "plain_text",
-          text: "Go Back, Alfred",
-        },
-        action_id: "back_button",
+        text: { type: "plain_text", text: "Go Back" },
+        action_id: "back_to_channel_select",
       },
     },
   ],
 })
 
-const getActionsModal = ({ actions, private_metadata }) => {
+const getActionsModal = ({ actions, private_metadata, defaultOption }) => {
   const options = actions.map(({ id, name, description }) => {
     return {
       text: {
@@ -88,10 +84,60 @@ const getActionsModal = ({ actions, private_metadata }) => {
         accessory: {
           type: "radio_buttons",
           options,
+          initial_option: options.find((opt) => opt.value === defaultOption),
           action_id: "list_actions",
+        },
+      },
+      {
+        type: "section",
+        text: { type: "mrkdwn", text: "Do you need to change the context?" },
+        accessory: {
+          type: "button",
+          text: { type: "plain_text", text: "Go Back" },
+          action_id: "back_to_channel_select",
         },
       },
     ],
   }
 }
-module.exports = { noActionBlock, getActionsModal }
+
+const getBlocks = ({ flow, elements, channelName, type }) => [
+  { type: "section", text: { type: "mrkdwn", text: "Here's your answer" } },
+  ...getRichTextBlock({ flow, elements }),
+  {
+    type: "section",
+    text: { type: "mrkdwn", text: "Do you want to adjust any options?" },
+    accessory: {
+      type: "button",
+      text: { type: "plain_text", text: "Go Back" },
+      action_id: "go_back_custom_action_result",
+    },
+  },
+  ...feedbackBlocks,
+  ...getSendMessageDropdown(type),
+]
+
+const getCustomActionResultModal = (elements = [], private_metadata, flow, channelName = "#xyz") => {
+  const { type } = JSON.parse(private_metadata)
+  const title = "Voilà, Your Answer!"
+  const blocks = getBlocks({ flow, elements, channelName, type })
+
+  return {
+    type: "modal",
+    private_metadata,
+    callback_id: "aaa_result_modal",
+    external_id: "aaa_result_modal_e",
+    title: { type: "plain_text", text: title },
+    submit: {
+      type: "plain_text",
+      text: "Let's Do, Alfred",
+    },
+    close: {
+      type: "plain_text",
+      text: "Close",
+    },
+    blocks,
+  }
+}
+
+module.exports = { noActionBlock, getActionsModal, getCustomActionResultModal }

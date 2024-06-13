@@ -5,7 +5,6 @@ const { MessageElement: ConvHistoryMessage } = require("@slack/web-api/dist/resp
 const { MessageElement: ConvRepliesMessage } = require("@slack/web-api/dist/response/ConversationsRepliesResponse")
 const { SlackTimestamp } = require("../../utils/slack")
 const { BuiltInPrompts, AskAIfredBuiltInPrompt } = require("../../utils/prompts/builtinPrompts")
-const { invokeAgainstTarget } = require("../langChain")
 
 /**
  * @typedef {object} AskAIfredMessageBody
@@ -68,7 +67,8 @@ async function AskAIfred({ context, client, logger, channel, threadTS, targetTS,
 
     if (messageHistory.length > 0 || !targetTS) {
       lastMessage = messageHistory[0]?.text ?? ""
-      aiFredResponse = await invokeAgainstTarget({ text: "" }, messageHistory, "AIfredAsk", selectedPrompt.prompt)
+      //       aiFredResponse = await invokeAgainstTarget(messageHistory selectedPrompt.prompt)
+      aiFredResponse = ""
       logger.info(`Ask AIfred - successfully processed prompt: "${selectedPrompt.prompt}" and got response: ${aiFredResponse}`)
     } else {
       logger.error(

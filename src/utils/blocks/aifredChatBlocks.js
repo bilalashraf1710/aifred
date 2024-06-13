@@ -6,7 +6,7 @@ const { ModalView } = require("@slack/bolt")
 const AIfredChatModal = {
   type: "modal",
   callback_id: "chat_with_aifred_modal",
-  title: { type: "plain_text", text: "Chat with AIfred", emoji: true },
+  title: { type: "plain_text", text: "Chat with Alfred", emoji: true },
   submit: { type: "plain_text", text: "Start Chat", emoji: true },
   close: { type: "plain_text", text: "Cancel", emoji: true },
   blocks: [
@@ -15,7 +15,7 @@ const AIfredChatModal = {
       elements: [
         {
           type: "plain_text",
-          text: "Engage in a free chat with AIfred. Ask anything, and receive insights powered by AI. From trivia to advice, explore topics freely. A perfect way to brainstorm, learn, or simply satisfy your curiosity with AI's power",
+          text: "Engage in a free chat with Alfred. Ask anything, and receive insights powered by AI. From trivia to advice, explore topics freely. A perfect way to brainstorm, learn, or simply satisfy your curiosity with AI's power",
           emoji: true,
         },
       ],

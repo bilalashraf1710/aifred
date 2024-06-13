@@ -6,20 +6,16 @@ const { expressApp } = require("./src/customRouter")
 const { useInteractionMiddleware } = require("./src/middleware/interaction.middleware")
 const { messageMiddlewares, noUpdateMessage, noDeleteMessagesByBot } = require("./src/middleware/message.middleware")
 
-const ask = require("./src/controllers/ask.controller")
+const ask = require("./src/controllers/askAnything/ask.controller")
 const chat = require("./src/controllers/chat.controller")
 const home = require("./src/controllers/home.controller")
 const customActions = require("./src/controllers/askAnything/custom-actions.controller")
 const elaborate = require("./src/controllers/askAnything/elaborate.controller")
+const translate = require("./src/controllers/askAnything/translation.controller")
 const summarize = require("./src/controllers/askAnything/summarize.controller")
-
 const askAnything = require("./src/controllers/askAnything")
-const {
-  translationFreeTextActionDispatch,
-  translationFreeTextSubmissionHandler,
-  translationGenerateResults,
-} = require("./src/controllers/askAnything/translation.controller")
-const { askFlowSubmission, askChatActionDispatch, askAgainActionDispatch } = require("./src/controllers/askAnything/ask.controller")
+const refine = require("./src/controllers/refine.controller")
+const SentryService = require("./src/services/sentry.service")
 
 const isOffline = process.env.IS_OFFLINE === "true"
 
@@ -41,7 +37,17 @@ const SLACK_APP_SCOPES = [
   "channels:manage",
 ]
 
-const USER_SCOPES = ["channels:history", "chat:write", "groups:history", "im:history", "im:read", "mpim:history", "mpim:read"]
+const USER_SCOPES = [
+  "channels:history",
+  "chat:write",
+  "groups:history",
+  "im:history",
+  "im:read",
+  "mpim:history",
+  "mpim:read",
+  "channels:read",
+  "groups:read",
+]
 
 const receiver = new ExpressReceiver({
   signingSecret: process.env.SLACK_SIGNING_SECRET,
@@ -65,11 +71,39 @@ const app = new App({
 })
 
 registerChatListeners(app)
-registerAskListeners(app)
+//registerAskListeners(app)
 registerHomeListeners(app)
 registerAskAnythingListeners(app)
 
 module.exports = app
+
+const inputBlock = {
+  type: "input",
+  block_id: "rich_text_block",
+  label: {
+    type: "plain_text",
+    text: "Refined Text",
+  },
+  element: {
+    type: "rich_text_input",
+    action_id: "rich_text_input_action",
+    initial_value: {
+      type: "rich_text",
+      elements: [],
+    },
+
+    focus_on_load: false,
+  },
+}
+
+/**
+ * @param {App} app
+ */
+function AARegisterRefineListeners(app) {
+  app.view("refine_text_modal", refine.refineTextView)
+  app.action("refine_again_text_button", refine.refineAgainActionDispatch)
+  app.view({ callback_id: "aaa_result_modal", type: "view_closed" }, refine.clearRefineText)
+}
 
 /**
  * @param {App} app
@@ -85,18 +119,19 @@ function AARegisterSummarizeListeners(app) {
  * @param {App} app
  */
 function AARegisterTranslateListeners(app) {
-  app.action("translate_free_text_button", translationFreeTextActionDispatch)
-  app.view("translate_free_text_modal", translationFreeTextSubmissionHandler)
-  app.view("translate_select_language_modal", translationGenerateResults)
+  app.action("translate_free_text_button", translate.translationFreeTextActionDispatch) // on click of free text translation button
+  app.view("translate_free_text_modal", translate.translationFreeTextSubmissionHandler)
+  app.view("translate_select_language_modal", translate.generateTranslationResults) // trigger on the select of language
+  app.action("translation_result_go_back", translate.goBackFromTranslationResult)
 }
 
 /**
  * @param {App} app
  */
 function AARegisterAskListeners(app) {
-  app.action("ask_chat_action", askChatActionDispatch)
-  app.action("ask_again_action", askAgainActionDispatch)
-  app.view("ask_block", askFlowSubmission)
+  app.action("ask_chat_action", ask.askChatActionDispatch)
+  app.action("ask_again_action", ask.askAgainActionDispatch)
+  app.view("ask_block", ask.askFlowSubmission)
 }
 
 /**
@@ -114,9 +149,8 @@ function AARegisterElaborateListeners(app) {
  */
 function AARegisterCustomActionListeners(app) {
   app.action("create_action_button", customActions.createNewAction)
-  app.action("back_button", customActions.backToMainScreen)
   app.action("list_actions", acknowledge)
-
+  app.action("go_back_custom_action_result", customActions.goBackFromCustomActionResult)
   app.view("custom_action_selected", customActions.getCustomActionResult)
 }
 
@@ -137,13 +171,13 @@ function registerChatListeners(app) {
 /**
  * @param {App} app
  */
-function registerAskListeners(app) {
-  app.command(/\/aifred-ask*/, ask.askAIfredCommand)
-  app.shortcut("action_aifred_ask", ask.askAIfredShortcut)
+// function registerAskListeners(app) {
+//   app.command(/\/aifred-ask*/, ask.askAIfredCommand)
+//   app.shortcut("action_aifred_ask", ask.askAIfredShortcut)
 
-  app.view(/aifred_ask_modal*/, ask.askAIfredView)
-  app.action(/aifred_ask_option*/, ask.askAIfredViewOption)
-}
+//   app.view(/aifred_ask_modal*/, ask.askAIfredView)
+//   app.action(/aifred_ask_option*/, ask.askAIfredViewOption)
+// }
 
 /**
  * @param {App} app
@@ -169,24 +203,27 @@ function registerHomeListeners(app) {
  * @param {App} app
  */
 function registerAskAnythingListeners(app) {
-  app.command(/^\/ask_aifred_anything*/, askAnything.aaaCommand)
-  app.shortcut(/^ask_alfred_anything_.*/, askAnything.aaaShortcut)
+  app.command(/^\/ask_aifred_anything*/, useInteractionMiddleware, askAnything.aaaCommand)
+  app.shortcut(/^ask_alfred_anything_.*/, useInteractionMiddleware, askAnything.aaaShortcut)
+  app.action("back_to_main_screen", askAnything.goBackToMainScreen)
 
-  app.view("ask_aifred_anything", askAnything.aaaFlowSelected)
+  app.view("ask_aifred_anything", askAnything.aaaMainOptionSelected) // On First screen option submission
   app.view("aaa_channel_select", askAnything.aaaChannelSelectSubmission)
   app.view("aaa_result_modal", askAnything.aaaSendAsMeAifred)
-  app.view("aaa_report_modal", askAnything.aaaReportResponse)
+  app.view("aaa_bug_report_modal", askAnything.aaaBugReportResponse) // On bug feedback submission
 
   app.view("aaa_thinking_modal", acknowledge)
-
-  app.action("aaa_feedback_action", askAnything.aaaFeedbackActionDispatch)
+  app.action("feedback_action_action", acknowledge)
   app.action("aaa_radio_button_select", acknowledge)
+
+  app.action("back_to_channel_select", askAnything.aaaBackToChannelSelect)
 
   AARegisterTranslateListeners(app)
   AARegisterAskListeners(app)
   AARegisterElaborateListeners(app)
   AARegisterCustomActionListeners(app)
   AARegisterSummarizeListeners(app)
+  AARegisterRefineListeners(app)
 }
 
 /**
@@ -195,8 +232,10 @@ function registerAskAnythingListeners(app) {
  */
 async function acknowledge({ ack, body, logger }) {
   try {
+    SentryService.captureEventWrapper({ message: "Just acknowledging the event", section: "acknowledge", userId: body.user.id })
     await ack()
-  } catch (error) {
-    logger.warn(` - Error: `, error, body)
+  } catch (e) {
+    logger.warn(` - Error: `, e, body)
+    SentryService.captureException("aaa - acknowledge", e)
   }
 }

@@ -18,8 +18,8 @@ async function useInteractionMiddleware({ payload, context, client, next, logger
   }
 
   try {
-    const plan = await planService.decrementPlanCredits(userId)
-    logger.info(`useInteractions Middleware - credits available for this request; ${plan}`)
+    const { interactionsLeft } = await planService.decrementPlanCredits(userId)
+    logger.info(`useInteractions Middleware - credits available for this request; ${interactionsLeft}`)
   } catch (err) {
     logger.warn("No interactions available for the request", err.message)
 
