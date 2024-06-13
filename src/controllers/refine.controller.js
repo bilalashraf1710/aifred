@@ -43,6 +43,7 @@ async function refineAgainActionDispatch({ ack, body, client }) {
 
     const view = getRefineModal({ private_metadata, initialScope, initialTone, initialText })
     SentryService.captureMessage("navigating to refine modal")
+    Mixpanel.track("navigating to refine modal")
 
     await client.views.update({
       external_id,
