@@ -120,10 +120,10 @@ const getInitialTone = (value) => toneOptions.filter((opt) => opt.value === valu
  * @param {string} private_metadata
  * @return {ModalView}
  */
-const getRefineModal = ({ private_metadata, initialText = "", initialScope, initialTone }) => ({
+const getRefineModal = ({ private_metadata, initialText = [], initialScope, initialTone }) => ({
   type: "modal",
   callback_id: "refine_text_modal",
-  external_id: "refine_modal",
+  external_id: "_refine_modal_eID",
   private_metadata,
   title: {
     type: "plain_text",
@@ -148,41 +148,6 @@ const getRefineModal = ({ private_metadata, initialText = "", initialScope, init
         text: "Enhance your writing with my help! I’ll improve clarity, adjust the tone, and correct any grammatical errors to make sure your text makes an impact.",
       },
     },
-    //     {
-    //       type: "rich_text",
-    //       elements: [
-    //         {
-    //           //       type: "rich_text_preformatted",
-    //           type: "rich_text_section",
-    //           elements: [{ type: "text", text: "  " }],
-    //         },
-    //         {
-    //           type: "rich_text_preformatted",
-    //           elements: [{ type: "text", text: "Hey! How's it going?" }],
-    //         },
-    //         {
-    //           //       type: "rich_text_preformatted",
-    //           type: "rich_text_section",
-    //           elements: [{ type: "text", text: "  " }],
-    //         },
-    //         {
-    //           //       type: "rich_text_preformatted",
-    //           type: "rich_text_section",
-    //           elements: [
-    //             {
-    //               type: "user",
-    //               user_id: "U07619BJBGF",
-    //             },
-    //             { type: "text", text: "  " },
-    //           ],
-    //         },
-    //         {
-    //           //       type: "rich_text_preformatted",
-    //           type: "rich_text_section",
-    //           elements: [{ type: "text", text: "  " }],
-    //         },
-    //       ],
-    //     },
 
     //     {
     //       block_id: "text_input_refine",
@@ -212,58 +177,14 @@ const getRefineModal = ({ private_metadata, initialText = "", initialScope, init
         type: "rich_text_input",
         action_id: "rich_text_input_action",
 
-        // initial_value: {
-        //   type: "rich_text",
-        //   elements: [
-        //     {
-        //       //       type: "rich_text_preformatted",
-        //       type: "rich_text_section",
-        //       elements: [{ type: "text", text: "  " }],
-        //     },
-        //     {
-        //       type: "rich_text_preformatted",
-        //       elements: [{ type: "text", text: "Hey! How's it going?" }],
-        //     },
-        //     {
-        //       //       type: "rich_text_preformatted",
-        //       type: "rich_text_section",
-        //       elements: [{ type: "text", text: "  " }],
-        //     },
-        //     {
-        //       //       type: "rich_text_preformatted",
-        //       type: "rich_text_section",
-        //       elements: [
-        //         {
-        //           type: "user",
-        //           user_id: "U07619BJBGF",
-        //         },
-        //         { type: "text", text: "  " },
-        //       ],
-        //     },
-        //     {
-        //       //       type: "rich_text_preformatted",
-        //       type: "rich_text_section",
-        //       elements: [{ type: "text", text: "  " }],
-        //     },
-        //   ],
-        // },
-
         // initial_value: { type: "rich_text", elements: [{ type: "rich_text_section", elements: [{ type: "text", text: "hello" }] }] },
-        // dispatch_action_config: {
-        //   trigger_actions_on: ["on_enter_pressed"],
-        // },
-        focus_on_load: false,
+        initial_value: { type: "rich_text", elements: initialText },
+        dispatch_action_config: {
+          trigger_actions_on: ["on_enter_pressed"],
+        },
+        focus_on_load: true,
       },
     },
-    //     {
-    //       type: "section",
-    //       text: { type: "mrkdwn", text: "Do you want to Edit this Text?" },
-    //       accessory: {
-    //         type: "button",
-    //         text: { type: "plain_text", text: "Edit" },
-    //         action_id: "edit_result",
-    //       },
-    //     },
     {
       type: "input",
       block_id: "style_selection",
@@ -322,8 +243,8 @@ const getRefineResultModal = ({ elements, private_metadata, channelName }) => {
     type: "modal",
     private_metadata,
     callback_id: "aaa_result_modal",
-
-    external_id: "refine_result_modal_external",
+    notify_on_close: true,
+    external_id: "_refine_result_modal_eId",
     title: {
       type: "plain_text",
       text: "Voilà, My Suggestion",

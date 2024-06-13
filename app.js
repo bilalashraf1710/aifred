@@ -105,30 +105,7 @@ const inputBlock = {
 function AARegisterRefineListeners(app) {
   app.view("refine_text_modal", refine.refineTextView)
   app.action("refine_again_text_button", refine.refineAgainActionDispatch)
-
-  app.action("edit_result", async ({ ack, body, client }) => {
-    try {
-      await ack()
-      Mixpanel.track("action - aaa - edit the result", { message: "Edit the produced result" })
-
-      SentryService.captureEventWrapper({
-        message: "Edit the produced result",
-        section: "action - aaa - edit the result",
-        userId: body.user.id,
-      })
-      const view = body.view
-      const previousBlock = view.blocks[1]
-      inputBlock.element.initial_value = previousBlock
-      view.blocks[1] = inputBlock
-      view.blocks = view.blocks.filter((_, index) => index !== 2)
-      const { id, team_id, state, hash, previous_view_id, root_view_id, app_id, app_installed_team_id, bot_id, ...rest } = view
-      await client.views.update({ external_id: body.view.external_id, view: rest })
-    } catch (e) {
-      console.log("\n\n Error Occurred - aaa - edit_result: ", e)
-      SentryService.captureException("Error Occurred - aaa - edit_result:  ", e)
-      Mixpanel.track("Error", { message: `Error Occurred - aaa - edit_result:   ${e}` })
-    }
-  })
+  app.view({ callback_id: "aaa_result_modal", type: "view_closed" }, refine.clearRefineText)
 }
 
 /**

@@ -102,6 +102,24 @@ const thinkingModal = {
   ],
 }
 
+const goingBackModal = {
+  type: "modal",
+  callback_id: "aaa_thinking_modal",
+  external_id: "going_back_modal",
+  title: { type: "plain_text", text: "Going Back ..." },
+  close: { type: "plain_text", text: "Stop, Alfred." },
+  blocks: [
+    {
+      type: "section",
+      text: {
+        type: "mrkdwn",
+        text: "Just working on your request now! :thinking_face:\nIt might take a little while, so hang tight.",
+      },
+    },
+    { type: "context", elements: [{ type: "mrkdwn", text: "\n\n" }] },
+  ],
+}
+
 // const getBlocks = ({ flow, elements, channelName }) => [
 //   { type: "section", text: { type: "mrkdwn", text: getResultDescription(flow) } },
 //   ...getRichTextBlock({ flow, elements }),
@@ -147,5 +165,6 @@ const chatMessageBlock = {
 module.exports = {
   getAskAnythingModal,
   thinkingModal,
+  goingBackModal,
   chatMessageBlock,
 }
