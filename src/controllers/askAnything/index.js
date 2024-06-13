@@ -18,14 +18,9 @@ const { getMessagesFromContext } = require("../../services/message.service")
 const { getRefineModal } = require("../../utils/blocks/askAnything/refineBlocks")
 const SentryService = require("../../services/sentry.service")
 
-function getRefineInitialValues({ pm }) {
+function getRefineInitialValues(pm) {
   const previousData = JSON.parse(pm?.aaaMeta?.refine || "{}")
-
-  const initialScope = previousData?.refineStyle || ""
-  const initialTone = previousData?.refineTone || ""
-  const initialText = previousData?.refineText || ""
-
-  return { initialScope, initialTone, initialText }
+  return { initialScope: previousData?.refineStyle || "", initialTone: previousData?.refineTone || "" }
 }
 
 const createMetaDataAndShowModal = async ({ userId, channel, pm, trigger_id, client }) => {
@@ -135,9 +130,9 @@ async function aaaMainOptionSelected({ ack, view, body, logger, client }) {
     }
 
     if (selectedOption === SelectedOption.REFINE) {
-      const { initialScope, initialTone, initialText } = getRefineInitialValues({ pm })
+      const { initialScope, initialTone } = getRefineInitialValues(pm)
 
-      const updatedView = getRefineModal({ private_metadata, initialScope, initialTone, initialText })
+      const updatedView = getRefineModal({ private_metadata, initialScope, initialTone })
 
       SentryService.captureMessage("navigating to refine modal")
       await ack({ response_action: "update", view: updatedView })

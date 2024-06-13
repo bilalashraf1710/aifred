@@ -102,6 +102,7 @@ const inputBlock = {
 function AARegisterRefineListeners(app) {
   app.view("refine_text_modal", refine.refineTextView)
   app.action("refine_again_text_button", refine.refineAgainActionDispatch)
+  app.view({ callback_id: "aaa_result_modal", type: "view_closed" }, refine.clearRefineText)
 }
 
 /**
