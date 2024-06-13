@@ -246,7 +246,7 @@ async function updateAction({ ack, view, context, client, logger }) {
     Mixpanel.track("publishing new home view after updating custom action")
     await publishHomeView(context.userId, client)
   } catch (e) {
-    logger.info("Home updateAction - Error: ", e)
+    logger.warn("Home updateAction - Error: ", e)
     SentryService.captureException("Home updateAction - Error:", e)
     Mixpanel.track("Error", { message: `Home updateAction - Error:  ${e}` })
   }

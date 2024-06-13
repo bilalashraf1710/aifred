@@ -17,6 +17,7 @@ const summarize = require("./src/controllers/askAnything/summarize.controller")
 const askAnything = require("./src/controllers/askAnything")
 const refine = require("./src/controllers/refine.controller")
 const SentryService = require("./src/services/sentry.service")
+const { customLogger } = require("./src/services/customLogger.service")
 
 const isOffline = process.env.IS_OFFLINE === "true"
 
@@ -69,6 +70,7 @@ const app = new App({
   receiver,
   logLevel: LogLevel[process.env.LOG_LEVEL] || LogLevel.WARN,
   signingSecret: process.env.SLACK_SIGNING_SECRET,
+  logger: customLogger,
 })
 
 registerChatListeners(app)
@@ -260,7 +262,7 @@ async function acknowledge({ ack, body, logger }) {
     SentryService.captureEventWrapper({ message: "Just acknowledging the event", section: "acknowledge", userId: body.user.id })
     await ack()
   } catch (e) {
-    logger.warn(` Error Occurred - acknowledge:   `, e, body)
+    logger.warn(` Error Occurred - acknowledge:   `, e)
     Mixpanel.track("Error", { message: `Error Occurred - acknowledge:   ${e}` })
     SentryService.captureException("Error Occurred - acknowledge:   ", e)
   }
