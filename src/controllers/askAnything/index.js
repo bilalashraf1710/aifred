@@ -175,8 +175,8 @@ async function aaaSendAsMeAifred({ ack, view, client, context, body, logger }) {
     const { sentiment, element, sendingOption, pm } = extractValues(view)
 
     logEvents(user)
-    await processSentiment({ sentiment, context, pm, blocks: body.view.blocks, ack })
-
+    const hasBug = await processSentiment({ sentiment, context, pm, blocks: body.view.blocks, ack })
+    if (hasBug) return
     await ack()
     await processMessage({ element, sendingOption, user, token: context.userToken, pm, client })
   } catch (e) {
@@ -248,10 +248,7 @@ async function aaaBugReportResponse({ ack, view, context, logger, client }) {
       temporary_flag: shouldShareTemporarilyFlag,
     }
 
-    if (shouldShareTemporarilyFlag) {
-      const result = await getMessagesFromContext({ client, token: context.userToken, private_metadata })
-      reportEvent.context = result.flat(2)
-    }
+    if (shouldShareTemporarilyFlag) reportEvent.context = await getRequestContext({ private_metadata, client, token: context.userToken })
 
     SentryService.captureMessage("sending bug report to cloud watch")
     await cloudWatch.sendEvent("bugs", reportEvent)
@@ -259,6 +256,14 @@ async function aaaBugReportResponse({ ack, view, context, logger, client }) {
     logger.warn("aaaBugReportResponse - Error:", e)
     SentryService.captureException("aaa - aaaBugReportResponse", e)
   }
+}
+
+const getRequestContext = async ({ private_metadata, client, token }) => {
+  if (private_metadata.selectedOption === SelectedOption.REFINE) return private_metadata.aaaMeta.refineText
+  if (private_metadata.selectedOption === SelectedOption.TRANSLATE && private_metadata.isFreeText) return private_metadata.freeText
+
+  const result = await getMessagesFromContext({ client, token, private_metadata })
+  return result
 }
 
 async function aaaBackToChannelSelect({ ack, body, client }) {
@@ -398,11 +403,12 @@ const processSentiment = async ({ sentiment, context, pm, blocks, ack }) => {
   })
 
   const private_metadata = JSON.stringify({ ...pm, sentimentId: id })
-  if (sentiment === Sentiments.BUG) {
+  const hasBug = sentiment === Sentiments.BUG
+  if (hasBug) {
     const view = getReportModal(private_metadata)
     await ack({ response_action: "update", view })
 
-    return
+    return hasBug
   }
 }
 
