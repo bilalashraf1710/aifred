@@ -35,7 +35,7 @@ provider:
             - "dynamodb:Query"
             - "dynamodb:Scan"
           Resource:
-            - "arn:aws:dynamodb:${aws:region}:${aws:accountId}:table/${env:DYNAMO_TABLE_NAME}"
+            - "arn:aws:dynamodb:${aws:region}:${aws:accountId}:table/AppData-${env:ENV_NAME}"
             - "arn:aws:dynamodb:${aws:region}:${aws:accountId}:table/AskSentiments-${env:ENV_NAME}"
 
 plugins:
@@ -102,7 +102,7 @@ resources: # CloudFormation template syntax
     AppData:
       Type: AWS::DynamoDB::Table
       Properties:
-        TableName: "AskSentiments-${env:ENV_NAME}"
+        TableName: "AppData-${env:ENV_NAME}"
         AttributeDefinitions:
           - AttributeName: entityType
             AttributeType: S
@@ -127,7 +127,7 @@ resources: # CloudFormation template syntax
     AifredAskSentiments:
       Type: AWS::DynamoDB::Table
       Properties:
-        TableName: "Users-${env:ENV_NAME}"
+        TableName: "AskSentiments-${env:ENV_NAME}"
         AttributeDefinitions:
           - AttributeName: userId
             AttributeType: S

@@ -107,7 +107,7 @@ async function aaaMainOptionSelected({ ack, view, body, logger, client }) {
   try {
     SentryService.captureEventWrapper({
       userId: body.user.id,
-      section: "view - aaa - flow selected",
+      section: "view",
       message: "aaa - main option selected",
     })
 
@@ -152,7 +152,7 @@ async function aaaMainOptionSelected({ ack, view, body, logger, client }) {
 async function goBackToMainScreen({ ack, body, client }) {
   try {
     await ack()
-    SentryService.captureEventWrapper({ userId: body.user.id, section: "action - 2nd screen - go back", message: "Go back to select flow" })
+    SentryService.captureEventWrapper({ userId: body.user.id, section: "action", message: "Go back to select flow" })
     const { private_metadata } = body.view
     const pm = JSON.parse(private_metadata)
 
@@ -192,7 +192,7 @@ async function aaaChannelSelectSubmission({ view, ack, logger, body, client, con
   try {
     SentryService.captureEventWrapper({
       userId: body.user.id,
-      section: "view - aaa - channel and message context selected",
+      section: "view",
       message: "aaa - channel and message context selected",
     })
     const values = view.state.values
@@ -232,7 +232,7 @@ async function aaaBugReportResponse({ ack, view, context, logger, client }) {
     await ack()
     SentryService.captureEventWrapper({
       userId: context.userId,
-      section: "view - aaa - bug reported",
+      section: "view",
       message: "aaa - bug reported for the generated response",
     })
     const private_metadata = JSON.parse(view.private_metadata) ?? {}
@@ -250,7 +250,7 @@ async function aaaBugReportResponse({ ack, view, context, logger, client }) {
 
     if (shouldShareTemporarilyFlag) reportEvent.context = await getRequestContext({ private_metadata, client, token: context.userToken })
 
-    SentryService.captureMessage("sending bug report to cloud watch")
+    SentryService.captureMessage("Bug Report", reportEvent)
     await cloudWatch.sendEvent("bugs", reportEvent)
   } catch (e) {
     logger.warn("aaaBugReportResponse - Error:", e)
@@ -271,7 +271,7 @@ async function aaaBackToChannelSelect({ ack, body, client }) {
     await ack()
     SentryService.captureEventWrapper({
       userId: body.user.id,
-      section: "action - aaa - go back to channel and message context selection",
+      section: "action",
       message: "aaa - go back to channel and message context selection",
     })
     const { private_metadata } = body.view
@@ -384,7 +384,7 @@ const extractValues = (view) => {
 const logEvents = (userId) => {
   SentryService.captureEventWrapper({
     userId,
-    section: "view - aaa - result modal (send)",
+    section: "view",
     message: "aaa - result modal (send)",
   })
   SentryService.captureMessage("result modal submitted. sending feedback, if any. Posting message if demanded")
