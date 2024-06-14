@@ -1,8 +1,6 @@
 const { Installation, InstallationStore, InstallationQuery } = require("@slack/oauth")
 const { Logger } = require("@slack/bolt")
 const { installationRepository } = require("../repositories/installation.repository")
-const SentryService = require("../services/sentry.service")
-const Mixpanel = require("../services/mixpanel.service")
 
 /**
  * @description Slack Bolt-compatible installation store backed by DynamoDB.
@@ -26,13 +24,11 @@ class DynamoDBInstallationStore {
       if (!installType) throw new Error("Failed saving installation data to installationStore")
 
       logger?.info(`Storing new ${isEnterpriseInstall ? "enterprise" : "team"} installation data for ${installType.id}`)
-      SentryService.captureEventWrapper({
+
+      logger?.info("", {
         message: `Storing new ${isEnterpriseInstall ? "enterprise" : "team"} installation data for ${installType.id}`,
         section: "installation installation data",
         userId: installType.id,
-      })
-      Mixpanel.track("installation installation data", {
-        message: `Storing new ${isEnterpriseInstall ? "enterprise" : "team"} installation data for ${installType.id}`,
       })
 
       return await installationRepository.put({
@@ -43,8 +39,6 @@ class DynamoDBInstallationStore {
       })
     } catch (e) {
       logger?.warn("DynamoDBInstallationStore - Error in storing installation data: ", e)
-      Mixpanel.track("Error", { message: `DynamoDBInstallationStore - Error in storing installation data: ${e}` })
-      SentryService.captureException("DynamoDBInstallationStore - Error in storing installation data:", e)
 
       throw e
     }
@@ -66,14 +60,11 @@ class DynamoDBInstallationStore {
 
       if (!id) throw new Error("Failed fetching installation")
 
-      logger?.info(`Fetching ${installationType} installation data for ${id}`)
-
-      SentryService.captureEventWrapper({
+      logger?.info("", {
         message: `Fetching ${installationType} installation data for ${id}`,
         section: "Fetching installation data",
         userId: id,
       })
-      Mixpanel.track("Fetching installation data", { message: `Fetching ${installationType} installation data for ${id}` })
 
       const items = await installationRepository.query({ entityType, id })
 
@@ -82,9 +73,7 @@ class DynamoDBInstallationStore {
       }
       return items[0].installationData
     } catch (e) {
-      logger?.info("DynamoDBInstallationStore - Error in fetching installation data: ", e)
-      Mixpanel.track("Error", { message: `DynamoDBInstallationStore - Error in fetching installation data: ${e}` })
-      SentryService.captureException("DynamoDBInstallationStore - Error in fetching installation data:", e)
+      logger?.warn("DynamoDBInstallationStore - Error in fetching installation data: ", e)
 
       throw e
     }
@@ -105,21 +94,14 @@ class DynamoDBInstallationStore {
 
       if (!id) throw new Error("Failed deleting installation")
 
-      logger?.info(`Deleting ${isEnterpriseInstall ? "enterprise" : "team"} installation data for ${id}`)
-      SentryService.captureEventWrapper({
+      logger?.info("", {
         message: `Deleting ${isEnterpriseInstall ? "enterprise" : "team"} installation data for ${id}`,
         section: "Deleting installation data",
         userId: id,
       })
-      Mixpanel.track("Deleting installation data", {
-        message: `Deleting ${isEnterpriseInstall ? "enterprise" : "team"} installation data for ${id}`,
-      })
-
       return await installationRepository.delete({ entityType, id })
     } catch (e) {
       logger?.warn("DynamoDBInstallationStore - Error in deleting installation data: ", e)
-      Mixpanel.track("Error", { message: `DynamoDBInstallationStore - Error in deleting installation data: ${e}` })
-      SentryService.captureException("DynamoDBInstallationStore - Error in deleting installation data:", e)
 
       throw e
     }

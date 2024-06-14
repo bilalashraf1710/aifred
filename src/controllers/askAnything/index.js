@@ -16,8 +16,6 @@ const { noActionBlock, getActionsModal } = require("../../utils/blocks/askAnythi
 const { getSummarizeBlock } = require("../../utils/blocks/askAnything/summarizeBlocks")
 const { getMessagesFromContext } = require("../../services/message.service")
 const { getRefineModal } = require("../../utils/blocks/askAnything/refineBlocks")
-const SentryService = require("../../services/sentry.service")
-const Mixpanel = require("../../services/mixpanel.service")
 
 function getRefineInitialValues(pm) {
   const previousData = JSON.parse(pm?.aaaMeta?.refine || "{}")
@@ -42,16 +40,16 @@ const createMetaDataAndShowModal = async ({ userId, channel, pm, trigger_id, cli
 async function aaaCommand({ ack, client, body, logger, command, context }) {
   try {
     await ack()
-    SentryService.captureEventWrapper({ message: "aaa command triggered", section: "command", userId: context.userId })
-    Mixpanel.track("command", { message: "aaa command triggered" })
+
+    logger.info("", { message: "aaa command triggered", section: "command", userId: context.userId })
 
     const channel = command.channel_id
     const pm = { type: AskAnythingType.COMMAND, channel }
     const { userId } = context
     const { trigger_id } = body
 
-    Mixpanel.track("navigating to aaa select main option")
-    SentryService.captureMessage("navigating to aaa select main option")
+    logger.info("", { message: "navigating to aaa select main option" })
+
     await createMetaDataAndShowModal({
       pm,
       userId,
@@ -60,8 +58,6 @@ async function aaaCommand({ ack, client, body, logger, command, context }) {
       trigger_id,
     })
   } catch (e) {
-    Mixpanel.track("Error", { message: `Error Occurred - aaa - aaaCommand: ${e}` })
-    SentryService.captureException("Error Occurred - aaa - aaaCommand", e)
     logger.warn("Error Occurred - aaa - aaaCommand", e)
   }
 }
@@ -72,8 +68,7 @@ async function aaaCommand({ ack, client, body, logger, command, context }) {
 async function aaaShortcut({ ack, client, body, shortcut, logger, context }) {
   try {
     await ack()
-    Mixpanel.track("shortcut", { message: "aaa shortcut triggered" })
-    SentryService.captureEventWrapper({ message: "aaa shortcut triggered", section: "shortcut", userId: context.userId })
+    logger.info("", { message: "aaa shortcut triggered", section: "shortcut", userId: context.userId })
 
     const channel = shortcut?.channel?.id
     let pm = { type: AskAnythingType.GLOBAL } // Default global command
@@ -91,8 +86,8 @@ async function aaaShortcut({ ack, client, body, shortcut, logger, context }) {
     const { userId } = context
     const { trigger_id } = shortcut
 
-    Mixpanel.track("navigating to aaa select main option")
-    SentryService.captureMessage("navigating to aaa select main option")
+    logger.info("", { message: "navigating to aaa select main option" })
+
     await createMetaDataAndShowModal({
       pm,
       userId,
@@ -102,8 +97,6 @@ async function aaaShortcut({ ack, client, body, shortcut, logger, context }) {
     })
   } catch (e) {
     logger.warn("Error Occurred - aaa aaaShortcut: ", e)
-    Mixpanel.track("Error", { message: `  Error Occurred - aaa aaaShortcut: ${e}` })
-    SentryService.captureException("Error Occurred - aaa aaaShortcut: ", e)
   }
 }
 
@@ -112,13 +105,11 @@ async function aaaShortcut({ ack, client, body, shortcut, logger, context }) {
  */
 async function aaaMainOptionSelected({ ack, view, body, logger, client }) {
   try {
-    Mixpanel.track("view - aaa - flow selected", { message: "aaa - main option selected" })
-    SentryService.captureEventWrapper({
+    logger.info("", {
       userId: body.user.id,
       section: "view - aaa - flow selected",
       message: "aaa - main option selected",
     })
-
     const selectedOption = view.state.values.aifred_features.aaa_radio_button_select.selected_option.value
     const pm = JSON.parse(view.private_metadata)
     const userId = body.user.id
@@ -132,8 +123,8 @@ async function aaaMainOptionSelected({ ack, view, body, logger, client }) {
     if (selectedOption === SelectedOption.CHAT) {
       await ack()
 
-      Mixpanel.track("posting an ephemeral message to initiate chat")
-      SentryService.captureMessage("posting an ephemeral message to initiate chat")
+      logger.info("", { message: "posting an ephemeral message to initiate chat" })
+
       await client.chat.postEphemeral({ user: userId, blocks: [chatMessageBlock], channel: userId })
       return
     }
@@ -143,41 +134,37 @@ async function aaaMainOptionSelected({ ack, view, body, logger, client }) {
 
       const updatedView = getRefineModal({ private_metadata, initialScope, initialTone })
 
-      Mixpanel.track("navigating to refine modal")
-      SentryService.captureMessage("navigating to refine modal")
+      logger.info("", { message: "navigating to refine modal" })
+
       await ack({ response_action: "update", view: updatedView })
       return
     }
 
     const updatedView = getChannelSelectBlock({ private_metadata, type: pm.type, selectedOption, showFreeText, metaMessageContext })
 
-    Mixpanel.track("navigating to channel select modal")
-    SentryService.captureMessage("navigating to channel select modal")
+    logger.info("", { message: "navigating to channel select modal" })
+
     await ack({ response_action: "update", view: updatedView })
   } catch (e) {
     logger.warn(" Error Occurred - aaa - aaaMainOptionSelected: ", e)
-    Mixpanel.track("Error", { message: `  Error Occurred - aaa - aaaMainOptionSelected:  ${e}` })
-    SentryService.captureException(" Error Occurred - aaa - aaaMainOptionSelected: ", e)
   }
 }
 
-async function goBackToMainScreen({ ack, body, client }) {
+async function goBackToMainScreen({ ack, body, client, logger }) {
   try {
     await ack()
-    SentryService.captureEventWrapper({ userId: body.user.id, section: "action - 2nd screen - go back", message: "Go back to select flow" })
-    Mixpanel.track("action - 2nd screen - go back", { message: "Go back to select flow" })
+    logger.info("", { userId: body.user.id, section: "action - 2nd screen - go back", message: "Go back to select flow" })
+
     const { private_metadata } = body.view
     const pm = JSON.parse(private_metadata)
 
     const updatedView = getAskAnythingModal({ private_metadata, defaultOption: pm.selectedOption })
 
-    SentryService.captureMessage("navigating to aaa select main option")
-    Mixpanel.track("navigating to aaa select main option")
+    logger.info("", { message: "navigating to aaa select main option" })
+
     await client.views.update({ external_id: body.view.external_id, view: updatedView })
   } catch (e) {
-    console.log("\n\n Error Occurred - aaa - goBackToMainScreen: ", e)
-    Mixpanel.track("Error", { message: ` Error Occurred - aaa - goBackToMainScreen:  ${e}` })
-    SentryService.captureException("Error Occurred - aaa - goBackToMainScreen: ", e)
+    logger.warn("\n\n Error Occurred - aaa - goBackToMainScreen: ", e)
   }
 }
 
@@ -186,26 +173,24 @@ async function goBackToMainScreen({ ack, body, client }) {
  */
 async function aaaSendAsMeAifred({ ack, view, client, context, body, logger }) {
   try {
-    Mixpanel.track("view - aaa - result modal (send)", { message: "aaa - result modal (send)" })
-    SentryService.captureEventWrapper({
+    logger.info("", {
       userId: body.user.id,
       section: "view - aaa - result modal (send)",
       message: "aaa - result modal (send)",
     })
-    Mixpanel.track("result modal submitted. sending feedback, if any. Posting message, if demanded")
-    SentryService.captureMessage("result modal submitted. sending feedback, if any. Posting message, if demanded")
+
+    logger.info("", { message: "result modal submitted. sending feedback, if any. Posting message, if demanded" })
+
     const user = body.user.id
     const { sentiment, element, sendingOption, pm } = extractValues(view)
 
-    logEvents(user)
+    logEvents(user, logger)
     await processSentiment({ sentiment, context, pm, blocks: body.view.blocks, ack })
 
     await ack()
     await processMessage({ element, sendingOption, user, token: context.userToken, pm, client })
   } catch (e) {
     logger.warn("Error Occurred - aaa - aaaSendAsMeAifred: ", e)
-    Mixpanel.track("Error", { message: ` Error Occurred - aaa - aaaSendAsMeAifred:  ${e}` })
-    SentryService.captureException("Error Occurred - aaa - aaaSendAsMeAifred: ", e)
   }
 }
 
@@ -214,12 +199,12 @@ async function aaaSendAsMeAifred({ ack, view, client, context, body, logger }) {
  */
 async function aaaChannelSelectSubmission({ view, ack, logger, body, client, context }) {
   try {
-    Mixpanel.track("view - aaa - channel and message context selected", { message: "aaa - channel and message context selected" })
-    SentryService.captureEventWrapper({
+    logger.info("", {
       userId: body.user.id,
       section: "view - aaa - channel and message context selected",
       message: "aaa - channel and message context selected",
     })
+
     const values = view.state.values
     let channel = values.channel_select.channel_select_action.selected_conversation
     const messageContext = values.message_context.message_context_action.selected_option.value
@@ -241,13 +226,11 @@ async function aaaChannelSelectSubmission({ view, ack, logger, body, client, con
     const updateView = await selectedOptionModal(pm.selectedOption, private_metadata, body.user.id)
     if (!updateView) throw new Error(`No modalView found for ${pm.selectedOption}`)
 
-    Mixpanel.track("navigating to desired modal after channel and message context selection")
-    SentryService.captureMessage("navigating to desired modal after channel and message context selection")
+    logger.info("", { message: "navigating to desired modal after channel and message context selection" })
+
     await ack({ response_action: "update", view: updateView })
   } catch (e) {
     logger.warn("Error Occurred - aaa - aaaChannelSelectSubmission:", e)
-    Mixpanel.track("Error", { message: ` Error Occurred - aaa - aaaChannelSelectSubmission:${e}` })
-    SentryService.captureException("Error Occurred - aaa - aaaChannelSelectSubmission:", e)
   }
 }
 
@@ -257,12 +240,13 @@ async function aaaChannelSelectSubmission({ view, ack, logger, body, client, con
 async function aaaBugReportResponse({ ack, view, context, logger, client }) {
   try {
     await ack()
-    Mixpanel.track("view - aaa - bug reported", { message: "aaa - bug reported for the generated response" })
-    SentryService.captureEventWrapper({
+
+    logger.info("", {
       userId: context.userId,
       section: "view - aaa - bug reported",
       message: "aaa - bug reported for the generated response",
     })
+
     const private_metadata = JSON.parse(view.private_metadata) ?? {}
 
     const values = view.state.values
@@ -281,27 +265,24 @@ async function aaaBugReportResponse({ ack, view, context, logger, client }) {
       reportEvent.context = result.flat(2)
     }
 
-    Mixpanel.track("sending bug report to cloud watch")
-    SentryService.captureMessage("sending bug report to cloud watch")
+    logger.info("", { message: "sending bug report to cloud watch" })
+
     await cloudWatch.sendEvent("bugs", reportEvent)
   } catch (e) {
     logger.warn("  Error Occurred - aaa - aaaBugReportResponse: ", e)
-    Mixpanel.track("Error", { message: `Error Occurred - aaa - aaaBugReportResponse:  ${e}` })
-    SentryService.captureException("Error Occurred - aaa - aaaBugReportResponse: ", e)
   }
 }
 
-async function aaaBackToChannelSelect({ ack, body, client }) {
+async function aaaBackToChannelSelect({ ack, body, client, logger }) {
   try {
     await ack()
-    Mixpanel.track("action - aaa - go back to channel and message context selection", {
-      message: "aaa - go back to channel and message context selection",
-    })
-    SentryService.captureEventWrapper({
+
+    logger.info("", {
       userId: body.user.id,
       section: "action - aaa - go back to channel and message context selection",
       message: "aaa - go back to channel and message context selection",
     })
+
     const { private_metadata } = body.view
     const { selectedOption, ...pm } = JSON.parse(private_metadata)
 
@@ -310,13 +291,11 @@ async function aaaBackToChannelSelect({ ack, body, client }) {
 
     const updatedView = getChannelSelectBlock({ private_metadata, type: pm.type, selectedOption, showFreeText, metaMessageContext })
 
-    Mixpanel.track("navigating to channel select modal")
-    SentryService.captureMessage("navigating to channel select modal")
+    logger.info("", { message: "navigating to channel select modal" })
+
     await client.views.update({ external_id: body.view.external_id, view: updatedView })
   } catch (e) {
-    console.log("\n\n Error Occurred - aaa - aaaBackToChannelSelect: ", e)
-    Mixpanel.track("Error", { message: `Error Occurred - aaa - aaaBackToChannelSelect: ${e}` })
-    SentryService.captureException("Error Occurred - aaa - aaaBackToChannelSelect:", e)
+    logger.warn("\n\n Error Occurred - aaa - aaaBackToChannelSelect: ", e)
   }
 }
 
@@ -411,13 +390,14 @@ const extractValues = (view) => {
   return { sentiment, element, sendingOption, pm }
 }
 
-const logEvents = (userId) => {
-  SentryService.captureEventWrapper({
+const logEvents = (userId, logger) => {
+  logger.info("", {
     userId,
     section: "view - aaa - result modal (send)",
     message: "aaa - result modal (send)",
   })
-  SentryService.captureMessage("result modal submitted. sending feedback, if any. Posting message if demanded")
+
+  logger.info("", { message: "result modal submitted. sending feedback, if any. Posting message if demanded" })
 }
 
 const processSentiment = async ({ sentiment, context, pm, blocks, ack }) => {

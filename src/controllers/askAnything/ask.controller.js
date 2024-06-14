@@ -6,18 +6,16 @@ const { getMessagesFromContext, getEmptyMessageFromContext } = require("../../se
 const { createRichText } = require("../../utils/askAifredAnything/index")
 const { performCommonExecution } = require(".")
 const requireText = require("require-text")
-const SentryService = require("../../services/sentry.service")
 const askInAskAnythingPrompt = requireText("../../assets/prompts/ask/askPrompt.txt", require)
-const Mixpanel = require("../../services/mixpanel.service")
 
 async function askFlowSubmission({ ack, view, client, logger, context, body }) {
   try {
-    Mixpanel.track("view - ask - result", { message: "Question sent to be answered" })
-    SentryService.captureEventWrapper({
+    logger.info("", {
       message: "Question sent to be answered",
       section: "view - ask - result",
       userId: body.user.id,
     })
+
     const question = view.state.values.question_input.question_input_action.value
 
     const pm = JSON.parse(view.private_metadata)
@@ -37,13 +35,11 @@ async function askFlowSubmission({ ack, view, client, logger, context, body }) {
 
     const updatedView = getAskResultModal(elements, private_metadata, pm.selectedOption)
 
-    Mixpanel.track("navigating to ask result modal")
-    SentryService.captureMessage("navigating to ask result modal")
+    logger.info("", { message: "navigating to ask result modal" })
+
     await client.views.update({ external_id, view: updatedView })
   } catch (e) {
     logger.warn("Error Occurred - aaa - askFlowSubmission: ", e)
-    Mixpanel.track("Error", { message: `Error Occurred - aaa - askFlowSubmission:  ${e}` })
-    SentryService.captureException("Error Occurred - aaa - askFlowSubmission: ", e)
   }
 }
 
@@ -65,51 +61,49 @@ async function getAskResponse(client, token, private_metadata) {
 /**
  * @param {SlackActionMiddlewareArgs & AllMiddlewareArgs} param
  */
-const askAgainActionDispatch = async ({ ack, body, client }) => {
+const askAgainActionDispatch = async ({ ack, body, client, logger }) => {
   try {
     await ack()
-    Mixpanel.track("action - ask - go back", { message: "going back to ask question once again" })
-    SentryService.captureEventWrapper({
+
+    logger.info("", {
       message: "going back to ask question once again",
       section: "action - ask - go back",
       userId: body.user.id,
     })
+
     const { private_metadata } = body.view
     const pm = JSON.parse(private_metadata)
 
     const view = getAskModal(private_metadata, pm.question)
 
-    Mixpanel.track("navigating to ask  modal")
-    SentryService.captureMessage("navigating to ask  modal")
+    logger.info("", { message: "navigating to ask  modal" })
+
     await client.views.update({ external_id: body.view.external_id, view })
   } catch (e) {
-    console.log("\n\n Error Occurred - aaa -  askAgainActionDispatch: ", e)
-    Mixpanel.track("Error", { message: `Error Occurred - aaa -  askAgainActionDispatch:  ${e}` })
-    SentryService.captureException("Error Occurred - aaa -  askAgainActionDispatch: ", e)
+    logger.warn("\n\n Error Occurred - aaa -  askAgainActionDispatch: ", e)
   }
 }
 
 /**
  * @param {SlackActionMiddlewareArgs & AllMiddlewareArgs} param
  */
-async function askChatActionDispatch({ ack, body, client }) {
+async function askChatActionDispatch({ ack, body, client, logger }) {
   try {
     await ack()
-    Mixpanel.track("action - ask - let's chat ", { message: "Let's chat button clicked in Ask flow" })
-    SentryService.captureEventWrapper({
+
+    logger.info("", {
       message: "Let's chat button clicked in Ask flow",
       section: "action - ask - let's chat ",
       userId: body.user.id,
     })
+
     const userId = body.user.id
 
-    Mixpanel.track("posting an ephemeral message to initiate chat")
-    SentryService.captureMessage("posting an ephemeral message to initiate chat")
+    logger.info("", { message: "posting an ephemeral message to initiate chat" })
+
     await client.chat.postEphemeral({ user: userId, blocks: [chatMessageBlock], channel: userId })
   } catch (e) {
-    console.log(" Error Occurred - aaa - askChatActionDispatch: ", e)
-    Mixpanel.track("Error", { message: `Error Occurred - aaa - askChatActionDispatch:  ${e}` })
-    SentryService.captureException("Error Occurred - aaa - askChatActionDispatch: ", e)
+    logger.warn(" Error Occurred - aaa - askChatActionDispatch: ", e)
   }
 }
 

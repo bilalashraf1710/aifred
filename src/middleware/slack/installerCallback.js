@@ -5,8 +5,7 @@ const { Request, Response } = require("express")
 const { userService } = require("../../services/user.service")
 const { planService } = require("../../services/plan.service")
 const { onboardingBlock } = require("../../utils/blocks/onboardBlocks")
-const SentryService = require("../../services/sentry.service")
-const Mixpanel = require("../../services/mixpanel.service")
+const { customLogger } = require("../../services/customLogger.service")
 
 /**
  * @param {Installation} installation
@@ -17,12 +16,12 @@ const Mixpanel = require("../../services/mixpanel.service")
 async function success(installation, _installOptions, _req, res) {
   const userId = installation.user.id
   const client = new WebClient(installation.bot?.token)
-  SentryService.captureEventWrapper({
+
+  customLogger.info("", {
     message: "Al-fred Installation has been successful",
     section: "installation success",
     userId: installation.user.id,
   })
-  Mixpanel.track("installation success", { message: "Al-fred Installation has been successful" })
 
   try {
     const { user } = await client.users.info({ user: userId })
@@ -50,12 +49,13 @@ async function success(installation, _installOptions, _req, res) {
   } catch (e) {
     if (e.message === "User Already Exists") {
       // return res.send("successful!")
-      Mixpanel.track("Error", { message: `Error Occurred - Installation success Message ${e}` })
-      SentryService.captureException("Error Occurred - Installation success Message", e)
+
+      customLogger.warn("Error Occurred - Installation success Message", e)
+
       return defaultCallbackSuccess(installation, _installOptions, _req, res)
     }
-    Mixpanel.track("Error", { message: `Error Occurred - Installation success Message - Error in saving user data ${e}` })
-    SentryService.captureException("Error Occurred - Installation success Message - Error in saving user data", e)
+
+    customLogger.warn("Error Occurred - Installation success Message - Error in saving user data", e)
 
     console.log("Error in saving user data", e)
     return res.send("failure")

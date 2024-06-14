@@ -5,8 +5,6 @@ const installer = require("./src/middleware/slack/installerCallback")
 const { expressApp } = require("./src/customRouter")
 const { useInteractionMiddleware } = require("./src/middleware/interaction.middleware")
 const { messageMiddlewares, noUpdateMessage, noDeleteMessagesByBot } = require("./src/middleware/message.middleware")
-const Mixpanel = require("./src/services/mixpanel.service")
-
 const ask = require("./src/controllers/askAnything/ask.controller")
 const chat = require("./src/controllers/chat.controller")
 const home = require("./src/controllers/home.controller")
@@ -16,7 +14,6 @@ const translate = require("./src/controllers/askAnything/translation.controller"
 const summarize = require("./src/controllers/askAnything/summarize.controller")
 const askAnything = require("./src/controllers/askAnything")
 const refine = require("./src/controllers/refine.controller")
-const SentryService = require("./src/services/sentry.service")
 const { customLogger } = require("./src/services/customLogger.service")
 
 const isOffline = process.env.IS_OFFLINE === "true"
@@ -235,12 +232,9 @@ function registerAskAnythingListeners(app) {
  */
 async function acknowledge({ ack, body, logger }) {
   try {
-    Mixpanel.track("acknowledge", { message: "Just acknowledging the event" })
-    SentryService.captureEventWrapper({ message: "Just acknowledging the event", section: "acknowledge", userId: body.user.id })
+    logger.info("", { message: "Just acknowledging the event", section: "acknowledge", userId: body.user.id })
     await ack()
   } catch (e) {
-    logger.warn(` Error Occurred - acknowledge:   `, e)
-    Mixpanel.track("Error", { message: `Error Occurred - acknowledge:   ${e}` })
-    SentryService.captureException("Error Occurred - acknowledge:   ", e)
+    logger.warn(` Error Occurred - acknowledge: `, e)
   }
 }
