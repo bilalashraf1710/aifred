@@ -161,8 +161,8 @@ function registerChatListeners(app) {
   app.message("", ...messageMiddlewares, useInteractionMiddleware, chat.chatWithAIfred)
   app.event("app_mention", ...messageMiddlewares, useInteractionMiddleware, chat.chatWithAIfred)
 
-  app.shortcut("action_aifred_chat", chat.chatWithAIfredShortcut)
-  app.view(/chat_with_aifred_modal/, chat.chatWithAIfredView)
+  // app.shortcut("action_aifred_chat", chat.chatWithAIfredShortcut)
+  // app.view(/chat_with_aifred_modal/, chat.chatWithAIfredView)
 
   app.message(subtype("message_changed"), ...messageMiddlewares, noUpdateMessage, useInteractionMiddleware, chat.chatWithAIfredModify)
   app.message(subtype("message_deleted"), ...messageMiddlewares, noDeleteMessagesByBot, chat.chatWithAIfredDelete)
