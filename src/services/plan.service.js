@@ -20,7 +20,7 @@ class PlanService {
     const interactions = parseInt(product.metadata.credits)
     await planRepository.put({
       subscriptionId: subscription.id,
-      userId: slackId,
+      userId: slackId, // TODO teamId
       name: product.name?.toUpperCase(),
       startDate: getDateFromSeconds(subscription.current_period_start).toISOString(),
       endDate: getDateFromSeconds(subscription.current_period_end).toISOString(),
@@ -31,41 +31,41 @@ class PlanService {
     return subscription
   }
 
-  /**
-   * @param {object} event
-   * @returns {Promise<void>}
-   */
-  async updatePlanFromStripe(event) {
-    const subscriptionId = event.id
-    const userId = event.metadata.slackId
+  // /**
+  //  * @param {object} event
+  //  * @returns {Promise<void>}
+  //  */
+  // async updatePlanFromStripe(event) {
+  //   const subscriptionId = event.id
+  //   const userId = event.metadata.slackId
 
-    if (!userId) {
-      console.log("X No Metadata with SlackId available")
-      throw new Error("X No Metadata with SlackId available")
-    }
+  //   if (!userId) {
+  //     console.log("X No Metadata with SlackId available")
+  //     throw new Error("X No Metadata with SlackId available")
+  //   }
 
-    const isCancelled = event.cancel_at_period_end
+  //   const isCancelled = event.cancel_at_period_end
 
-    let item = {}
-    if (!!isCancelled) {
-      item = { status: "inactive" }
-    } else {
-      const product = await stripeService.getProduct(event.plan?.product)
+  //   let item = {}
+  //   if (!!isCancelled) {
+  //     item = { status: "inactive" }
+  //   } else {
+  //     const product = await stripeService.getProduct(event.plan?.product)
 
-      const interactions = parseInt(product.metadata.credits)
-      item = {
-        subscriptionId,
-        name: product.name,
-        interactions,
-        interactionsLeft: interactions,
-        startDate: getDateFromSeconds(event.current_period_start).toISOString(),
-        endDate: getDateFromSeconds(event.current_period_end).toISOString(),
-        status: event.status,
-      }
-    }
+  //     const interactions = parseInt(product.metadata.credits)
+  //     item = {
+  //       subscriptionId,
+  //       name: product.name,
+  //       interactions,
+  //       interactionsLeft: interactions,
+  //       startDate: getDateFromSeconds(event.current_period_start).toISOString(),
+  //       endDate: getDateFromSeconds(event.current_period_end).toISOString(),
+  //       status: event.status,
+  //     }
+  //   }
 
-    await planRepository.update({ userId }, item)
-  }
+  //   await planRepository.update({ userId }, item)
+  // }
 
   /**
    * @param {object} event
@@ -73,12 +73,12 @@ class PlanService {
    */
   async cancelPlanFromStripe(event) {
     try {
-      const userId = event.metadata?.slackId || event.subscription_details?.metadata.user
-      if (!userId) {
+      const teamId = event.metadata?.slackId || event.subscription_details?.metadata.user //TODO teamId
+      if (!teamId) {
         throw new Error("No userId in metadata")
       }
 
-      await planRepository.update({ userId }, { status: "inactive" })
+      await planRepository.update({ userId: teamId }, { status: "inactive" })
     } catch (error) {
       console.error(`❌ [PlanService] cancelPlanFromStripe - Error: `, error)
       throw error
@@ -94,12 +94,12 @@ class PlanService {
       const subscriptionId = event.subscription
       const subscription = await stripeService.getSubscription(subscriptionId)
 
-      const userId = subscription.metadata.slackId
-      if (!userId) {
+      const teamId = subscription.metadata.slackId
+      if (!teamId) {
         throw new Error("No userId in metadata")
       }
 
-      const plan = await planRepository.get({ userId })
+      const plan = await planRepository.get({ userId: teamId })
 
       const usedInteractions = plan.interactions - plan.interactionsLeft
       const isBillingPeriodEnd = new Date() > new Date(plan.endDate)
@@ -120,7 +120,7 @@ class PlanService {
         status: "active",
       }
 
-      await planRepository.update({ userId }, item)
+      await planRepository.update({ userId: teamId }, item)
     } catch (error) {
       console.error(`❌ [PlanService] invoicePaymentSucceededFromStripe - Error: `, error)
       throw error
@@ -130,8 +130,8 @@ class PlanService {
   /**
    * @param {string} userId
    */
-  async decrementPlanCredits(userId) {
-    return await planRepository.decrementCredits({ userId })
+  async decrementPlanCredits(teamId) {
+    return await planRepository.decrementCredits({ userId: teamId }) //TODO teamId
   }
 }
 

@@ -58,6 +58,7 @@ const receiver = new ExpressReceiver({
   scopes: SLACK_APP_SCOPES,
   installerOptions: {
     userScopes: USER_SCOPES,
+    directInstall: true,
     callbackOptions: { success: installer.success },
   },
   installationStore: isOffline ? new FileInstallationStore() : new DynamoDBInstallationStore(),
@@ -74,6 +75,17 @@ registerChatListeners(app)
 //registerAskListeners(app)
 registerHomeListeners(app)
 registerAskAnythingListeners(app)
+app.event("tokens_revoked", async ({ logger, context, payload }) => {
+  const store = new DynamoDBInstallationStore()
+  const { teamId } = context
+  let tokens = payload.tokens.oauth
+  //tokens = tokens.length > 0 ? tokens : payload.tokens.bot
+  const deletionPromises = tokens.map((userId) => {
+    return store.deleteInstallation(teamId, userId, logger)
+  })
+
+  await Promise.allSettled(deletionPromises)
+})
 
 module.exports = app
 

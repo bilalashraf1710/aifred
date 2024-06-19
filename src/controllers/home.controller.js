@@ -13,10 +13,10 @@ const {
 const { removePrefix } = require("../utils/utils")
 const { instructionRepository } = require("../repositories/instruction.repository")
 const { actionRepository } = require("../repositories/action.repository")
-const { userRepository } = require("../repositories/user.repository")
 const { stripeService } = require("../services/stripe.service")
 const { planRepository } = require("../repositories/plan.repository")
 const SentryService = require("../services/sentry.service")
+const { teamRepository } = require("../repositories/team.repository")
 
 const ACTION_UPDATE = "home_action_update_"
 const INSTRUCTION_UPDATE = "home_instruction_update_"
@@ -34,7 +34,8 @@ async function deleteCustomInstruction({ ack, view, context, client, logger }) {
     await instructionRepository.delete({ id: instructionId, userId: context.userId })
 
     SentryService.captureMessage("Publishing home view after deleting custom instruction")
-    await publishHomeView(context.userId, client)
+    const { userId, teamId } = context
+    await publishHomeView(teamId, userId, client)
   } catch (e) {
     logger.warn("Home deleteCustomInstruction - Error: ", e)
     SentryService.captureException("home - deleteCustomInstruction", e)
@@ -57,7 +58,8 @@ async function deleteCustomAction({ ack, context, view, client, logger }) {
     await actionRepository.delete({ id: actionId, userId: context.userId })
 
     SentryService.captureMessage("Publishing home view after deleting custom action")
-    await publishHomeView(context.userId, client)
+    const { userId, teamId } = context
+    await publishHomeView(teamId, userId, client)
   } catch (e) {
     logger.warn("Home deleteCustomAction - Error", e)
     SentryService.captureException("home - deleteCustomAction", e)
@@ -143,7 +145,8 @@ async function saveInstruction({ ack, view, context, client, logger }) {
     await instructionRepository.put({ userId: context.userId, instruction })
 
     SentryService.captureMessage("publishing new home view after saving custom instructions")
-    await publishHomeView(context.userId, client)
+    const { userId, teamId } = context
+    await publishHomeView(teamId, userId, client)
   } catch (e) {
     logger.warn("Home saveInstruction - Error: ", e)
     SentryService.captureException("home - saveInstruction", e)
@@ -166,7 +169,8 @@ async function saveAction({ ack, body, context, client, logger }) {
     await actionRepository.put({ userId: context.userId, name, description, prompt, outputFormat })
 
     SentryService.captureMessage("publishing new home view after saving custom action")
-    await publishHomeView(context.userId, client)
+    const { userId, teamId } = context
+    await publishHomeView(teamId, userId, client)
   } catch (e) {
     logger.warn("saveAction - Error: ", e)
     SentryService.captureException("home - saveAction", e)
@@ -187,7 +191,8 @@ async function updateInstruction({ ack, view, context, client, logger }) {
     await instructionRepository.update({ id: instructionId, userId: context.userId }, { instruction })
 
     SentryService.captureMessage("publishing new home view after updating custom instructions")
-    await publishHomeView(context.userId, client)
+    const { userId, teamId } = context
+    await publishHomeView(teamId, userId, client)
   } catch (e) {
     logger.warn("Home updateInstruction - Error: ", e)
     SentryService.captureException("home - updateInstruction", e)
@@ -212,7 +217,8 @@ async function updateAction({ ack, view, context, client, logger }) {
     await actionRepository.update({ id: actionId, userId: context.userId }, { name, description, prompt, outputFormat })
 
     SentryService.captureMessage("publishing new home view after updating custom action")
-    await publishHomeView(context.userId, client)
+    const { userId, teamId } = context
+    await publishHomeView(teamId, userId, client)
   } catch (e) {
     logger.info("Home updateAction - Error: ", e)
     SentryService.captureException("home - updateAction", e)
@@ -228,7 +234,8 @@ async function handleHomeOpen({ client, context, logger }) {
     SentryService.captureEventWrapper({ message: "Home Page Open", section: "event", userId: context.userId })
 
     SentryService.captureMessage("publishing new home view")
-    await publishHomeView(context.userId, client)
+    const { userId, teamId } = context
+    await publishHomeView(teamId, userId, client)
   } catch (e) {
     logger.warn("Home handleHomeOpen - Error: ", e)
     SentryService.captureException("home - handleHomeOpen", e)
@@ -238,10 +245,10 @@ async function handleHomeOpen({ client, context, logger }) {
  * @param {string} userId
  * @param {WebClient} client
  */
-async function publishHomeView(userId, client) {
-  const [user, plans, actions, instructions] = await Promise.all([
-    userRepository.get({ id: userId }),
-    planRepository.query({ userId }),
+async function publishHomeView(teamId, userId, client) {
+  const [team, plans, actions, instructions] = await Promise.all([
+    teamRepository.get({ id: teamId }),
+    planRepository.query({ userId: teamId }), //TODO teamId
     actionRepository.query({ userId }),
     instructionRepository.query({ userId }),
   ])
@@ -250,7 +257,7 @@ async function publishHomeView(userId, client) {
   const actionBlocks = getActionBlocks(actions)
   const instructionBlocks = getInstructionBlocks(instructions)
 
-  const session = await stripeService.createBillingSession(user.stripeId)
+  const session = await stripeService.createBillingSession(team.stripeId)
 
   const view = getHomeView(session.url, plans[0], actionBlocks, instructionBlocks)
   await client.views.publish({ user_id: userId, view })

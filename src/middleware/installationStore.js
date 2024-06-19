@@ -1,6 +1,7 @@
 const { Installation, InstallationStore, InstallationQuery } = require("@slack/oauth")
 const { Logger } = require("@slack/bolt")
 const { installationRepository } = require("../repositories/installation.repository")
+const { sendUnauthorizeMessage } = require("../utils/unauthorize.util")
 
 /**
  * @description Slack Bolt-compatible installation store backed by DynamoDB.
@@ -24,9 +25,17 @@ class DynamoDBInstallationStore {
       if (!installType) throw new Error("Failed saving installation data to installationStore")
 
       logger?.info(`Storing new ${isEnterpriseInstall ? "enterprise" : "team"} installation data for ${installType.id}`)
+      await installationRepository.put({
+        entityType,
+        id: installType.id,
+        userId: installation.user.id,
+        [dataType]: { name: installType.name },
+        installationData: installation,
+      })
       return await installationRepository.put({
         entityType,
         id: installType.id,
+        userId: installation.bot.userId,
         [dataType]: { name: installType.name },
         installationData: installation,
       })
@@ -47,16 +56,21 @@ class DynamoDBInstallationStore {
       const isEnterpriseInstall = installationQuery.isEnterpriseInstall && installationQuery.enterpriseId !== undefined
       const installationType = isEnterpriseInstall ? "enterprise" : "team"
 
-      const entityType = isEnterpriseInstall ? "ORG" : "TEAM"
+      // const entityType = isEnterpriseInstall ? "ORG" : "TEAM"
       const id = isEnterpriseInstall ? installationQuery.enterpriseId : installationQuery.teamId
 
       if (!id) throw new Error("Failed fetching installation")
 
       logger?.info(`Fetching ${installationType} installation data for ${id}`)
-      const items = await installationRepository.query({ entityType, id })
-
+      const { userId, conversationId } = installationQuery
+      const items = await installationRepository.query({ id, userId })
       if (!items.length) {
-        throw new Error(`Installation not found for ${installationType} ${id}`)
+        const items = await installationRepository.query({ id })
+        if (!items.length) {
+          throw new Error(`Installation not found for ${installationType} in the team ${id}`)
+        }
+        await sendUnauthorizeMessage(items[0].installationData)
+        throw new Error(`Installation not found for user ${userId} in the team ${id}`)
       }
       return items[0].installationData
     } catch (error) {
@@ -71,17 +85,17 @@ class DynamoDBInstallationStore {
    * @param {Logger?} logger
    * @returns {Promise<void>}
    */
-  async deleteInstallation(installationQuery, logger) {
+  async deleteInstallation(teamId, userId, logger) {
     try {
-      const isEnterpriseInstall = installationQuery.isEnterpriseInstall && installationQuery.enterpriseId !== undefined
+      // const isEnterpriseInstall = installationQuery.isEnterpriseInstall && installationQuery.enterpriseId !== undefined
 
-      const entityType = isEnterpriseInstall ? "ORG" : "TEAM"
-      const id = isEnterpriseInstall ? installationQuery.enterpriseId : installationQuery.teamId
+      // // const entityType = isEnterpriseInstall ? "ORG" : "TEAM"
+      // const id = isEnterpriseInstall ? installationQuery.enterpriseId : installationQuery.teamId
 
-      if (!id) throw new Error("Failed deleting installation")
+      if (!teamId) throw new Error("Failed deleting installation")
 
-      logger?.info(`Deleting ${isEnterpriseInstall ? "enterprise" : "team"} installation data for ${id}`)
-      return await installationRepository.delete({ entityType, id })
+      logger?.info(`Deleting installation data for ${teamId}`)
+      return await installationRepository.delete({ id: teamId, userId })
     } catch (error) {
       logger?.warn("DynamoDBInstallationStore - Error in deleting installation data:: ", error)
       throw error
