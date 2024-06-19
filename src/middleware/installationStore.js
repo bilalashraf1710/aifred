@@ -69,7 +69,7 @@ class DynamoDBInstallationStore {
         if (!items.length) {
           throw new Error(`Installation not found for ${installationType} in the team ${id}`)
         }
-        // await sendUnauthorizeMessage(items[0].installationData)
+        await sendUnauthorizeMessage(items[0].installationData, userId)
         throw new Error(`Installation not found for user ${userId} in the team ${id}`)
       }
       return items[0].installationData

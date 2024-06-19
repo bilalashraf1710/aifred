@@ -9,10 +9,10 @@ const { Logger } = require("@slack/bolt")
  * @param {Logger?} logger
  * @returns {Promise<void>}
  */
-const sendUnauthorizeMessage = async (installation) => {
+const sendUnauthorizeMessage = async (installation, userId) => {
   const client = new WebClient(installation.bot.token)
   const view = getUnauthorizeHomeView()
-  await client.views.publish({ user_id: installation.user.id, view })
+  await client.views.publish({ user_id: userId, view })
 }
 
 module.exports = { sendUnauthorizeMessage }
