@@ -151,17 +151,16 @@ function AARegisterCustomActionListeners(app) {
  * @param {App} app
  */
 function registerChatListeners(app) {
-  app.message("", useAuthMiddleware, ...messageMiddlewares, useInteractionMiddleware, chat.chatWithAIfred)
-  app.event("app_mention", useAuthMiddleware, ...messageMiddlewares, useInteractionMiddleware, chat.chatWithAIfred)
+  app.message("", ...messageMiddlewares, useAuthMiddleware, useInteractionMiddleware, chat.chatWithAIfred)
+  app.event("app_mention", ...messageMiddlewares, useAuthMiddleware, useInteractionMiddleware, chat.chatWithAIfred)
 
   // app.shortcut("action_aifred_chat", chat.chatWithAIfredShortcut)
   // app.view(/chat_with_aifred_modal/, chat.chatWithAIfredView)
 
   app.message(
     subtype("message_changed"),
-    useAuthMiddleware,
     ...messageMiddlewares,
-    noUpdateMessage,
+    useAuthMiddleware.noUpdateMessage,
     useInteractionMiddleware,
     chat.chatWithAIfredModify
   )

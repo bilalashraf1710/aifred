@@ -46,6 +46,26 @@ class DynamoDBInstallationStore {
 
   /**
    * @description Fetches installation details from DynamoDB - either ORG or TEAM entity type
+   * @param {string} id
+   * @param {Logger?} logger
+   * @returns {Promise<Installation>}
+   */
+  async fetchTeamInstallation(id, logger) {
+    try {
+      const items = await installationRepository.query({ id })
+      if (!items.length) {
+        throw new Error(`Installation not found for ${installationType} in the team ${id}`)
+      }
+      logger?.info(`Installation not found for user ${userId} in the team ${id}`)
+      return items[0].installationData
+    } catch (error) {
+      logger?.info("DynamoDBInstallationStore - Error in fetching installation data:: ", error)
+      throw error
+    }
+  }
+
+  /**
+   * @description Fetches installation details from DynamoDB - either ORG or TEAM entity type
    * @param {InstallationQuery<boolean>} installationQuery
    * @param {Logger?} logger
    * @returns {Promise<Installation>}
@@ -62,18 +82,13 @@ class DynamoDBInstallationStore {
       const { userId } = installationQuery
       if (!userId) {
         logger?.info(`Failed fetching user ${userId}`)
-        return
+        return await this.fetchTeamInstallation(id, logger)
       }
 
       logger?.info(`Fetching ${installationType} installation data for team ${id} and user ${userId}`)
       const items = await installationRepository.query({ id, userId })
       if (!items.length) {
-        const items = await installationRepository.query({ id })
-        if (!items.length) {
-          throw new Error(`Installation not found for ${inxstallationType} in the team ${id}`)
-        }
-        logger?.info(`Installation not found for user ${userId} in the team ${id}`)
-        return items[0].installationData
+        return await this.fetchTeamInstallation(id, logger)
       }
       return items[0].installationData
     } catch (error) {
