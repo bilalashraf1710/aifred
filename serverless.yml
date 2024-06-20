@@ -15,7 +15,7 @@ provider:
     SLACK_CLIENT_SECRET: ${env:SLACK_CLIENT_SECRET}
     SLACK_SIGNING_SECRET: ${env:SLACK_SIGNING_SECRET}
     SLACK_STATE_SECRET: ${env:SLACK_STATE_SECRET}
-    OPENAI_API_KEY: ${env:OPENAI_API_KEY}xw
+    OPENAI_API_KEY: ${env:OPENAI_API_KEY}
   iam:
     role:
       statements:
