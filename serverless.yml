@@ -37,6 +37,12 @@ provider:
           Resource:
             - "arn:aws:dynamodb:${aws:region}:${aws:accountId}:table/AppData-${env:ENV_NAME}"
             - "arn:aws:dynamodb:${aws:region}:${aws:accountId}:table/AskSentiments-${env:ENV_NAME}"
+            - "arn:aws:dynamodb:${aws:region}:${aws:accountId}:table/Users-${env:ENV_NAME}"
+            - "arn:aws:dynamodb:${aws:region}:${aws:accountId}:table/Teams-${env:ENV_NAME}"
+            - "arn:aws:dynamodb:${aws:region}:${aws:accountId}:table/Plans-${env:ENV_NAME}"
+            - "arn:aws:dynamodb:${aws:region}:${aws:accountId}:table/Instructions-${env:ENV_NAME}"
+            - "arn:aws:dynamodb:${aws:region}:${aws:accountId}:table/Actions-${env:ENV_NAME}"
+            - "arn:aws:dynamodb:${aws:region}:${aws:accountId}:table/AAAMeta-${env:ENV_NAME}"
 
 plugins:
   - serverless-better-credentials
