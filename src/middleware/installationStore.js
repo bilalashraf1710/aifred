@@ -60,6 +60,11 @@ class DynamoDBInstallationStore {
 
       if (!id) throw new Error("Failed fetching installation")
       const { userId } = installationQuery
+      if (!userId) {
+        logger?.info(`Failed fetching user ${userId}`)
+        return
+      }
+
       logger?.info(`Fetching ${installationType} installation data for team ${id} and user ${userId}`)
       const items = await installationRepository.query({ id, userId })
       if (!items.length) {
@@ -67,10 +72,8 @@ class DynamoDBInstallationStore {
         if (!items.length) {
           throw new Error(`Installation not found for ${inxstallationType} in the team ${id}`)
         }
-        //await sendUnauthorizeMessage(items[0].installationData, userId)
         logger?.info(`Installation not found for user ${userId} in the team ${id}`)
         return items[0].installationData
-        //throw new Error(`Installation not found for user ${userId} in the team ${id}`)
       }
       return items[0].installationData
     } catch (error) {
