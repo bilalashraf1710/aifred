@@ -13,7 +13,7 @@ async function chatWithAIfred({ event, logger, context, client }) {
       section: "message",
       userId: context.userId,
     })
-    logger.info("ChatWithAIfred - chatting with bot", event)
+    logger.info("ChatWithAIfred - chatting with bot")
 
     const { text, channel, ts, thread_ts } = event
     const thread = thread_ts || ts
@@ -30,7 +30,7 @@ async function chatWithAIfred({ event, logger, context, client }) {
  */
 async function chatWithAIfredModify({ event, client, logger, context }) {
   try {
-    logger.info("chatWithAIfredModify - Updating a chat message", event)
+    logger.info("chatWithAIfredModify - Updating a chat message")
     SentryService.captureEventWrapper({
       message: "Updating a chat message",
       section: "message",

@@ -3,7 +3,7 @@ const { FileInstallationStore } = require("@slack/oauth")
 const { DynamoDBInstallationStore } = require("./src/middleware/installationStore")
 const installer = require("./src/middleware/slack/installerCallback")
 const { expressApp } = require("./src/customRouter")
-const { useInteractionMiddleware } = require("./src/middleware/interaction.middleware")
+const { useInteractionMiddleware, useAuthMiddleware } = require("./src/middleware/interaction.middleware")
 const { messageMiddlewares, noUpdateMessage, noDeleteMessagesByBot } = require("./src/middleware/message.middleware")
 
 const ask = require("./src/controllers/askAnything/ask.controller")
@@ -77,36 +77,17 @@ registerHomeListeners(app)
 registerAskAnythingListeners(app)
 app.event("tokens_revoked", async ({ logger, context, payload }) => {
   const store = new DynamoDBInstallationStore()
-  const { teamId } = context
+  const id = context.isEnterpriseInstall ? context.enterpriseId : context.teamId
   let tokens = payload.tokens.oauth
   //tokens = tokens.length > 0 ? tokens : payload.tokens.bot
   const deletionPromises = tokens.map((userId) => {
-    return store.deleteInstallation(teamId, userId, logger)
+    return store.deleteInstallation(id, userId, logger)
   })
 
   await Promise.allSettled(deletionPromises)
 })
 
 module.exports = app
-
-const inputBlock = {
-  type: "input",
-  block_id: "rich_text_block",
-  label: {
-    type: "plain_text",
-    text: "Refined Text",
-  },
-  element: {
-    type: "rich_text_input",
-    action_id: "rich_text_input_action",
-    initial_value: {
-      type: "rich_text",
-      elements: [],
-    },
-
-    focus_on_load: false,
-  },
-}
 
 /**
  * @param {App} app
@@ -170,8 +151,8 @@ function AARegisterCustomActionListeners(app) {
  * @param {App} app
  */
 function registerChatListeners(app) {
-  app.message("", ...messageMiddlewares, useInteractionMiddleware, chat.chatWithAIfred)
-  app.event("app_mention", ...messageMiddlewares, useInteractionMiddleware, chat.chatWithAIfred)
+  app.message("", ...messageMiddlewares, useAuthMiddleware, useInteractionMiddleware, chat.chatWithAIfred)
+  app.event("app_mention", ...messageMiddlewares, useAuthMiddleware, useInteractionMiddleware, chat.chatWithAIfred)
 
   // app.shortcut("action_aifred_chat", chat.chatWithAIfredShortcut)
   // app.view(/chat_with_aifred_modal/, chat.chatWithAIfredView)
@@ -215,8 +196,8 @@ function registerHomeListeners(app) {
  * @param {App} app
  */
 function registerAskAnythingListeners(app) {
-  app.command(/^\/ask_aifred_anything*/, useInteractionMiddleware, askAnything.aaaCommand)
-  app.shortcut(/^ask_alfred_anything_.*/, useInteractionMiddleware, askAnything.aaaShortcut)
+  app.command(/^\/ask_aifred_anything*/, useAuthMiddleware, useInteractionMiddleware, askAnything.aaaCommand)
+  app.shortcut(/^ask_alfred_anything_.*/, useAuthMiddleware, useInteractionMiddleware, askAnything.aaaShortcut)
   app.action("back_to_main_screen", askAnything.goBackToMainScreen)
 
   app.view("ask_aifred_anything", askAnything.aaaMainOptionSelected) // On First screen option submission
@@ -227,6 +208,7 @@ function registerAskAnythingListeners(app) {
   app.view("aaa_thinking_modal", acknowledge)
   app.action("feedback_action_action", acknowledge)
   app.action("aaa_radio_button_select", acknowledge)
+  app.action("aifred_quota_exceeded", acknowledge)
 
   app.action("back_to_channel_select", askAnything.aaaBackToChannelSelect)
 
