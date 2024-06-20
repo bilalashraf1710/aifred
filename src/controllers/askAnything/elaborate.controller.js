@@ -19,7 +19,7 @@ async function elaborateOptionsView({ ack, view, client, logger, context, body }
       userId: body.user.id,
     })
     const pm = JSON.parse(view.private_metadata)
-    const option = view.state.values.elaborate_options.elaborate_option_select.selected_option.value
+    const option = view.state.values.elaborate_options.acknowledgeable_elaborate_option_select.selected_option.value
     pm.aaaMeta.elaborate = option
 
     const { channelName, external_id } = await performCommonExecution({

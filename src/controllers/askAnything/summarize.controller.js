@@ -33,8 +33,8 @@ const summarizeSubmissionHandler = async ({ ack, view, client, context, body }) 
     const pm = JSON.parse(view.private_metadata)
     const token = context.userToken
 
-    const summaryType = view.state.values.summarize_options.summary_style.selected_option.value
-    const isDateIncluded = view.state.values.date_checkbox.additional_options.selected_options.length > 0 ? "Yes" : "No"
+    const summaryType = view.state.values.summarize_options.acknowledgeable_summary_style.selected_option.value
+    const isDateIncluded = view.state.values.date_checkbox.acknowledgeable_additional_options.selected_options.length > 0 ? "Yes" : "No"
 
     const summaryData = { summaryType, isDateIncluded }
     pm.aaaMeta.summary = JSON.stringify(summaryData)

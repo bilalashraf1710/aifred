@@ -78,7 +78,7 @@ const getAskAnythingModal = ({ private_metadata, defaultOption = "ask" }) => ({
         focus_on_load: false,
         initial_option: options.find((opt) => opt.value === defaultOption),
         options,
-        action_id: "aaa_radio_button_select",
+        action_id: "acknowledgeable_aaa_radio_button_select",
       },
     },
   ],
@@ -86,7 +86,7 @@ const getAskAnythingModal = ({ private_metadata, defaultOption = "ask" }) => ({
 
 const thinkingModal = {
   type: "modal",
-  callback_id: "aaa_thinking_modal",
+  callback_id: "acknowledgeable_aaa_thinking_modal",
   external_id: "thinking_external",
   title: { type: "plain_text", text: "Thinking ..." },
   close: { type: "plain_text", text: "Stop, Alfred." },
@@ -104,7 +104,7 @@ const thinkingModal = {
 
 const goingBackModal = {
   type: "modal",
-  callback_id: "aaa_thinking_modal",
+  callback_id: "acknowledgeable_aaa_thinking_modal",
   external_id: "going_back_modal",
   title: { type: "plain_text", text: "Going Back ..." },
   close: { type: "plain_text", text: "Stop, Alfred." },

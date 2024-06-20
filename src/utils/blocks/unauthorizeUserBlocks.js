@@ -12,7 +12,7 @@ const unauthorizeBlock = (message) => {
       text: { type: "mrkdwn", text: message },
       accessory: {
         type: "button",
-        action_id: "aifred_quota_exceeded",
+        action_id: "acknowledgeable_aifred_quota_exceeded",
         text: { type: "plain_text", text: "Authorize", emoji: true },
         url: `${process.env.BASE_URL}/slack/install`,
         style: "primary",

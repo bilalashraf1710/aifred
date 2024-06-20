@@ -103,8 +103,6 @@ function AARegisterRefineListeners(app) {
  */
 function AARegisterSummarizeListeners(app) {
   app.view("summarize_select", summarize.summarizeSubmissionHandler)
-  app.action("additional_options", acknowledge)
-  app.action("summary_style", acknowledge)
   app.action("change_style_text_button", summarize.changeSummaryStyleHandler)
 }
 
@@ -134,7 +132,6 @@ function AARegisterElaborateListeners(app) {
   app.view("elaborate_options_modal", elaborate.optionsView)
   app.action("elaborate_again", elaborate.againAction)
   app.action("elaborate_ask_question", elaborate.askQuestionAction)
-  app.action("elaborate_option_select", acknowledge)
 }
 
 /**
@@ -142,7 +139,6 @@ function AARegisterElaborateListeners(app) {
  */
 function AARegisterCustomActionListeners(app) {
   app.action("create_action_button", customActions.createNewAction)
-  app.action("list_actions", acknowledge)
   app.action("go_back_custom_action_result", customActions.goBackFromCustomActionResult)
   app.view("custom_action_selected", customActions.getCustomActionResult)
 }
@@ -181,7 +177,6 @@ function registerHomeListeners(app) {
   app.action("home_add_action_or_instruction", home.handleAddInstructionOrAction)
   app.action(/^home_edit_or_delete_action_/, home.handleEditOrDeleteAction)
   app.action(/^home_edit_or_delete_instruction_/, home.handleEditOrDeleteInstruction)
-  app.action("stripe_billing_session", acknowledge)
 
   app.view("home_action_save", home.saveAction)
   app.view(/^home_action_update_/, home.updateAction)
@@ -198,19 +193,18 @@ function registerHomeListeners(app) {
 function registerAskAnythingListeners(app) {
   app.command(/^\/ask_aifred_anything*/, useAuthMiddleware, useInteractionMiddleware, askAnything.aaaCommand)
   app.shortcut(/^ask_alfred_anything_.*/, useAuthMiddleware, useInteractionMiddleware, askAnything.aaaShortcut)
-  app.action("back_to_main_screen", askAnything.goBackToMainScreen)
 
   app.view("ask_aifred_anything", askAnything.aaaMainOptionSelected) // On First screen option submission
   app.view("aaa_channel_select", askAnything.aaaChannelSelectSubmission)
   app.view("aaa_result_modal", askAnything.aaaSendAsMeAifred)
   app.view("aaa_bug_report_modal", askAnything.aaaBugReportResponse) // On bug feedback submission
 
-  app.view("aaa_thinking_modal", acknowledge)
-  app.action("feedback_action_action", acknowledge)
-  app.action("aaa_radio_button_select", acknowledge)
-  app.action("aifred_quota_exceeded", acknowledge)
-
   app.action("back_to_channel_select", askAnything.aaaBackToChannelSelect)
+  app.action("back_to_main_screen", askAnything.goBackToMainScreen)
+
+  // acknowledge all acknowledgeable actions and views
+  app.action(/^acknowledgeable/i, acknowledge)
+  app.view(/^acknowledgeable/i, acknowledge)
 
   AARegisterTranslateListeners(app)
   AARegisterAskListeners(app)

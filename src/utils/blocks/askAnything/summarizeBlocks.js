@@ -65,7 +65,7 @@ const getSummarizeBlock = (private_metadata, initial_option = "tldr", isDateIncl
       accessory: {
         type: "radio_buttons",
         options,
-        action_id: "summary_style",
+        action_id: "acknowledgeable_summary_style",
         initial_option: initial_option ? options.find((opt) => opt.value === initial_option) : options[0],
       },
     },
@@ -80,7 +80,7 @@ const getSummarizeBlock = (private_metadata, initial_option = "tldr", isDateIncl
         type: "checkboxes",
         initial_options: isDateIncluded === "Yes" ? checkboxOptions : undefined,
         options: checkboxOptions,
-        action_id: "additional_options",
+        action_id: "acknowledgeable_additional_options",
       },
     },
     {

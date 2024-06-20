@@ -65,7 +65,7 @@ const getCustomActionResult = async ({ ack, view, body, client, context }) => {
       metaPayload: { messageContext: pm.messageContext || "" },
     })
 
-    const actionId = view.state.values.custom_action_list.list_actions.selected_option.value
+    const actionId = view.state.values.custom_action_list.acknowledgeable_list_actions.selected_option.value
     pm.customActionId = actionId
 
     const private_metadata = JSON.stringify(pm)
