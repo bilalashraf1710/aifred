@@ -204,7 +204,7 @@ function registerAskAnythingListeners(app) {
 
   // acknowledge all acknowledgeable actions and views
   app.action(/^acknowledgeable/i, acknowledge)
-  app.view(/^acknowledgeable/i, acknowledge)
+  app.view("aaa_thinking_modal", acknowledge)
 
   AARegisterTranslateListeners(app)
   AARegisterAskListeners(app)
