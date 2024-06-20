@@ -90,6 +90,7 @@ class DynamoDBInstallationStore {
       const items = await installationRepository.query({ id, userId })
       if (!items.length) {
         const data = await this.fetchTeamInstallation(id, logger)
+        console.log("Installation:", data)
         return data
       }
       return items[0].installationData
