@@ -237,18 +237,20 @@ async function aaaBugReportResponse({ ack, view, context, logger, client }) {
     })
     const private_metadata = JSON.parse(view.private_metadata) ?? {}
 
+    const userId = context.userId
     const values = view.state.values
     const message = values?.expected_result?.expected_result_input?.value
     const shouldShareTemporarilyFlag = values.should_share_temporarily.share_request_checkbox.selected_options.length > 0
     const reportEvent = {
-      userId: context.userId,
+      userId,
       sentimentId: private_metadata.sentimentId,
       selectedOption: private_metadata.selectedOption,
       message,
       temporary_flag: shouldShareTemporarilyFlag,
     }
 
-    if (shouldShareTemporarilyFlag) reportEvent.context = await getRequestContext({ private_metadata, client, token: context.userToken })
+    if (shouldShareTemporarilyFlag)
+      reportEvent.context = await getRequestContext({ private_metadata, client, token: context.userToken, userId })
 
     SentryService.captureMessage("Bug Report", reportEvent)
     await cloudWatch.sendEvent("bugs", reportEvent)
@@ -258,9 +260,13 @@ async function aaaBugReportResponse({ ack, view, context, logger, client }) {
   }
 }
 
-const getRequestContext = async ({ private_metadata, client, token }) => {
-  if (private_metadata.selectedOption === SelectedOption.REFINE) return private_metadata.aaaMeta.refineText
+const getRequestContext = async ({ private_metadata, client, token, userId }) => {
   if (private_metadata.selectedOption === SelectedOption.TRANSLATE && private_metadata.isFreeText) return private_metadata.freeText
+  if (private_metadata.selectedOption === SelectedOption.REFINE) {
+    const { refineText } = await aaaMetaRepository.get({ userId })
+    await aaaMetaRepository.update({ userId }, { refineText: "" })
+    return refineText
+  }
 
   const result = await getMessagesFromContext({ client, token, private_metadata })
   return result
