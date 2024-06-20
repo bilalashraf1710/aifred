@@ -30,6 +30,7 @@ class DynamoDBInstallationStore {
         userId: installation.user.id,
         [dataType]: { name: installType.name },
         installationData: installation,
+        createdAt: new Date().toISOString(),
       })
       return await installationRepository.put({
         entityType,
@@ -37,6 +38,7 @@ class DynamoDBInstallationStore {
         userId: installation.bot.userId,
         [dataType]: { name: installType.name },
         installationData: installation,
+        createdAt: new Date().toISOString(),
       })
     } catch (error) {
       logger?.warn("DynamoDBInstallationStore - Error in storing installation data: ", error)
@@ -90,7 +92,6 @@ class DynamoDBInstallationStore {
       const items = await installationRepository.query({ id, userId })
       if (!items.length) {
         const data = await this.fetchTeamInstallation(id, logger)
-        console.log("Installation:", data)
         return data
       }
       return items[0].installationData
