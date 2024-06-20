@@ -24,14 +24,44 @@ class DynamoDBInstallationStore {
       if (!installType) throw new Error("Failed saving installation data to installationStore")
 
       logger?.info(`Storing new ${isEnterpriseInstall ? "enterprise" : "team"} installation data for ${installType.id}`)
+      await installationRepository.put({
+        entityType,
+        id: installType.id,
+        userId: installation.user.id,
+        [dataType]: { name: installType.name },
+        installationData: installation,
+        createdAt: new Date().toISOString(),
+      })
       return await installationRepository.put({
         entityType,
         id: installType.id,
+        userId: installation.bot.userId,
         [dataType]: { name: installType.name },
         installationData: installation,
+        createdAt: new Date().toISOString(),
       })
     } catch (error) {
       logger?.warn("DynamoDBInstallationStore - Error in storing installation data: ", error)
+      throw error
+    }
+  }
+
+  /**
+   * @description Fetches installation details from DynamoDB - either ORG or TEAM entity type
+   * @param {string} id
+   * @param {Logger?} logger
+   * @returns {Promise<Installation>}
+   */
+  async fetchTeamInstallation(id, logger) {
+    try {
+      const items = await installationRepository.query({ id })
+      if (!items.length) {
+        throw new Error(`Installation not found for ${installationType} in the team ${id}`)
+      }
+      logger?.info(`Installation not found for user in the team ${id}`)
+      return items[0].installationData
+    } catch (error) {
+      logger?.info("DynamoDBInstallationStore - Error in fetching installation data:: ", error)
       throw error
     }
   }
@@ -47,16 +77,22 @@ class DynamoDBInstallationStore {
       const isEnterpriseInstall = installationQuery.isEnterpriseInstall && installationQuery.enterpriseId !== undefined
       const installationType = isEnterpriseInstall ? "enterprise" : "team"
 
-      const entityType = isEnterpriseInstall ? "ORG" : "TEAM"
+      // const entityType = isEnterpriseInstall ? "ORG" : "TEAM"
       const id = isEnterpriseInstall ? installationQuery.enterpriseId : installationQuery.teamId
 
       if (!id) throw new Error("Failed fetching installation")
+      const { userId } = installationQuery
+      if (!userId) {
+        logger?.info(`Failed fetching user ${userId}`)
+        const data = await this.fetchTeamInstallation(id, logger)
+        return data
+      }
 
-      logger?.info(`Fetching ${installationType} installation data for ${id}`)
-      const items = await installationRepository.query({ entityType, id })
-
+      logger?.info(`Fetching ${installationType} installation data for team ${id} and user ${userId}`)
+      const items = await installationRepository.query({ id, userId })
       if (!items.length) {
-        throw new Error(`Installation not found for ${installationType} ${id}`)
+        const data = await this.fetchTeamInstallation(id, logger)
+        return data
       }
       return items[0].installationData
     } catch (error) {
@@ -71,17 +107,17 @@ class DynamoDBInstallationStore {
    * @param {Logger?} logger
    * @returns {Promise<void>}
    */
-  async deleteInstallation(installationQuery, logger) {
+  async deleteInstallation(id, userId, logger) {
     try {
-      const isEnterpriseInstall = installationQuery.isEnterpriseInstall && installationQuery.enterpriseId !== undefined
+      // const isEnterpriseInstall = installationQuery.isEnterpriseInstall && installationQuery.enterpriseId !== undefined
 
-      const entityType = isEnterpriseInstall ? "ORG" : "TEAM"
-      const id = isEnterpriseInstall ? installationQuery.enterpriseId : installationQuery.teamId
+      // // const entityType = isEnterpriseInstall ? "ORG" : "TEAM"
+      // const id = isEnterpriseInstall ? installationQuery.enterpriseId : installationQuery.teamId
 
       if (!id) throw new Error("Failed deleting installation")
 
-      logger?.info(`Deleting ${isEnterpriseInstall ? "enterprise" : "team"} installation data for ${id}`)
-      return await installationRepository.delete({ entityType, id })
+      logger?.info(`Deleting installation data for ${id}`)
+      return await installationRepository.delete({ id, userId })
     } catch (error) {
       logger?.warn("DynamoDBInstallationStore - Error in deleting installation data:: ", error)
       throw error

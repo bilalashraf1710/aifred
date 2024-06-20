@@ -13,7 +13,7 @@ async function askFlowSubmission({ ack, view, client, logger, context, body }) {
   try {
     SentryService.captureEventWrapper({
       message: "Question sent to be answered",
-      section: "view - ask - result",
+      section: "view",
       userId: body.user.id,
     })
     const question = view.state.values.question_input.question_input_action.value
@@ -66,7 +66,7 @@ const askAgainActionDispatch = async ({ ack, body, client }) => {
     await ack()
     SentryService.captureEventWrapper({
       message: "going back to ask question once again",
-      section: "action - ask - go back",
+      section: "action",
       userId: body.user.id,
     })
     const { private_metadata } = body.view
@@ -90,7 +90,7 @@ async function askChatActionDispatch({ ack, body, client }) {
     await ack()
     SentryService.captureEventWrapper({
       message: "Let's chat button clicked in Ask flow",
-      section: "action - ask - let's chat ",
+      section: "action",
       userId: body.user.id,
     })
     const userId = body.user.id

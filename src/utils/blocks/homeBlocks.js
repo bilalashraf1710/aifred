@@ -43,7 +43,7 @@ const getHomeView = (stripe, plan, actionBlockKit, instructionBlockKit) => {
             text: { type: "plain_text", text: "Manage Plan", emoji: true },
             value: "details",
             url: stripe,
-            action_id: "stripe_billing_session",
+            action_id: "acknowledgeable_stripe_billing_session",
           },
         ],
       },
@@ -406,6 +406,35 @@ const getInstructionBlocks = (instructions) => {
 //   }
 // }
 
+const getUnauthorizeHomeView = () => {
+  return {
+    type: "home",
+    blocks: [
+      { type: "header", text: { type: "plain_text", text: "Hi :wave: I'm Alfred, your AI-butler", emoji: true } },
+      {
+        type: "section",
+        text: {
+          type: "mrkdwn",
+          text: "This is where you can tweak me, switch up your plan for extra credits each month, toss in some fresh tones or instructions, and a bunch more.\n\nTo get me going, just holler *Alfred* out loud or (even better) hit the Slack Shortcut or Command *Ask Alfred Anything*.",
+        },
+      },
+      { type: "divider" },
+      {
+        type: "actions",
+        elements: [
+          {
+            type: "button",
+            text: { type: "plain_text", text: "Authorize", emoji: true },
+            value: "details",
+            url: `${process.env.BASE_URL}/slack/install`,
+            action_id: "acknowledgeable_stripe_billing_session",
+          },
+        ],
+      },
+    ],
+  }
+}
+
 module.exports = {
   getHomeView,
   getActionBlocks,
@@ -414,4 +443,5 @@ module.exports = {
   getInstructionView,
   getDeleteInstructionView,
   getDeleteActionView,
+  getUnauthorizeHomeView,
 }

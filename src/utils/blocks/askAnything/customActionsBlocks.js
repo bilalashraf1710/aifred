@@ -85,7 +85,7 @@ const getActionsModal = ({ actions, private_metadata, defaultOption }) => {
           type: "radio_buttons",
           options,
           initial_option: options.find((opt) => opt.value === defaultOption),
-          action_id: "list_actions",
+          action_id: "acknowledgeable_list_actions",
         },
       },
       {

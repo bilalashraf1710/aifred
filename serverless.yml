@@ -35,8 +35,14 @@ provider:
             - "dynamodb:Query"
             - "dynamodb:Scan"
           Resource:
-            - "arn:aws:dynamodb:${aws:region}:${aws:accountId}:table/${env:DYNAMO_TABLE_NAME}"
+            - "arn:aws:dynamodb:${aws:region}:${aws:accountId}:table/AppData-${env:ENV_NAME}"
             - "arn:aws:dynamodb:${aws:region}:${aws:accountId}:table/AskSentiments-${env:ENV_NAME}"
+            - "arn:aws:dynamodb:${aws:region}:${aws:accountId}:table/Users-${env:ENV_NAME}"
+            - "arn:aws:dynamodb:${aws:region}:${aws:accountId}:table/Teams-${env:ENV_NAME}"
+            - "arn:aws:dynamodb:${aws:region}:${aws:accountId}:table/Plans-${env:ENV_NAME}"
+            - "arn:aws:dynamodb:${aws:region}:${aws:accountId}:table/Instructions-${env:ENV_NAME}"
+            - "arn:aws:dynamodb:${aws:region}:${aws:accountId}:table/Actions-${env:ENV_NAME}"
+            - "arn:aws:dynamodb:${aws:region}:${aws:accountId}:table/AAAMeta-${env:ENV_NAME}"
 
 plugins:
   - serverless-better-credentials
@@ -102,32 +108,22 @@ resources: # CloudFormation template syntax
     AppData:
       Type: AWS::DynamoDB::Table
       Properties:
-        TableName: "AskSentiments-${env:ENV_NAME}"
+        TableName: "AppData-${env:ENV_NAME}"
         AttributeDefinitions:
-          - AttributeName: entityType
-            AttributeType: S
           - AttributeName: id
             AttributeType: S
-          - AttributeName: orgID
+          - AttributeName: userId
             AttributeType: S
         KeySchema:
-          - AttributeName: entityType
-            KeyType: HASH
           - AttributeName: id
+            KeyType: HASH
+          - AttributeName: userId
             KeyType: RANGE
         BillingMode: PAY_PER_REQUEST
-        GlobalSecondaryIndexes:
-          - IndexName: OrganizationUsersIndex
-            KeySchema:
-              - AttributeName: orgID
-                KeyType: HASH
-            Projection:
-              ProjectionType: ALL
-
     AifredAskSentiments:
       Type: AWS::DynamoDB::Table
       Properties:
-        TableName: "Users-${env:ENV_NAME}"
+        TableName: "AskSentiments-${env:ENV_NAME}"
         AttributeDefinitions:
           - AttributeName: userId
             AttributeType: S
@@ -153,6 +149,18 @@ resources: # CloudFormation template syntax
       Type: AWS::DynamoDB::Table
       Properties:
         TableName: "Users-${env:ENV_NAME}"
+        AttributeDefinitions:
+          - AttributeName: id
+            AttributeType: S
+        KeySchema:
+          - AttributeName: id
+            KeyType: HASH
+        BillingMode: PAY_PER_REQUEST
+
+    Teams:
+      Type: AWS::DynamoDB::Table
+      Properties:
+        TableName: "Teams-${env:ENV_NAME}"
         AttributeDefinitions:
           - AttributeName: id
             AttributeType: S

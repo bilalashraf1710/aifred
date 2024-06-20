@@ -14,7 +14,7 @@ const createNewAction = async ({ ack, body, client }) => {
     await ack()
     SentryService.captureEventWrapper({
       message: "Create new action button clicked ",
-      section: "action - custom action - create new action",
+      section: "action",
       userId: body.user.id,
     })
     const external_id = body.view.external_id
@@ -33,7 +33,7 @@ const goBackFromCustomActionResult = async ({ ack, body, client }) => {
     await ack()
     SentryService.captureEventWrapper({
       message: "Going back to adjust options",
-      section: "action - custom actions - go back",
+      section: "action",
       userId: body.user.id,
     })
     const pm = JSON.parse(body.view.private_metadata)
@@ -51,7 +51,7 @@ const getCustomActionResult = async ({ ack, view, body, client, context }) => {
   try {
     SentryService.captureEventWrapper({
       message: "Processing data to show result",
-      section: "view - custom actions - result",
+      section: "view",
       userId: body.user.id,
     })
     const pm = JSON.parse(view.private_metadata)
@@ -65,7 +65,7 @@ const getCustomActionResult = async ({ ack, view, body, client, context }) => {
       metaPayload: { messageContext: pm.messageContext || "" },
     })
 
-    const actionId = view.state.values.custom_action_list.list_actions.selected_option.value
+    const actionId = view.state.values.custom_action_list.acknowledgeable_list_actions.selected_option.value
     pm.customActionId = actionId
 
     const private_metadata = JSON.stringify(pm)

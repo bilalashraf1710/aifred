@@ -66,7 +66,7 @@ function getElaborateOptionsModal(private_metadata, defaultOption = "decoder") {
           type: "radio_buttons",
           initial_option: options.find((opt) => opt.value === defaultOption),
           options,
-          action_id: "elaborate_option_select",
+          action_id: "acknowledgeable_elaborate_option_select",
         },
       },
       {

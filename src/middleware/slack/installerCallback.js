@@ -29,7 +29,7 @@ async function success(installation, _installOptions, _req, res) {
     const newUser = await userService.createUser({ id, name, email, teamId, enterpriseId })
 
     const trialPeriod = Number(process.env.STRIPE_TRIAL_PERIOD_DAYS || 0) || undefined
-    await planService.createTrialPlan(newUser.stripeId, id, trialPeriod)
+    await planService.createTrialPlan(newUser.stripeId, teamId, trialPeriod)
 
     await client.chat.postMessage({
       token: installation.bot.token,
@@ -40,7 +40,12 @@ async function success(installation, _installOptions, _req, res) {
     return defaultCallbackSuccess(installation, _installOptions, _req, res)
     // return res.send("successful!")
   } catch (error) {
-    if (error.message === "User Already Exists") {
+    if (error.message === "Installation Already Exists") {
+      await client.chat.postMessage({
+        token: installation.bot.token,
+        channel: installation.user.id,
+        blocks: onboardingBlock,
+      })
       return defaultCallbackSuccess(installation, _installOptions, _req, res)
       // return res.send("successful!")
     }

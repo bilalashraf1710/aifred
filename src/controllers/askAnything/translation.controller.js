@@ -15,7 +15,7 @@ const goBackFromTranslationResult = async ({ ack, body, client }) => {
     await ack()
     SentryService.captureEventWrapper({
       message: "going back to select language modal",
-      section: " action - translation - go back",
+      section: " action",
       userId: body.user.id,
     })
     const pm = JSON.parse(body.view.private_metadata)
@@ -36,7 +36,7 @@ async function translationFreeTextActionDispatch({ ack, client, body }) {
     await ack()
     SentryService.captureEventWrapper({
       message: "free text translation button clicked",
-      section: "action -  translation - free text button",
+      section: "action",
       userId: body.user.id,
     })
     const channel = body?.view?.state?.values?.channel_select?.channel_select_action?.selected_conversation
@@ -59,7 +59,7 @@ async function translationFreeTextSubmissionHandler({ view, ack, body, client, c
   try {
     SentryService.captureEventWrapper({
       message: "free text sent to be translated",
-      section: "view translation - free text result",
+      section: "view",
       userId: body.user.id,
     })
     const values = view.state.values
@@ -81,7 +81,8 @@ async function translationFreeTextSubmissionHandler({ view, ack, body, client, c
     const newTranslation = translation.split("\n").filter((t) => t.length > 0)
     const elements = newTranslation.map((text) => createRichText(text))
 
-    await dynamoDB.putItem("Responses-dev", { ts, userId: body.user.id, response: JSON.stringify(elements) })
+    const tableName = "Responses-" + process.env.ENV_NAME
+    await dynamoDB.putItem(tableName, { ts, userId: body.user.id, response: JSON.stringify(elements) })
 
     SentryService.captureMessage("navigating to translation result modal")
     await updateView({ client, external_id, private_metadata: pm, elements, token: context.userToken })
@@ -95,7 +96,7 @@ async function generateTranslationResults({ view, ack, body, client, context }) 
   try {
     SentryService.captureEventWrapper({
       message: "Language selected and data sent to be translated",
-      section: "view - translation - result",
+      section: "view",
       userId: body.user.id,
     })
     const pm = JSON.parse(view.private_metadata)

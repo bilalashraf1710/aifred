@@ -107,11 +107,11 @@ async function aaaMainOptionSelected({ ack, view, body, logger, client }) {
   try {
     SentryService.captureEventWrapper({
       userId: body.user.id,
-      section: "view - aaa - flow selected",
+      section: "view",
       message: "aaa - main option selected",
     })
 
-    const selectedOption = view.state.values.aifred_features.aaa_radio_button_select.selected_option.value
+    const selectedOption = view.state.values.aifred_features.acknowledgeable_aaa_radio_button_select.selected_option.value
     const pm = JSON.parse(view.private_metadata)
     const userId = body.user.id
 
@@ -152,7 +152,7 @@ async function aaaMainOptionSelected({ ack, view, body, logger, client }) {
 async function goBackToMainScreen({ ack, body, client }) {
   try {
     await ack()
-    SentryService.captureEventWrapper({ userId: body.user.id, section: "action - 2nd screen - go back", message: "Go back to select flow" })
+    SentryService.captureEventWrapper({ userId: body.user.id, section: "action", message: "Go back to select flow" })
     const { private_metadata } = body.view
     const pm = JSON.parse(private_metadata)
 
@@ -175,8 +175,8 @@ async function aaaSendAsMeAifred({ ack, view, client, context, body, logger }) {
     const { sentiment, element, sendingOption, pm } = extractValues(view)
 
     logEvents(user)
-    await processSentiment({ sentiment, context, pm, blocks: body.view.blocks, ack })
-
+    const hasBug = await processSentiment({ sentiment, context, pm, blocks: body.view.blocks, ack })
+    if (hasBug) return
     await ack()
     await processMessage({ element, sendingOption, user, token: context.userToken, pm, client })
   } catch (e) {
@@ -192,7 +192,7 @@ async function aaaChannelSelectSubmission({ view, ack, logger, body, client, con
   try {
     SentryService.captureEventWrapper({
       userId: body.user.id,
-      section: "view - aaa - channel and message context selected",
+      section: "view",
       message: "aaa - channel and message context selected",
     })
     const values = view.state.values
@@ -232,28 +232,27 @@ async function aaaBugReportResponse({ ack, view, context, logger, client }) {
     await ack()
     SentryService.captureEventWrapper({
       userId: context.userId,
-      section: "view - aaa - bug reported",
+      section: "view",
       message: "aaa - bug reported for the generated response",
     })
     const private_metadata = JSON.parse(view.private_metadata) ?? {}
 
+    const userId = context.userId
     const values = view.state.values
     const message = values?.expected_result?.expected_result_input?.value
     const shouldShareTemporarilyFlag = values.should_share_temporarily.share_request_checkbox.selected_options.length > 0
     const reportEvent = {
-      userId: context.userId,
+      userId,
       sentimentId: private_metadata.sentimentId,
       selectedOption: private_metadata.selectedOption,
       message,
       temporary_flag: shouldShareTemporarilyFlag,
     }
 
-    if (shouldShareTemporarilyFlag) {
-      const result = await getMessagesFromContext({ client, token: context.userToken, private_metadata })
-      reportEvent.context = result.flat(2)
-    }
+    if (shouldShareTemporarilyFlag)
+      reportEvent.context = await getRequestContext({ private_metadata, client, token: context.userToken, userId })
 
-    SentryService.captureMessage("sending bug report to cloud watch")
+    SentryService.captureMessage("Bug Report", reportEvent)
     await cloudWatch.sendEvent("bugs", reportEvent)
   } catch (e) {
     logger.warn("aaaBugReportResponse - Error:", e)
@@ -261,12 +260,24 @@ async function aaaBugReportResponse({ ack, view, context, logger, client }) {
   }
 }
 
+const getRequestContext = async ({ private_metadata, client, token, userId }) => {
+  if (private_metadata.selectedOption === SelectedOption.TRANSLATE && private_metadata.isFreeText) return private_metadata.freeText
+  if (private_metadata.selectedOption === SelectedOption.REFINE) {
+    const { refineText } = await aaaMetaRepository.get({ userId })
+    await aaaMetaRepository.update({ userId }, { refineText: "" })
+    return refineText
+  }
+
+  const result = await getMessagesFromContext({ client, token, private_metadata })
+  return result
+}
+
 async function aaaBackToChannelSelect({ ack, body, client }) {
   try {
     await ack()
     SentryService.captureEventWrapper({
       userId: body.user.id,
-      section: "action - aaa - go back to channel and message context selection",
+      section: "action",
       message: "aaa - go back to channel and message context selection",
     })
     const { private_metadata } = body.view
@@ -368,7 +379,7 @@ const getUsers = async (client) => {
 
 const extractValues = (view) => {
   /** @type {keyof sentimentResponses} */
-  const sentiment = view.state.values.aaa_feedback.feedback_action_action?.selected_option?.value
+  const sentiment = view.state.values.aaa_feedback.acknowledgeable_feedback_action_action?.selected_option?.value
   const element = view.state.values.rich_text_block.rich_text_input_action?.rich_text_value
   const sendingOption = view.state.values.send_message_select.send_message_select_action.selected_option?.value
   const pm = JSON.parse(view.private_metadata)
@@ -379,7 +390,7 @@ const extractValues = (view) => {
 const logEvents = (userId) => {
   SentryService.captureEventWrapper({
     userId,
-    section: "view - aaa - result modal (send)",
+    section: "view",
     message: "aaa - result modal (send)",
   })
   SentryService.captureMessage("result modal submitted. sending feedback, if any. Posting message if demanded")
@@ -398,11 +409,12 @@ const processSentiment = async ({ sentiment, context, pm, blocks, ack }) => {
   })
 
   const private_metadata = JSON.stringify({ ...pm, sentimentId: id })
-  if (sentiment === Sentiments.BUG) {
+  const hasBug = sentiment === Sentiments.BUG
+  if (hasBug) {
     const view = getReportModal(private_metadata)
     await ack({ response_action: "update", view })
 
-    return
+    return hasBug
   }
 }
 

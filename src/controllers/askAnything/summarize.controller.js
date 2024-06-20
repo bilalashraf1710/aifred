@@ -27,14 +27,14 @@ const summarizeSubmissionHandler = async ({ ack, view, client, context, body }) 
   try {
     SentryService.captureEventWrapper({
       message: "Data sent to be summarized",
-      section: "view - summarize - result",
+      section: "view",
       userId: body.user.id,
     })
     const pm = JSON.parse(view.private_metadata)
     const token = context.userToken
 
-    const summaryType = view.state.values.summarize_options.summary_style.selected_option.value
-    const isDateIncluded = view.state.values.date_checkbox.additional_options.selected_options.length > 0 ? "Yes" : "No"
+    const summaryType = view.state.values.summarize_options.acknowledgeable_summary_style.selected_option.value
+    const isDateIncluded = view.state.values.date_checkbox.acknowledgeable_additional_options.selected_options.length > 0 ? "Yes" : "No"
 
     const summaryData = { summaryType, isDateIncluded }
     pm.aaaMeta.summary = JSON.stringify(summaryData)
@@ -64,7 +64,7 @@ const changeSummaryStyleHandler = async ({ ack, body, client }) => {
     await ack()
     SentryService.captureEventWrapper({
       message: "Change summary style button clicked",
-      section: "action  - summarize - change summary style",
+      section: "action",
       userId: body.user.id,
     })
     const aaaMeta = await aaaMetaRepository.get({ userId: body.user.id })

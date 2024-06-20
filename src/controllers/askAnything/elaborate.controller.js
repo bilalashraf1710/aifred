@@ -15,11 +15,11 @@ async function elaborateOptionsView({ ack, view, client, logger, context, body }
   try {
     SentryService.captureEventWrapper({
       message: "Data sent to be elaborated ",
-      section: "view - elaborate - result",
+      section: "view",
       userId: body.user.id,
     })
     const pm = JSON.parse(view.private_metadata)
-    const option = view.state.values.elaborate_options.elaborate_option_select.selected_option.value
+    const option = view.state.values.elaborate_options.acknowledgeable_elaborate_option_select.selected_option.value
     pm.aaaMeta.elaborate = option
 
     const { channelName, external_id } = await performCommonExecution({
@@ -79,7 +79,7 @@ async function elaborateAgainAction({ ack, client, logger, body }) {
     await ack()
     SentryService.captureEventWrapper({
       message: "Going back to change elaborate options",
-      section: "action - elaborate - go back",
+      section: "action",
       userId: body.user.id,
     })
     const private_metadata = body.view.private_metadata
@@ -103,7 +103,7 @@ async function elaborateAskQuestionAction({ ack, client, body, logger }) {
     await ack()
     SentryService.captureEventWrapper({
       message: "Going to ask flow from elaborate",
-      section: "action - elaborate - ask question",
+      section: "action",
       userId: body.user.id,
     })
     const pm = JSON.parse(body.view.private_metadata)

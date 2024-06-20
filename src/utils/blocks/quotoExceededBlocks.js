@@ -13,7 +13,7 @@ const quotaExceededBlock = (message, stripeUrl) => {
       text: { type: "mrkdwn", text: message },
       accessory: {
         type: "button",
-        action_id: "aifred_quota_exceeded",
+        action_id: "acknowledgeable_aifred_quota_exceeded",
         text: { type: "plain_text", text: "Manage Subscription", emoji: true },
         url: stripeUrl,
         style: "primary",
