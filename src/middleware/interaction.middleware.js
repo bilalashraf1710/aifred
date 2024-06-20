@@ -50,7 +50,7 @@ async function useAuthMiddleware({ context, client, next, logger }) {
   try {
     const items = await installationRepository.query({ id: teamId, userId })
     if (!items.length) {
-      throw new Error(`useAuth Middleware - user ${user} installation not found`)
+      throw new Error(`useAuth Middleware - user ${userId} installation not found`)
     }
   } catch (err) {
     console.log(err)
