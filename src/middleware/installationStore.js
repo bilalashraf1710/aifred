@@ -59,9 +59,8 @@ class DynamoDBInstallationStore {
       const id = isEnterpriseInstall ? installationQuery.enterpriseId : installationQuery.teamId
 
       if (!id) throw new Error("Failed fetching installation")
-
-      logger?.info(`Fetching ${installationType} installation data for ${id}`)
       const { userId } = installationQuery
+      logger?.info(`Fetching ${installationType} installation data for team ${id} and user ${userId}`)
       const items = await installationRepository.query({ id, userId })
       if (!items.length) {
         const items = await installationRepository.query({ id })
