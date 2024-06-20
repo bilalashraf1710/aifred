@@ -18,13 +18,12 @@ async function useInteractionMiddleware({ payload, context, client, next }) {
   }
 
   try {
-    await planService.decrementPlanCredits(userId)
-    //     const { interactionsLeft } = await planService.decrementPlanCredits(userId)
+    const { interactionsLeft } = await planService.decrementPlanCredits(userId)
 
     customLogger.info("", {
       message: `useInteractions Middleware - credits available for this request; ${interactionsLeft}`,
       section: "check for credits",
-      userId: installation.user.id,
+      userId,
     })
   } catch (e) {
     customLogger.warn("No interactions available for the request", e)

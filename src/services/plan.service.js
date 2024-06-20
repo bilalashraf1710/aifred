@@ -1,6 +1,7 @@
 const { Plan } = require("../models/plan.model")
 const { planRepository } = require("../repositories/plan.repository")
 const { getDateFromSeconds } = require("../utils/utils")
+const { customLogger } = require("./customLogger.service")
 const { stripeService } = require("./stripe.service")
 
 class PlanService {
@@ -28,6 +29,11 @@ class PlanService {
       interactions,
       interactionsLeft: interactions,
     })
+
+    customLogger.info("", {
+      message: `Trial plan created and data saved in db for userId: ${slackId}`,
+    })
+
     return subscription
   }
 
@@ -65,6 +71,10 @@ class PlanService {
     }
 
     await planRepository.update({ userId }, item)
+
+    customLogger.info("", {
+      message: `plan updated and data saved in db for userId: ${userId}`,
+    })
   }
 
   /**
@@ -79,8 +89,12 @@ class PlanService {
       }
 
       await planRepository.update({ userId }, { status: "inactive" })
+      customLogger.info("", {
+        message: `plan canceled and data saved in db for userId: ${userId}`,
+      })
     } catch (error) {
-      console.error(`❌ [PlanService] cancelPlanFromStripe - Error: `, error)
+      customLogger.warn(`❌ [PlanService] cancelPlanFromStripe - Error: `, error)
+
       throw error
     }
   }
@@ -121,8 +135,11 @@ class PlanService {
       }
 
       await planRepository.update({ userId }, item)
+      customLogger.info("", {
+        message: `payment succeeded and data saved in db for userId:  ${userId}`,
+      })
     } catch (error) {
-      console.error(`❌ [PlanService] invoicePaymentSucceededFromStripe - Error: `, error)
+      customLogger.warn(`❌ [PlanService] invoicePaymentSucceededFromStripe - Error: `, error)
       throw error
     }
   }
@@ -131,6 +148,9 @@ class PlanService {
    * @param {string} userId
    */
   async decrementPlanCredits(userId) {
+    customLogger.info("", {
+      message: `decrementing the credits for userId: ${userId}`,
+    })
     return await planRepository.decrementCredits({ userId })
   }
 }
