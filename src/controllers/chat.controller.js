@@ -13,7 +13,7 @@ async function chatWithAIfred({ event, logger, context, client }) {
       section: "message",
       userId: context.userId,
     })
-    logger.info("ChatWithAIfred - chatting with bot", event)
+    logger.info("ChatWithAIfred - chatting with bot")
 
     const { text, channel, ts, thread_ts } = event
     const thread = thread_ts || ts
