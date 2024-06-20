@@ -81,7 +81,8 @@ async function translationFreeTextSubmissionHandler({ view, ack, body, client, c
     const newTranslation = translation.split("\n").filter((t) => t.length > 0)
     const elements = newTranslation.map((text) => createRichText(text))
 
-    await dynamoDB.putItem("Responses-dev", { ts, userId: body.user.id, response: JSON.stringify(elements) })
+    const tableName = "Responses-" + process.env.ENV_NAME
+    await dynamoDB.putItem(tableName, { ts, userId: body.user.id, response: JSON.stringify(elements) })
 
     SentryService.captureMessage("navigating to translation result modal")
     await updateView({ client, external_id, private_metadata: pm, elements, token: context.userToken })
