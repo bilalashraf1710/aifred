@@ -82,13 +82,15 @@ class DynamoDBInstallationStore {
       const { userId } = installationQuery
       if (!userId) {
         logger?.info(`Failed fetching user ${userId}`)
-        return await this.fetchTeamInstallation(id, logger)
+        const data = await this.fetchTeamInstallation(id, logger)
+        return data
       }
 
       logger?.info(`Fetching ${installationType} installation data for team ${id} and user ${userId}`)
       const items = await installationRepository.query({ id, userId })
       if (!items.length) {
-        return await this.fetchTeamInstallation(id, logger)
+        const data = await this.fetchTeamInstallation(id, logger)
+        return data
       }
       return items[0].installationData
     } catch (error) {
