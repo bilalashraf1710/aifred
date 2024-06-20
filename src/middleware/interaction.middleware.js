@@ -53,6 +53,7 @@ async function useAuthMiddleware({ context, client, next, logger }) {
       throw new Error(`useAuth Middleware - user ${user} installation not found`)
     }
   } catch (err) {
+    console.log(err)
     logger.info(`useAuth Middleware - user ${userId} installation not found`)
     const dm = await client.conversations.open({ users: userId })
 
