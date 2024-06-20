@@ -45,6 +45,8 @@ async function useInteractionMiddleware({ payload, context, client, next, logger
  */
 async function useAuthMiddleware({ context, client, next, logger }) {
   const { teamId, userId } = context
+  if (!userId) return
+
   try {
     const items = await installationRepository.query({ id: teamId, userId })
     if (!items.length) {

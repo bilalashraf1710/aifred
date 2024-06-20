@@ -56,7 +56,7 @@ class DynamoDBInstallationStore {
       if (!items.length) {
         throw new Error(`Installation not found for ${installationType} in the team ${id}`)
       }
-      logger?.info(`Installation not found for user ${userId} in the team ${id}`)
+      logger?.info(`Installation not found for user in the team ${id}`)
       return items[0].installationData
     } catch (error) {
       logger?.info("DynamoDBInstallationStore - Error in fetching installation data:: ", error)
