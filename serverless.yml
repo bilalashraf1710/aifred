@@ -9,12 +9,20 @@ provider:
   memorySize: 1024 # optional, in MB, default is 1024
   timeout: 29 # optional, in seconds, default is 6
   environment:
-    OFFERS_QUEUE_URL: ${construct:queue.queueUrl}
+    QUEUE_URL: ${construct:queue.queueUrl}
     DYNAMO_TABLE_NAME: ${env:DYNAMO_TABLE_NAME}
     SLACK_CLIENT_ID: ${env:SLACK_CLIENT_ID}
     SLACK_CLIENT_SECRET: ${env:SLACK_CLIENT_SECRET}
     SLACK_SIGNING_SECRET: ${env:SLACK_SIGNING_SECRET}
     SLACK_STATE_SECRET: ${env:SLACK_STATE_SECRET}
+    OPENAI_API_KEY: ${env:OPENAI_API_KEY}
+    LLM_MODEL: ${env:LLM_MODEL}
+    ASK_AIFRED_MESSAGES_LIMIT_TLDR: ${env:ASK_AIFRED_MESSAGES_LIMIT_TLDR}
+    ASK_AIFRED_MESSAGES_LIMIT_ELABORATE: ${env:ASK_AIFRED_MESSAGES_LIMIT_ELABORATE}
+    ASK_AIFRED_MESSAGES_LIMIT_EXPLAIN_TO_GRANDMA: ${env:ASK_AIFRED_MESSAGES_LIMIT_EXPLAIN_TO_GRANDMA}
+    ASK_AIFRED_MESSAGES_LIMIT_TRANSLATE_IT: ${env:ASK_AIFRED_MESSAGES_LIMIT_TRANSLATE_IT}
+    ASK_AIFRED_MESSAGES_LIMIT_SUMMARIZE: ${env:ASK_AIFRED_MESSAGES_LIMIT_SUMMARIZE}
+    ASK_AIFRED_MESSAGES_LIMIT_ACTION_ITEM: ${env:ASK_AIFRED_MESSAGES_LIMIT_ACTION_ITEM}
   iam:
     role:
       statements:
@@ -23,14 +31,25 @@ provider:
             - "dynamodb:GetObject"
             - "dynamodb:PutObject"
             - "dynamodb:PutItem"
+            - "dynamodb:UpdateItem"
             - "dynamodb:Query"
+            - "dynamodb:Scan"
           Resource:
-            - "arn:aws:dynamodb:${aws:region}:${aws:accountId}:table/${env:DYNAMO_TABLE_NAME}"
+            - "arn:aws:dynamodb:${aws:region}:${aws:accountId}:table/AppData-${env:ENV_NAME}"
+            - "arn:aws:dynamodb:${aws:region}:${aws:accountId}:table/AskSentiments-${env:ENV_NAME}"
+            - "arn:aws:dynamodb:${aws:region}:${aws:accountId}:table/Users-${env:ENV_NAME}"
+            - "arn:aws:dynamodb:${aws:region}:${aws:accountId}:table/Teams-${env:ENV_NAME}"
+            - "arn:aws:dynamodb:${aws:region}:${aws:accountId}:table/Plans-${env:ENV_NAME}"
+            - "arn:aws:dynamodb:${aws:region}:${aws:accountId}:table/Instructions-${env:ENV_NAME}"
+            - "arn:aws:dynamodb:${aws:region}:${aws:accountId}:table/Actions-${env:ENV_NAME}"
+            - "arn:aws:dynamodb:${aws:region}:${aws:accountId}:table/AAAMeta-${env:ENV_NAME}"
 
 plugins:
   - serverless-better-credentials
   - serverless-dotenv-plugin
   - serverless-lift
+  - serverless-offline-sqs # this must come before serverless-offline
+  - serverless-offline
 
 package:
   patterns:
@@ -42,11 +61,11 @@ package:
     - "!.serverless/**"
     - "!.idea/**"
     - "!.vscode/**"
+    - "!elasticmq*"
 
 constructs:
   queue:
     type: queue
-    #        alarm: "example@email.com"
     batchSize: 1 # Lambda will receive 1 messages at a time
     maxRetries: 3
     maxConcurrency: 10 # The maximum number of concurrent function instances that the SQS event source can invoke is 10
@@ -58,54 +77,161 @@ constructs:
       timeout: 30
 
 functions:
-  authorizerFunc:
-    handler: handler.handler
-    events:
-      - httpApi:
-          method: get
-          path: /slack/install
-      - httpApi:
-          method: get
-          path: /slack/oauth_redirect
   api:
     handler: handler.handler
     events:
       - httpApi:
           method: post
           path: /slack/events
+      - httpApi:
+          method: get
+          path: /slack/install
+      - httpApi:
+          method: get
+          path: /slack/oauth_redirect
+      - httpApi:
+          method: get
+          path: /slack/options-load
+      - httpApi:
+          method: get
+          path: /health-check
+
+  webhook:
+    handler: handler.handler
+    events:
+      - httpApi:
+          method: post
+          path: /webhook
 
 resources: # CloudFormation template syntax
   Resources:
     AppData:
       Type: AWS::DynamoDB::Table
       Properties:
-        TableName: "${env:DYNAMO_TABLE_NAME}"
+        TableName: "AppData-${env:ENV_NAME}"
         AttributeDefinitions:
-          - AttributeName: entityType
+          - AttributeName: id
+            AttributeType: S
+          - AttributeName: userId
+            AttributeType: S
+        KeySchema:
+          - AttributeName: id
+            KeyType: HASH
+          - AttributeName: userId
+            KeyType: RANGE
+        BillingMode: PAY_PER_REQUEST
+    AifredAskSentiments:
+      Type: AWS::DynamoDB::Table
+      Properties:
+        TableName: "AskSentiments-${env:ENV_NAME}"
+        AttributeDefinitions:
+          - AttributeName: userId
+            AttributeType: S
+          - AttributeName: teamId
             AttributeType: S
           - AttributeName: id
             AttributeType: S
-          - AttributeName: orgID
-            AttributeType: S
         KeySchema:
-          - AttributeName: entityType
+          - AttributeName: userId
             KeyType: HASH
           - AttributeName: id
             KeyType: RANGE
         BillingMode: PAY_PER_REQUEST
         GlobalSecondaryIndexes:
-          - IndexName: OrganizationUsersIndex
+          - IndexName: TeamAskSentiments
             KeySchema:
-              - AttributeName: orgID
+              - AttributeName: teamId
                 KeyType: HASH
             Projection:
               ProjectionType: ALL
+
+    Users:
+      Type: AWS::DynamoDB::Table
+      Properties:
+        TableName: "Users-${env:ENV_NAME}"
+        AttributeDefinitions:
+          - AttributeName: id
+            AttributeType: S
+        KeySchema:
+          - AttributeName: id
+            KeyType: HASH
+        BillingMode: PAY_PER_REQUEST
+
+    Teams:
+      Type: AWS::DynamoDB::Table
+      Properties:
+        TableName: "Teams-${env:ENV_NAME}"
+        AttributeDefinitions:
+          - AttributeName: id
+            AttributeType: S
+        KeySchema:
+          - AttributeName: id
+            KeyType: HASH
+        BillingMode: PAY_PER_REQUEST
+
+    Plans:
+      Type: AWS::DynamoDB::Table
+      Properties:
+        TableName: "Plans-${env:ENV_NAME}"
+        AttributeDefinitions:
+          - AttributeName: userId
+            AttributeType: S
+        KeySchema:
+          - AttributeName: userId
+            KeyType: HASH
+        BillingMode: PAY_PER_REQUEST
+
+    Actions:
+      Type: AWS::DynamoDB::Table
+      Properties:
+        TableName: "Actions-${env:ENV_NAME}"
+        AttributeDefinitions:
+          - AttributeName: userId
+            AttributeType: S
+          - AttributeName: id
+            AttributeType: S
+        KeySchema:
+          - AttributeName: userId
+            KeyType: HASH
+          - AttributeName: id
+            KeyType: RANGE
+        BillingMode: PAY_PER_REQUEST
+
+    Instructions:
+      Type: AWS::DynamoDB::Table
+      Properties:
+        TableName: "Instructions-${env:ENV_NAME}"
+        AttributeDefinitions:
+          - AttributeName: userId
+            AttributeType: S
+          - AttributeName: id
+            AttributeType: S
+        KeySchema:
+          - AttributeName: userId
+            KeyType: HASH
+          - AttributeName: id
+            KeyType: RANGE
+        BillingMode: PAY_PER_REQUEST
+
+    AAAMeta:
+      Type: AWS::DynamoDB::Table
+      Properties:
+        TableName: "AAAMeta-${env:ENV_NAME}"
+        AttributeDefinitions:
+          - AttributeName: messageContext
+            AttributeType: S
+          - AttributeName: language
+            AttributeType: S
+        KeySchema:
+          - AttributeName: userId
+            KeyType: HASH
+        BillingMode: PAY_PER_REQUEST
 
     EventLogGroup:
       Type: AWS::Logs::LogGroup
       Properties:
         LogGroupName: ${env:AWS_CW_LOG_GROUP_EVENT_NAME}
-        RetentionInDays: 60  # set retention in days. Adjust as needed
+        RetentionInDays: 60 # set retention in days. Adjust as needed
     NewUsersLogStream:
       Type: AWS::Logs::LogStream
       Properties:
@@ -121,3 +247,24 @@ resources: # CloudFormation template syntax
       Properties:
         LogGroupName: !Ref EventLogGroup
         LogStreamName: commands
+    ActionsLogStream:
+      Type: AWS::Logs::LogStream
+      Properties:
+        LogGroupName: !Ref EventLogGroup
+        LogStreamName: actions
+    BugsLogStream:
+      Type: AWS::Logs::LogStream
+      Properties:
+        LogGroupName: !Ref EventLogGroup
+        LogStreamName: bugs
+
+custom:
+  serverless-offline-sqs:
+    queueName: queue # We need to patch the serverless-offline-sqs for this to work
+    autoCreate: true
+    apiVersion: "2012-11-05"
+    endpoint: http://0.0.0.0:9324
+    region: us-east-1
+    accessKeyId: doesnt_matter
+    secretAccessKey: doesnt_matter
+    skipCacheInvalidation: false

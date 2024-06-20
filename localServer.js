@@ -1,11 +1,12 @@
 require("dotenv").config({ path: ".env" })
 
-const app = require("./app")
 const ngrok = require("@ngrok/ngrok")
+const { spawn } = require("child_process")
 
 ;(async () => {
-  // Start your app
-  await app.start(process.env.PORT || 3000)
+  const command = /^win/.test(process.platform) ? "npx.cmd" : "npx"
+  const serverless_offline_process = spawn(command, ["serverless", "offline"])
+  serverless_offline_process.stdout.pipe(process.stdout)
 
   console.log("⚡️ Bolt app is running!")
 })()
@@ -19,3 +20,21 @@ const ngrok = require("@ngrok/ngrok")
 
   console.log(`ngrok running at ${listener.url()}`)
 })()
+// ;(async function () {
+//   const queue_process = spawn("java", ["-Dconfig.file=elasticmq.conf", "-jar", "elasticmq-server-1.4.2.jar"])
+//   queue_process.stdout.pipe(process.stdout)
+
+//   console.log("ElasticMQ running on http://localhost:9325")
+// })()
+// ;(async function () {
+//   const queue_process = spawn("java", [
+//     "-Djava.library.path=./.dynamodb/DynamoDBLocal_lib",
+//     "-jar",
+//     "./.dynamodb/DynamoDBLocal.jar",
+//     "-sharedDb",
+//     "-disableTelemetry",
+//   ])
+//   queue_process.stdout.pipe(process.stdout)
+
+//   console.log("DynamoDB running on http://localhost:8000")
+// })()

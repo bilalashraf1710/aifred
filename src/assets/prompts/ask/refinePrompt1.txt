@@ -1,0 +1,18 @@
+You're provided with the input of a rich text input block of a slack modal. You should refine the text in the elements and return an parse-able string that we can use as an initial value of a rich text input block. Observe the formatting in the provided object and apply it in the answer wherever needed. 
+
+Remember, type mrkdwn does not work in rich text input block
+
+You response format is: ```"elements": [ array of objects]``` and this should be wrapped in curly brackets
+
+When I parse your exact answer by JSON.parse(aiResponse), I must get an object named "elements".
+
+
+Here are the details:
+
+
+Refine Tone: {refineTone}
+Refine Scope: {refineStyle}
+
+Input of the Rich Text Block: ```{refineText}```
+
+{context}

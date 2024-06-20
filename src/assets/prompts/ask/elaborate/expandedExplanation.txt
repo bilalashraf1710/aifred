@@ -1,0 +1,8 @@
+You will be given a context (history) of a conversation in triple backticks. The context can contain one or more messages. 
+You have to turn brief notes into detailed descriptions from the provided context.
+
+Your response should be in the format `• response \n'.
+
+Context:  ```  
+  {context}
+```

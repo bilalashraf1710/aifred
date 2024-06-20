@@ -1,28 +1,22 @@
-const { putItem } = require("../utils/dynamo")
-const { deleteMessage } = require("../utils/sqs")
-const { v4: uuidv4 } = require("uuid")
+const { AskAIfred } = require("../services/ask")
+const { MessageType } = require("../utils/message")
 
 async function worker(event) {
   console.log("Worker handler")
-  console.log(JSON.stringify(event, null, 4))
   for (const record of event.Records) {
+    /**
+     * @type {MessageType}
+     */
+    const messageType = record.messageAttributes.MessageType.stringValue
     const message = record.body
-    console.log("message detected", message)
-
-    // todo prima di processare l'evento, controllo la tabella SQSMessageReceipt per capire se ho gia processato
-    // query secca per id, se lo trovo skippo e cancello il messaggio dalla coda altrimenti continuo
-
-    const item = {
-      "id": uuidv4(),
-      "Message": message,
-      "MessageId": record.messageId,
-      "CreatedAt": new Date().toISOString(),
+    console.log("message detected", messageType, message)
+    switch (messageType) {
+      case "AIfredAsk":
+        await AskAIfred(message)
+        break
+      default:
+        throw new Error(`Unsupported message type: ${messageType}.`)
     }
-    await Promise.all([
-      putItem(process.env.DYNAMO_TABLE_NAME, item),
-      deleteMessage(process.env.OFFERS_QUEUE_URL, record.receiptHandle),
-    ])
-    console.log("Saved to DB.")
   }
 
   // if exit with success automatically delete the queue message else the queue message is sent to dql queue
