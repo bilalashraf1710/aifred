@@ -7,7 +7,6 @@ const { createRichText, getOuterElement, updateView } = require("../../utils/ask
 const { showThinkingModalAndUpdateContext, performCommonExecution } = require(".")
 const requireText = require("require-text")
 const SentryService = require("../../services/sentry.service")
-const { responsesRepository } = require("../../repositories/responses.repository")
 const translatePrompt = requireText("../../assets/prompts/ask/translatePrompt.txt", require)
 
 const goBackFromTranslationResult = async ({ ack, body, client }) => {
@@ -80,8 +79,6 @@ async function translationFreeTextSubmissionHandler({ view, ack, body, client, c
     const translation = await invokeAgainstTarget(translatePrompt, { context: messageContext, input: language })
     const newTranslation = translation.split("\n").filter((t) => t.length > 0)
     const elements = newTranslation.map((text) => createRichText(text))
-
-    responsesRepository.put({ ts, userId: body.user.id, response: JSON.stringify(elements) })
 
     SentryService.captureMessage("navigating to translation result modal")
     await updateView({ client, external_id, private_metadata: pm, elements, token: context.userToken })
