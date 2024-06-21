@@ -2,7 +2,6 @@ const { getFreeTextBlock, getTranslateResultModal, getSelectLanguageModal } = re
 const { invokeAgainstTarget } = require("../../services/langChain")
 const { getCurrentSlackTimestamp } = require("../../utils/slack")
 const { AskAnythingType, MessageContext } = require("../../utils/enums/askAnything.enum")
-const { dynamoDB } = require("../../services/dynamo.service")
 const { getMessagesFromContext, getEmptyMessageFromContext } = require("../../services/message.service")
 const { createRichText, getOuterElement, updateView } = require("../../utils/askAifredAnything/index")
 const { showThinkingModalAndUpdateContext, performCommonExecution } = require(".")
@@ -80,9 +79,6 @@ async function translationFreeTextSubmissionHandler({ view, ack, body, client, c
     const translation = await invokeAgainstTarget(translatePrompt, { context: messageContext, input: language })
     const newTranslation = translation.split("\n").filter((t) => t.length > 0)
     const elements = newTranslation.map((text) => createRichText(text))
-
-    const tableName = "Responses-" + process.env.ENV_NAME
-    await dynamoDB.putItem(tableName, { ts, userId: body.user.id, response: JSON.stringify(elements) })
 
     SentryService.captureMessage("navigating to translation result modal")
     await updateView({ client, external_id, private_metadata: pm, elements, token: context.userToken })
