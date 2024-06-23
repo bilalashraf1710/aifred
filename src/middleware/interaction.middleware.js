@@ -43,9 +43,11 @@ async function useInteractionMiddleware({ payload, context, client, next, logger
 /**
  * @param {SlackEventMiddlewareArgs<"message"> & AllMiddlewareArgs}
  */
-async function useAuthMiddleware({ context, client, next, logger }) {
+async function useAuthMiddleware({ context, client, next, logger, ack }) {
   const { teamId, userId } = context
-  if (!userId) return
+  if (!userId) {
+    return
+  }
 
   try {
     const items = await installationRepository.query({ id: teamId, userId })
@@ -53,13 +55,12 @@ async function useAuthMiddleware({ context, client, next, logger }) {
       throw new Error(`useAuth Middleware - user ${userId} installation not found`)
     }
   } catch (err) {
-    console.log(err)
     logger.info(`useAuth Middleware - user ${userId} installation not found`)
     const dm = await client.conversations.open({ users: userId })
-
     const channel = dm.channel?.id || ""
     const blocks = unauthorizeBlock(UNAUTHORIZE_USER_MESSAGE)
     await client.chat.postEphemeral({ user: userId, channel, blocks, text: UNAUTHORIZE_USER_MESSAGE })
+    ack()
     return
   }
 

@@ -209,10 +209,10 @@ async function updateAction({ ack, view, context, client, logger }) {
     const actionId = removePrefix(view.callback_id, ACTION_UPDATE)
     const actionData = view.state.values
 
-    const name = actionData.name_input.name_input_action.value.trim()
-    const description = actionData.short_description_input.short_description_input_action.value.trim()
-    const prompt = actionData.instructions_input.plain_text_input_action.value.trim()
-    const outputFormat = actionData.output_format.format_input.value.trim()
+    const name = actionData.name_input.name_input_action.value?.trim()
+    const description = actionData.short_description_input.short_description_input_action.value?.trim() || ""
+    const prompt = actionData.instructions_input.plain_text_input_action.value?.trim()
+    const outputFormat = actionData.output_format.format_input.value?.trim() || ""
 
     await actionRepository.update({ id: actionId, userId: context.userId }, { name, description, prompt, outputFormat })
 
