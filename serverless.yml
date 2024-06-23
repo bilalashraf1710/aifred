@@ -101,7 +101,7 @@ resources: # CloudFormation template syntax
     AppData:
       Type: AWS::DynamoDB::Table
       Properties:
-        TableName: "AppData1-${env:ENV_NAME}"
+        TableName: "AppData-${env:ENV_NAME}"
         AttributeDefinitions:
           - AttributeName: id
             AttributeType: S
@@ -117,7 +117,7 @@ resources: # CloudFormation template syntax
     AifredAskSentiments:
       Type: AWS::DynamoDB::Table
       Properties:
-        TableName: "AskSentiments1-${env:ENV_NAME}"
+        TableName: "AskSentiments-${env:ENV_NAME}"
         AttributeDefinitions:
           - AttributeName: userId
             AttributeType: S
@@ -142,7 +142,7 @@ resources: # CloudFormation template syntax
     Users:
       Type: AWS::DynamoDB::Table
       Properties:
-        TableName: "Users1-${env:ENV_NAME}"
+        TableName: "Users-${env:ENV_NAME}"
         AttributeDefinitions:
           - AttributeName: id
             AttributeType: S
@@ -163,7 +163,7 @@ resources: # CloudFormation template syntax
     Teams:
       Type: AWS::DynamoDB::Table
       Properties:
-        TableName: "Teams1-${env:ENV_NAME}"
+        TableName: "Teams-${env:ENV_NAME}"
         AttributeDefinitions:
           - AttributeName: id
             AttributeType: S
@@ -175,7 +175,7 @@ resources: # CloudFormation template syntax
     Plans:
       Type: AWS::DynamoDB::Table
       Properties:
-        TableName: "Plans1-${env:ENV_NAME}"
+        TableName: "Plans-${env:ENV_NAME}"
         AttributeDefinitions:
           - AttributeName: userId
             AttributeType: S
@@ -187,7 +187,7 @@ resources: # CloudFormation template syntax
     Actions:
       Type: AWS::DynamoDB::Table
       Properties:
-        TableName: "Actions1-${env:ENV_NAME}"
+        TableName: "Actions-${env:ENV_NAME}"
         AttributeDefinitions:
           - AttributeName: userId
             AttributeType: S
@@ -203,7 +203,7 @@ resources: # CloudFormation template syntax
     Instructions:
       Type: AWS::DynamoDB::Table
       Properties:
-        TableName: "Instructions1-${env:ENV_NAME}"
+        TableName: "Instructions-${env:ENV_NAME}"
         AttributeDefinitions:
           - AttributeName: userId
             AttributeType: S
@@ -219,7 +219,7 @@ resources: # CloudFormation template syntax
     AAAMeta:
       Type: AWS::DynamoDB::Table
       Properties:
-        TableName: "AAAMeta1-${env:ENV_NAME}"
+        TableName: "AAAMeta-${env:ENV_NAME}"
         AttributeDefinitions:
           #          - AttributeName: messageContext
           #            AttributeType: S
