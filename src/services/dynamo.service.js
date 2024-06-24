@@ -152,9 +152,9 @@ class DynamoDB {
   }
 
   _initializeClient() {
-    const isOffline = process.env.IS_OFFLINE === "true"
+    
 
-    const configuration = isOffline
+    const configuration = process.env.IS_OFFLINE
       ? {
           region: "us-east-1",
           endpoint: "http://localhost:8000",

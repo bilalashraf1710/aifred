@@ -162,9 +162,9 @@ async function saveAction({ ack, body, context, client, logger }) {
     SentryService.captureEventWrapper({ userId: body.user.id, section: "view", message: "save custom action" })
     const actionData = body.view.state.values
     const name = actionData.name_input.name_input_action.value?.trim()
-    const description = actionData.short_description_input.short_description_input_action.value?.trim()
+    const description = actionData.short_description_input.short_description_input_action?.value?.trim() || ""
     const prompt = actionData.instructions_input.plain_text_input_action.value?.trim()
-    const outputFormat = actionData.output_format.format_input.value?.trim()
+    const outputFormat = actionData.output_format.format_input?.value?.trim() || ""
 
     await actionRepository.put({ userId: context.userId, name, description, prompt, outputFormat })
 
@@ -186,7 +186,7 @@ async function updateInstruction({ ack, view, context, client, logger }) {
     SentryService.captureEventWrapper({ message: "Update Custom Instruction", section: "view", userId: context.userId })
 
     const instructionId = removePrefix(view.callback_id, INSTRUCTION_UPDATE)
-    const instruction = view.state.values.instructions_input.instructions_input_action.value.trim()
+    const instruction = view.state.values.instructions_input?.instructions_input_action.value?.trim()
 
     await instructionRepository.update({ id: instructionId, userId: context.userId }, { instruction })
 
@@ -209,10 +209,10 @@ async function updateAction({ ack, view, context, client, logger }) {
     const actionId = removePrefix(view.callback_id, ACTION_UPDATE)
     const actionData = view.state.values
 
-    const name = actionData.name_input.name_input_action.value.trim()
-    const description = actionData.short_description_input.short_description_input_action.value.trim()
-    const prompt = actionData.instructions_input.plain_text_input_action.value.trim()
-    const outputFormat = actionData.output_format.format_input.value.trim()
+    const name = actionData.name_input.name_input_action.value?.trim()
+    const description = actionData.short_description_input.short_description_input_action.value?.trim() || ""
+    const prompt = actionData.instructions_input.plain_text_input_action.value?.trim()
+    const outputFormat = actionData.output_format.format_input.value?.trim() || ""
 
     await actionRepository.update({ id: actionId, userId: context.userId }, { name, description, prompt, outputFormat })
 

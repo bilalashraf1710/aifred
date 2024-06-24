@@ -17,8 +17,6 @@ const askAnything = require("./src/controllers/askAnything")
 const refine = require("./src/controllers/refine.controller")
 const SentryService = require("./src/services/sentry.service")
 
-const isOffline = process.env.IS_OFFLINE === "true"
-
 const SLACK_APP_SCOPES = [
   "app_mentions:read",
   "channels:history",
@@ -61,7 +59,7 @@ const receiver = new ExpressReceiver({
     directInstall: true,
     callbackOptions: { success: installer.success },
   },
-  installationStore: isOffline ? new FileInstallationStore() : new DynamoDBInstallationStore(),
+  installationStore: new DynamoDBInstallationStore(),
   // processBeforeResponse: true, // Required to avoid latency issues with AWS Lambda
 })
 
