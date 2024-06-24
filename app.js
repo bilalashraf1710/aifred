@@ -1,9 +1,8 @@
 const { App, ExpressReceiver, LogLevel, subtype, AllMiddlewareArgs } = require("@slack/bolt")
-const { FileInstallationStore } = require("@slack/oauth")
 const { DynamoDBInstallationStore } = require("./src/middleware/installationStore")
 const installer = require("./src/middleware/slack/installerCallback")
 const { expressApp } = require("./src/customRouter")
-const { useInteractionMiddleware, useAuthMiddleware } = require("./src/middleware/interaction.middleware")
+const { useInteractionMiddleware } = require("./src/middleware/interaction.middleware")
 const { messageMiddlewares, noUpdateMessage, noDeleteMessagesByBot } = require("./src/middleware/message.middleware")
 
 const ask = require("./src/controllers/askAnything/ask.controller")
@@ -16,6 +15,7 @@ const summarize = require("./src/controllers/askAnything/summarize.controller")
 const askAnything = require("./src/controllers/askAnything")
 const refine = require("./src/controllers/refine.controller")
 const SentryService = require("./src/services/sentry.service")
+const { useAuthMiddlewareForChatAndMention, useAuthMiddlewareForCommandAndShortcut } = require("./src/middleware/authMiddleware")
 
 const SLACK_APP_SCOPES = [
   "app_mentions:read",
@@ -145,8 +145,8 @@ function AARegisterCustomActionListeners(app) {
  * @param {App} app
  */
 function registerChatListeners(app) {
-  app.message("", ...messageMiddlewares, useAuthMiddleware, useInteractionMiddleware, chat.chatWithAIfred)
-  app.event("app_mention", ...messageMiddlewares, useAuthMiddleware, useInteractionMiddleware, chat.chatWithAIfred)
+  app.message("", ...messageMiddlewares, useAuthMiddlewareForChatAndMention, useInteractionMiddleware, chat.chatWithAIfred)
+  app.event("app_mention", ...messageMiddlewares, useAuthMiddlewareForChatAndMention, useInteractionMiddleware, chat.chatWithAIfred)
 
   // app.shortcut("action_aifred_chat", chat.chatWithAIfredShortcut)
   // app.view(/chat_with_aifred_modal/, chat.chatWithAIfredView)
@@ -189,8 +189,8 @@ function registerHomeListeners(app) {
  * @param {App} app
  */
 function registerAskAnythingListeners(app) {
-  app.command(/^\/ask_aifred_anything*/, useAuthMiddleware, useInteractionMiddleware, askAnything.aaaCommand)
-  app.shortcut(/^ask_alfred_anything_.*/, useAuthMiddleware, useInteractionMiddleware, askAnything.aaaShortcut)
+  app.command(/^\/ask_aifred_anything*/, useAuthMiddlewareForCommandAndShortcut, useInteractionMiddleware, askAnything.aaaCommand)
+  app.shortcut(/^ask_alfred_anything_.*/, useAuthMiddlewareForCommandAndShortcut, useInteractionMiddleware, askAnything.aaaShortcut)
 
   app.view("ask_aifred_anything", askAnything.aaaMainOptionSelected) // On First screen option submission
   app.view("aaa_channel_select", askAnything.aaaChannelSelectSubmission)
@@ -199,6 +199,7 @@ function registerAskAnythingListeners(app) {
 
   app.action("back_to_channel_select", askAnything.aaaBackToChannelSelect)
   app.action("back_to_main_screen", askAnything.goBackToMainScreen)
+  app.action("aifred_quota_exceeded", askAnything.showUnauthorizeModal)
 
   // acknowledge all acknowledgeable actions and views
   app.action(/^acknowledgeable/i, acknowledge)

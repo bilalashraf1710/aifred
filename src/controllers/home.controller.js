@@ -17,6 +17,7 @@ const { stripeService } = require("../services/stripe.service")
 const { planRepository } = require("../repositories/plan.repository")
 const SentryService = require("../services/sentry.service")
 const { teamRepository } = require("../repositories/team.repository")
+const { authMiddlewareExecution } = require("../middleware/authMiddleware")
 
 const ACTION_UPDATE = "home_action_update_"
 const INSTRUCTION_UPDATE = "home_instruction_update_"
@@ -259,7 +260,8 @@ async function publishHomeView(teamId, userId, client) {
 
   const session = await stripeService.createBillingSession(team.stripeId)
 
-  const view = getHomeView(session.url, plans[0], actionBlocks, instructionBlocks)
+  const isAuthorized = await authMiddlewareExecution({ teamId, userId }, true)
+  const view = getHomeView(session.url, plans[0], actionBlocks, instructionBlocks, isAuthorized)
   await client.views.publish({ user_id: userId, view })
 }
 

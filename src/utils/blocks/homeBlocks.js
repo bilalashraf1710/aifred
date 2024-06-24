@@ -10,7 +10,7 @@ const { Plan } = require("../../models/plan.model")
  * @param {Block[]} instructionBlockKit
  * @returns {HomeView}
  */
-const getHomeView = (stripe, plan, actionBlockKit, instructionBlockKit) => {
+const getHomeView = (stripe, plan, actionBlockKit, instructionBlockKit, isAuthorized) => {
   return {
     type: "home",
     blocks: [
@@ -44,6 +44,13 @@ const getHomeView = (stripe, plan, actionBlockKit, instructionBlockKit) => {
             value: "details",
             url: stripe,
             action_id: "acknowledgeable_stripe_billing_session",
+          },
+          {
+            type: "button",
+            text: { type: "plain_text", text: isAuthorized ? "Re-Authorize" : "Authorize", emoji: true },
+            value: "details",
+            url: `${process.env.BASE_URL}/slack/install`,
+            action_id: "acknowledgeable_authorize_url_button",
           },
         ],
       },

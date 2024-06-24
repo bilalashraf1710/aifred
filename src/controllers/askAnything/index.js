@@ -17,6 +17,7 @@ const { getSummarizeBlock } = require("../../utils/blocks/askAnything/summarizeB
 const { getMessagesFromContext } = require("../../services/message.service")
 const { getRefineModal } = require("../../utils/blocks/askAnything/refineBlocks")
 const SentryService = require("../../services/sentry.service")
+const { unauthorizeModal, redirectionConfirmationModal } = require("../../utils/blocks/unauthorizeUserBlocks")
 
 function getRefineInitialValues(pm) {
   const previousData = JSON.parse(pm?.aaaMeta?.refine || "{}")
@@ -40,7 +41,6 @@ const createMetaDataAndShowModal = async ({ userId, channel, pm, trigger_id, cli
  */
 async function aaaCommand({ ack, client, body, logger, command, context }) {
   try {
-    await ack()
     SentryService.captureEventWrapper({ message: "aaa command triggered", section: "command", userId: context.userId })
 
     const channel = command.channel_id
@@ -67,7 +67,6 @@ async function aaaCommand({ ack, client, body, logger, command, context }) {
  */
 async function aaaShortcut({ ack, client, body, shortcut, logger, context }) {
   try {
-    await ack()
     SentryService.captureEventWrapper({ message: "aaa shortcut triggered", section: "shortcut", userId: context.userId })
 
     const channel = shortcut?.channel?.id
@@ -164,6 +163,11 @@ async function goBackToMainScreen({ ack, body, client }) {
     console.log("Error Occurred - goBackToMainScreen: ", e)
     SentryService.captureException("aaa - goBackToMainScreen", e)
   }
+}
+
+async function showUnauthorizeModal({ ack, client }) {
+  await ack()
+  client.views.update({ external_id: unauthorizeModal("temporary text").external_id, view: redirectionConfirmationModal })
 }
 
 /**
@@ -455,4 +459,5 @@ module.exports = {
   replaceIdsWithNames,
   getCustomActionsModal,
   getUsers,
+  showUnauthorizeModal,
 }
