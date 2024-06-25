@@ -46,13 +46,9 @@ async function askFlowSubmission({ ack, view, client, logger, context, body }) {
 async function getAskResponse(client, token, private_metadata) {
   const pm = JSON.parse(private_metadata)
 
-  const result = await getMessagesFromContext({ client, token, private_metadata: pm })
-  if (!result) {
-    const message = getEmptyMessageFromContext(pm.messageContext)
-    return [createRichText(message)]
-  }
+  const result = (await getMessagesFromContext({ client, token, private_metadata: pm })) || []
 
-  const messages = result.flat(2)
+  const messages = result?.flat(2)
   let response = await invokeAgainstTarget(askInAskAnythingPrompt, { context: messages, input: pm.question })
   //   response = await replaceIdsWithNames(response, client)
   return response.split("\n").map((res) => createRichText(`${res}\n`))
