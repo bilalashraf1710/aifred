@@ -273,7 +273,7 @@ const getActionBlocks = (actions) => {
   return actions.map(({ id, name, description }) => {
     return {
       type: "section",
-      text: { type: "mrkdwn", text: `${name} - _${description}_` },
+      text: { type: "mrkdwn", text: `${name}` + (description ? `- _${description}_ ` : "") },
       accessory: {
         action_id: `home_edit_or_delete_action_${id}`,
         type: "overflow",
