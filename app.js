@@ -14,8 +14,8 @@ const translate = require("./src/controllers/askAnything/translation.controller"
 const summarize = require("./src/controllers/askAnything/summarize.controller")
 const askAnything = require("./src/controllers/askAnything")
 const refine = require("./src/controllers/refine.controller")
-const SentryService = require("./src/services/sentry.service")
 const { useAuthMiddlewareForChatAndMention, useAuthMiddlewareForCommandAndShortcut } = require("./src/middleware/authMiddleware")
+const { customLogger } = require("./src/services/customLogger.service")
 
 const SLACK_APP_SCOPES = [
   "app_mentions:read",
@@ -67,6 +67,7 @@ const app = new App({
   receiver,
   logLevel: LogLevel[process.env.LOG_LEVEL] || LogLevel.WARN,
   signingSecret: process.env.SLACK_SIGNING_SECRET,
+  logger: customLogger,
 })
 
 registerChatListeners(app)
@@ -218,10 +219,9 @@ function registerAskAnythingListeners(app) {
  */
 async function acknowledge({ ack, body, logger }) {
   try {
-    SentryService.captureEventWrapper({ message: "Just acknowledging the event", section: "acknowledge", userId: body.user.id })
+    logger.info("", { message: "Just acknowledging the event", section: "acknowledge", userId: body.user.id })
     await ack()
   } catch (e) {
-    logger.warn(` - Error: `, e, body)
-    SentryService.captureException("aaa - acknowledge", e)
+    logger.warn(` Error Occurred - acknowledge: `, e)
   }
 }
