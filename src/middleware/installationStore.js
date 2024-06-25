@@ -23,7 +23,6 @@ class DynamoDBInstallationStore {
 
       if (!installType) throw new Error("Failed saving installation data to installationStore")
 
-      customLogger.info(`Storing new ${isEnterpriseInstall ? "enterprise" : "team"} installation data for ${installType.id}`)
       await installationRepository.put({
         entityType,
         id: installType.id,
@@ -65,10 +64,9 @@ class DynamoDBInstallationStore {
       if (!items.length) {
         throw new Error(`Installation not found for ${installationType} in the team ${id}`)
       }
-      customLogger.info(`Installation not found for user in the team ${id}`)
       return items[0].installationData
     } catch (error) {
-      customLogger.info("DynamoDBInstallationStore - Error in fetching installation data:: ", error)
+      customLogger.error("fetchTeamInstallation - Error: ", error)
       throw error
     }
   }
@@ -89,7 +87,10 @@ class DynamoDBInstallationStore {
       if (!id) throw new Error("Failed fetching installation")
       const { userId } = installationQuery
       if (!userId) {
-        customLogger.info(`Failed fetching user ${userId}`)
+        customLogger.info("", {
+          message: `Failed fetching user ${userId}`,
+        })
+
         const data = await this.fetchTeamInstallation(id)
         return data
       }

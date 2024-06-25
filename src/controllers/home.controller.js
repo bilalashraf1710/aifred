@@ -15,7 +15,6 @@ const { instructionRepository } = require("../repositories/instruction.repositor
 const { actionRepository } = require("../repositories/action.repository")
 const { stripeService } = require("../services/stripe.service")
 const { planRepository } = require("../repositories/plan.repository")
-const SentryService = require("../services/sentry.service")
 const { teamRepository } = require("../repositories/team.repository")
 const { authMiddlewareExecution } = require("../middleware/authMiddleware")
 
