@@ -2,8 +2,6 @@ const { SlackEventMiddlewareArgs, AllMiddlewareArgs } = require("@slack/bolt")
 const { installationRepository } = require("../repositories/installation.repository")
 const { unauthorizeBlock, unauthorizeModal } = require("../utils/blocks/unauthorizeUserBlocks")
 
-const UNAUTHORIZE_USER_MESSAGE = `Sorry--we couldn't process this request because you are not authorize.`
-
 const authMiddlewareExecution = async (context, isHome = false) => {
   const { teamId, userId } = context
   if (!userId) {
@@ -29,7 +27,7 @@ async function useAuthMiddlewareForCommandAndShortcut({ context, client, next, l
     await next()
   } catch (err) {
     logger.warn(err)
-    await client.views.open({ trigger_id: body.trigger_id, view: unauthorizeModal(UNAUTHORIZE_USER_MESSAGE) })
+    await client.views.open({ trigger_id: body.trigger_id, view: unauthorizeModal })
   }
 }
 
@@ -45,8 +43,7 @@ async function useAuthMiddlewareForChatAndMention({ context, client, next, logge
     const { userId } = context
     const dm = await client.conversations.open({ users: userId })
     const channel = dm.channel?.id || ""
-    const blocks = unauthorizeBlock(UNAUTHORIZE_USER_MESSAGE)
-    await client.chat.postEphemeral({ user: userId, channel, blocks, text: UNAUTHORIZE_USER_MESSAGE })
+    await client.chat.postEphemeral({ user: userId, channel, blocks: unauthorizeBlock })
   }
   await next()
 }

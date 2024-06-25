@@ -17,7 +17,6 @@ const { getSummarizeBlock } = require("../../utils/blocks/askAnything/summarizeB
 const { getMessagesFromContext } = require("../../services/message.service")
 const { getRefineModal } = require("../../utils/blocks/askAnything/refineBlocks")
 const SentryService = require("../../services/sentry.service")
-const { unauthorizeModal, redirectionConfirmationModal } = require("../../utils/blocks/unauthorizeUserBlocks")
 
 function getRefineInitialValues(pm) {
   const previousData = JSON.parse(pm?.aaaMeta?.refine || "{}")
@@ -163,11 +162,6 @@ async function goBackToMainScreen({ ack, body, client }) {
     console.log("Error Occurred - goBackToMainScreen: ", e)
     SentryService.captureException("aaa - goBackToMainScreen", e)
   }
-}
-
-async function showUnauthorizeModal({ ack, client }) {
-  await ack()
-  client.views.update({ external_id: unauthorizeModal("temporary text").external_id, view: redirectionConfirmationModal })
 }
 
 /**
@@ -459,5 +453,4 @@ module.exports = {
   replaceIdsWithNames,
   getCustomActionsModal,
   getUsers,
-  showUnauthorizeModal,
 }

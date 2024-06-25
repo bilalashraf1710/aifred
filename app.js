@@ -77,7 +77,7 @@ app.event("tokens_revoked", async ({ logger, context, payload }) => {
   const store = new DynamoDBInstallationStore()
   const id = context.isEnterpriseInstall ? context.enterpriseId : context.teamId
   let tokens = payload.tokens.oauth
-  //tokens = tokens.length > 0 ? tokens : payload.tokens.bot
+  tokens = tokens.length > 0 ? tokens : payload.tokens.bot
   const deletionPromises = tokens.map((userId) => {
     return store.deleteInstallation(id, userId, logger)
   })
@@ -199,7 +199,6 @@ function registerAskAnythingListeners(app) {
 
   app.action("back_to_channel_select", askAnything.aaaBackToChannelSelect)
   app.action("back_to_main_screen", askAnything.goBackToMainScreen)
-  app.action("aifred_quota_exceeded", askAnything.showUnauthorizeModal)
 
   // acknowledge all acknowledgeable actions and views
   app.action(/^acknowledgeable/i, acknowledge)
