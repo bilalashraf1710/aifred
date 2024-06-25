@@ -62,7 +62,7 @@ class DynamoDBInstallationStore {
     try {
       const items = await installationRepository.query({ id })
       if (!items.length) {
-        throw new Error(`Installation not found for ${installationType} in the team ${id}`)
+        throw new Error(`Installation not found for the team ${id}`)
       }
       return items[0].installationData
     } catch (error) {
