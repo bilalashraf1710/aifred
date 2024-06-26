@@ -120,132 +120,139 @@ const getInitialTone = (value) => toneOptions.filter((opt) => opt.value === valu
  * @param {string} private_metadata
  * @return {ModalView}
  */
-const getRefineModal = ({ private_metadata, initialText = [], initialScope, initialTone, isAgain = false, initialCommandText = "" }) => ({
-  type: "modal",
-  callback_id: "refine_text_modal",
-  external_id: "_refine_modal_eID",
-  private_metadata,
-  title: {
-    type: "plain_text",
-    text: "Alfred, Your Wordsmith!",
-    emoji: true,
-  },
-  submit: {
-    type: "plain_text",
-    text: "Refine Text, Alfred",
-    emoji: true,
-  },
-  close: {
-    type: "plain_text",
-    text: "Cancel",
-    emoji: true,
-  },
-  blocks: [
-    {
-      type: "section",
-      text: {
-        type: "mrkdwn",
-        text: "Enhance your writing with my help! I’ll improve clarity, adjust the tone, and correct any grammatical errors to make sure your text makes an impact.",
-      },
+const getRefineModal = ({ private_metadata, initialText = [], initialScope, initialTone, isAgain = false, initialCommandText = "" }) => {
+  const { isRefineFlow } = JSON.parse(private_metadata)
+  return {
+    type: "modal",
+    callback_id: "refine_text_modal",
+    external_id: "_refine_modal_eID",
+    private_metadata,
+    title: {
+      type: "plain_text",
+      text: "Alfred, Your Wordsmith!",
+      emoji: true,
     },
-    {
-      type: "input",
-      block_id: "rich_text_block",
-      label: {
-        type: "plain_text",
-        text: "Text to Refine",
-      },
-      element: {
-        type: "rich_text_input",
-        action_id: "rich_text_input_action",
-
-        // initial_value: { type: "rich_text", elements: [{ type: "rich_text_section", elements: [{ type: "text", text: "hello" }] }] },
-        initial_value: initialCommandText
-          ? { type: "rich_text", elements: [{ type: "rich_text_section", elements: [{ type: "text", text: initialCommandText }] }] }
-          : { type: "rich_text", elements: initialText },
-        dispatch_action_config: {
-          trigger_actions_on: ["on_enter_pressed"],
+    submit: {
+      type: "plain_text",
+      text: "Refine Text, Alfred",
+      emoji: true,
+    },
+    close: {
+      type: "plain_text",
+      text: "Cancel",
+      emoji: true,
+    },
+    blocks: [
+      {
+        type: "section",
+        text: {
+          type: "mrkdwn",
+          text: "Enhance your writing with my help! I’ll improve clarity, adjust the tone, and correct any grammatical errors to make sure your text makes an impact.",
         },
-        focus_on_load: true,
       },
-    },
-    {
-      type: "input",
-      block_id: "style_selection",
-      element: {
-        type: "static_select",
-        placeholder: {
+      {
+        type: "input",
+        block_id: "rich_text_block",
+        label: {
           type: "plain_text",
-          text: "Select a scope",
+          text: "Text to Refine",
+        },
+        element: {
+          type: "rich_text_input",
+          action_id: "rich_text_input_action",
+
+          // initial_value: { type: "rich_text", elements: [{ type: "rich_text_section", elements: [{ type: "text", text: "hello" }] }] },
+          initial_value: initialCommandText
+            ? { type: "rich_text", elements: [{ type: "rich_text_section", elements: [{ type: "text", text: initialCommandText }] }] }
+            : { type: "rich_text", elements: initialText },
+          dispatch_action_config: {
+            trigger_actions_on: ["on_enter_pressed"],
+          },
+          focus_on_load: true,
+        },
+      },
+      {
+        type: "input",
+        block_id: "style_selection",
+        element: {
+          type: "static_select",
+          placeholder: {
+            type: "plain_text",
+            text: "Select a scope",
+            emoji: true,
+          },
+          options: scopeOptions,
+          initial_option: getInitialScope(initialScope)[0],
+          action_id: "scope",
+        },
+        label: {
+          type: "plain_text",
+          text: "Choose how you'd like to adjust your text",
           emoji: true,
         },
-        options: scopeOptions,
-        initial_option: getInitialScope(initialScope)[0],
-        action_id: "scope",
       },
-      label: {
-        type: "plain_text",
-        text: "Choose how you'd like to adjust your text",
-        emoji: true,
-      },
-    },
-    {
-      type: "input",
-      block_id: "tone_selection",
-      element: {
-        type: "static_select",
-        placeholder: {
+      {
+        type: "input",
+        block_id: "tone_selection",
+        element: {
+          type: "static_select",
+          placeholder: {
+            type: "plain_text",
+            text: "Select a tone",
+            emoji: true,
+          },
+          options: toneOptions,
+          initial_option: getInitialTone(initialTone)[0],
+          action_id: "tone",
+        },
+        label: {
           type: "plain_text",
-          text: "Select a tone",
+          text: "Select the desired tone for your text",
           emoji: true,
         },
-        options: toneOptions,
-        initial_option: getInitialTone(initialTone)[0],
-        action_id: "tone",
       },
-      label: {
-        type: "plain_text",
-        text: "Select the desired tone for your text",
-        emoji: true,
-      },
-    },
-    ...(isAgain
-      ? [
-          {
-            type: "section",
-            text: {
-              type: "mrkdwn",
-              text: "Feel free to provide me with extra details or context—I'll use it to better understand your needs and tailor my assistance accordingly.",
+      ...(isAgain
+        ? [
+            {
+              type: "section",
+              text: {
+                type: "mrkdwn",
+                text: "Feel free to provide me with extra details or context—I'll use it to better understand your needs and tailor my assistance accordingly.",
+              },
             },
-          },
-          {
-            type: "input",
-            block_id: "more_details_input",
-            label: {
-              type: "plain_text",
-              text: "More Details",
+            {
+              type: "input",
+              block_id: "more_details_input",
+              label: {
+                type: "plain_text",
+                text: "More Details",
+              },
+              element: {
+                type: "plain_text_input",
+                multiline: true,
+                action_id: "more_details_input_action",
+              },
             },
-            element: {
-              type: "plain_text_input",
-              multiline: true,
-              action_id: "more_details_input_action",
+          ]
+        : []),
+      ...(!isRefineFlow
+        ? [
+            {
+              type: "section",
+              text: { type: "mrkdwn", text: "Do you want to modify your request?" },
+              accessory: {
+                type: "button",
+                text: { type: "plain_text", text: "Go Back" },
+                action_id: "back_to_main_screen",
+              },
             },
-          },
-        ]
-      : []),
-    {
-      type: "section",
-      text: { type: "mrkdwn", text: "Do you want to modify your request?" },
-      accessory: {
-        type: "button",
-        text: { type: "plain_text", text: "Go Back" },
-        action_id: "back_to_main_screen",
-      },
-    },
-  ],
-})
+          ]
+        : []),
+    ],
+  }
+}
 
-const getRefineResultModal = ({ elements, private_metadata, channelName }) => {
+const getRefineResultModal = ({ elements, private_metadata }) => {
   const { type } = JSON.parse(private_metadata)
   return {
     type: "modal",

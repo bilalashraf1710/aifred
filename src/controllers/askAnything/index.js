@@ -110,7 +110,7 @@ async function refineCommand({ client, body, logger, command, context }) {
 
     const channel = command.channel_id
     const { userId } = context
-    const pm = { type: AskAnythingType.COMMAND, channel }
+    const pm = { type: AskAnythingType.COMMAND, channel, isRefineFlow: true }
 
     const { private_metadata } = await createMetaData({ userId, channel, pm })
 
@@ -133,11 +133,12 @@ async function refineShortcut({ client, body, shortcut, logger, context }) {
     logger.info("", { message: "aaa shortcut triggered", section: "shortcut", userId: context.userId })
 
     const channel = shortcut?.channel?.id
-    let pm = { type: AskAnythingType.GLOBAL } // Default global command
+    let pm = { type: AskAnythingType.GLOBAL, isRefineFlow: true } // Default global command
 
     // for a specific message
     if (body.type === "message_action") {
       pm = {
+        ...pm,
         channel,
         message: shortcut.message_ts,
         type: AskAnythingType.MESSAGE,
@@ -150,7 +151,6 @@ async function refineShortcut({ client, body, shortcut, logger, context }) {
     const { private_metadata } = await createMetaData({ userId, channel, pm })
 
     const { initialScope, initialTone } = getRefineInitialValues(JSON.parse(private_metadata))
-
     const updatedView = getRefineModal({ private_metadata, initialScope, initialTone })
 
     logger.info("", { message: "navigating to refine modal" })
