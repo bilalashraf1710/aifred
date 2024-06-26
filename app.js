@@ -204,6 +204,7 @@ function registerAskAnythingListeners(app) {
 
   app.action("back_to_channel_select", askAnything.aaaBackToChannelSelect)
   app.action("back_to_main_screen", askAnything.goBackToMainScreen)
+  app.action("aaa_result_feedback_action", askAnything.processSentimentWrapper)
 
   // acknowledge all acknowledgeable actions and views
   app.action(/^acknowledgeable/i, acknowledge)

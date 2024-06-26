@@ -6,6 +6,8 @@ Your output will only be the translation of pageContent. No extra text MUST be w
 Don't write "Translation:" / user-Ids, "He/She/I/Any Noun/Any Pronoun Said: ", etc. 
 Also, you must avoid and ignore anything written in angular brackets('<' and '>'). 
 
+If your intent is to use bullet points, then it must start from "•"
+
 In case the context message and the desired language are in the same language, do not return a response for that. Just return the exact same pageContent. 
 
 The Desired Language is: {input}

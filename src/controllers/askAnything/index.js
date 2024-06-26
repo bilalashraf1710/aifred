@@ -237,7 +237,7 @@ async function goBackToMainScreen({ ack, body, client, logger }) {
     const { private_metadata } = body.view
     const pm = JSON.parse(private_metadata)
 
-    const updatedView = getAskAnythingModal({ private_metadata, defaultOption: pm.selectedOption })
+    const updatedView = getAskAnythingModal({ private_metadata, defaultOption: pm?.selectedOption })
 
     logger.info("", { message: "navigating to aaa select main option" })
 
@@ -247,19 +247,41 @@ async function goBackToMainScreen({ ack, body, client, logger }) {
   }
 }
 
+async function processSentimentWrapper({ body, client, context, ack, logger }) {
+  await ack()
+  const { sentiment, pm, blocks, external_id } = extractValues(body.view)
+  logger.info("", { message: `received this feedback: ${sentiment}` })
+
+  if (sentiment !== Sentiments.BUG) return
+
+  const { id } = await sentimentRepository.put({
+    userId: context.userId,
+    teamId: context.teamId,
+    type: pm?.selectedOption || "",
+    message: pm.thread || getCurrentSlackTimestamp(),
+    response: JSON.stringify(blocks),
+    sentiment,
+  })
+
+  const private_metadata = JSON.stringify({ ...pm, sentimentId: id })
+  const view = getReportModal(private_metadata)
+
+  logger.info("", { message: `opening the reporting a bug modal` })
+  await client.views.update({ view, external_id })
+}
+
 /**
  * @param {SlackViewMiddlewareArgs & AllMiddlewareArgs} param
  */
 async function aaaSendAsMeAifred({ ack, view, client, context, body, logger }) {
   try {
+    await ack()
     const user = body.user.id
     logEvents(user, logger)
     const { sentiment, element, sendingOption, pm } = extractValues(view)
+    logger.info("", { message: `received this feedback: ${sentiment}` })
 
-    const hasBug = await processSentiment({ sentiment, context, pm, blocks: body.view.blocks, ack })
-    if (hasBug) return
-
-    await ack()
+    await processSentiment({ sentiment, context, pm, blocks: body.view.blocks, ack })
     await processMessage({ element, sendingOption, user, token: context.userToken, pm, client })
   } catch (e) {
     logger.warn("Error Occurred - aaa - aaaSendAsMeAifred: ", e)
@@ -465,12 +487,12 @@ const getUsers = async (client) => {
 
 const extractValues = (view) => {
   /** @type {keyof sentimentResponses} */
-  const sentiment = view.state.values.aaa_feedback.acknowledgeable_feedback_action_action?.selected_option?.value
+  const sentiment = view.state.values.aaa_feedback.aaa_result_feedback_action?.selected_option?.value
   const element = view.state.values.rich_text_block.rich_text_input_action?.rich_text_value
   const sendingOption = view.state.values.send_message_select.send_message_select_action.selected_option?.value
   const pm = JSON.parse(view.private_metadata)
 
-  return { sentiment, element, sendingOption, pm }
+  return { sentiment, element, sendingOption, pm, blocks: view?.blocks, external_id: view?.external_id }
 }
 
 const logEvents = (userId, logger) => {
@@ -483,26 +505,17 @@ const logEvents = (userId, logger) => {
   logger.info("", { message: "result modal submitted. sending feedback, if any. Posting message if demanded" })
 }
 
-const processSentiment = async ({ sentiment, context, pm, blocks, ack }) => {
+const processSentiment = async ({ sentiment, context, pm, blocks }) => {
   if (!sentiment) return
 
-  const { id } = await sentimentRepository.put({
+  await sentimentRepository.put({
     userId: context.userId,
     teamId: context.teamId,
-    type: pm.selectedOption,
-    message: pm.thread || getCurrentSlackTimestamp(),
+    type: pm?.selectedOption || "",
+    message: pm?.thread || getCurrentSlackTimestamp(),
     response: JSON.stringify(blocks),
     sentiment,
   })
-
-  const private_metadata = JSON.stringify({ ...pm, sentimentId: id })
-  const hasBug = sentiment === Sentiments.BUG
-  if (hasBug) {
-    const view = getReportModal(private_metadata)
-    await ack({ response_action: "update", view })
-
-    return hasBug
-  }
 }
 
 const processMessage = async ({ element, sendingOption, user, token, pm, client }) => {
@@ -545,4 +558,5 @@ module.exports = {
   getUsers,
   refineCommand,
   refineShortcut,
+  processSentimentWrapper,
 }
