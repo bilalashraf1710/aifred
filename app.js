@@ -1,9 +1,8 @@
 const { App, ExpressReceiver, LogLevel, subtype, AllMiddlewareArgs } = require("@slack/bolt")
-const { FileInstallationStore } = require("@slack/oauth")
 const { DynamoDBInstallationStore } = require("./src/middleware/installationStore")
 const installer = require("./src/middleware/slack/installerCallback")
 const { expressApp } = require("./src/customRouter")
-const { useInteractionMiddleware, useAuthMiddleware } = require("./src/middleware/interaction.middleware")
+const { useInteractionMiddleware } = require("./src/middleware/interaction.middleware")
 const { messageMiddlewares, noUpdateMessage, noDeleteMessagesByBot } = require("./src/middleware/message.middleware")
 
 const ask = require("./src/controllers/askAnything/ask.controller")
@@ -15,9 +14,8 @@ const translate = require("./src/controllers/askAnything/translation.controller"
 const summarize = require("./src/controllers/askAnything/summarize.controller")
 const askAnything = require("./src/controllers/askAnything")
 const refine = require("./src/controllers/refine.controller")
-const SentryService = require("./src/services/sentry.service")
-
-const isOffline = process.env.IS_OFFLINE === "true"
+const { useAuthMiddlewareForChatAndMention, useAuthMiddlewareForCommandAndShortcut } = require("./src/middleware/authMiddleware")
+const { customLogger } = require("./src/services/customLogger.service")
 
 const SLACK_APP_SCOPES = [
   "app_mentions:read",
@@ -61,7 +59,7 @@ const receiver = new ExpressReceiver({
     directInstall: true,
     callbackOptions: { success: installer.success },
   },
-  installationStore: isOffline ? new FileInstallationStore() : new DynamoDBInstallationStore(),
+  installationStore: new DynamoDBInstallationStore(),
   // processBeforeResponse: true, // Required to avoid latency issues with AWS Lambda
 })
 
@@ -69,6 +67,7 @@ const app = new App({
   receiver,
   logLevel: LogLevel[process.env.LOG_LEVEL] || LogLevel.WARN,
   signingSecret: process.env.SLACK_SIGNING_SECRET,
+  logger: customLogger,
 })
 
 registerChatListeners(app)
@@ -79,7 +78,7 @@ app.event("tokens_revoked", async ({ logger, context, payload }) => {
   const store = new DynamoDBInstallationStore()
   const id = context.isEnterpriseInstall ? context.enterpriseId : context.teamId
   let tokens = payload.tokens.oauth
-  //tokens = tokens.length > 0 ? tokens : payload.tokens.bot
+  tokens = tokens.length > 0 ? tokens : payload.tokens.bot
   const deletionPromises = tokens.map((userId) => {
     return store.deleteInstallation(id, userId, logger)
   })
@@ -147,8 +146,8 @@ function AARegisterCustomActionListeners(app) {
  * @param {App} app
  */
 function registerChatListeners(app) {
-  app.message("", ...messageMiddlewares, useAuthMiddleware, useInteractionMiddleware, chat.chatWithAIfred)
-  app.event("app_mention", ...messageMiddlewares, useAuthMiddleware, useInteractionMiddleware, chat.chatWithAIfred)
+  app.message("", ...messageMiddlewares, useAuthMiddlewareForChatAndMention, useInteractionMiddleware, chat.chatWithAIfred)
+  app.event("app_mention", ...messageMiddlewares, useAuthMiddlewareForChatAndMention, useInteractionMiddleware, chat.chatWithAIfred)
 
   // app.shortcut("action_aifred_chat", chat.chatWithAIfredShortcut)
   // app.view(/chat_with_aifred_modal/, chat.chatWithAIfredView)
@@ -191,8 +190,8 @@ function registerHomeListeners(app) {
  * @param {App} app
  */
 function registerAskAnythingListeners(app) {
-  app.command(/^\/ask_aifred_anything*/, useAuthMiddleware, useInteractionMiddleware, askAnything.aaaCommand)
-  app.shortcut(/^ask_alfred_anything_.*/, useAuthMiddleware, useInteractionMiddleware, askAnything.aaaShortcut)
+  app.command(/^\/ask_aifred_anything*/, useAuthMiddlewareForCommandAndShortcut, useInteractionMiddleware, askAnything.aaaCommand)
+  app.shortcut(/^ask_alfred_anything_.*/, useAuthMiddlewareForCommandAndShortcut, useInteractionMiddleware, askAnything.aaaShortcut)
 
   app.view("ask_aifred_anything", askAnything.aaaMainOptionSelected) // On First screen option submission
   app.view("aaa_channel_select", askAnything.aaaChannelSelectSubmission)
@@ -220,10 +219,9 @@ function registerAskAnythingListeners(app) {
  */
 async function acknowledge({ ack, body, logger }) {
   try {
-    SentryService.captureEventWrapper({ message: "Just acknowledging the event", section: "acknowledge", userId: body.user.id })
+    logger.info("", { message: "Just acknowledging the event", section: "acknowledge", userId: body.user.id })
     await ack()
   } catch (e) {
-    logger.warn(` - Error: `, e, body)
-    SentryService.captureException("aaa - acknowledge", e)
+    logger.warn(` Error Occurred - acknowledge: `, e)
   }
 }

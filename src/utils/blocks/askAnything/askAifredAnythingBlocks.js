@@ -87,7 +87,7 @@ const getAskAnythingModal = ({ private_metadata, defaultOption = "ask" }) => ({
 const thinkingModal = {
   type: "modal",
   callback_id: "aaa_thinking_modal",
-  external_id: "thinking_external",
+  external_id: "thinking_modal_external",
   title: { type: "plain_text", text: "Thinking ..." },
   close: { type: "plain_text", text: "Stop, Alfred." },
   blocks: [

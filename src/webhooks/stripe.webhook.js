@@ -1,6 +1,7 @@
 const { stripeService } = require("../services/stripe.service")
 const { Request, Response } = require("express")
 const { planService } = require("../services/plan.service")
+const { customLogger } = require("../services/customLogger.service")
 
 /**
  *
@@ -9,6 +10,10 @@ const { planService } = require("../services/plan.service")
  * @returns
  */
 async function stripeWebhookHandler(req, res) {
+  customLogger.info("", {
+    message: `stripe webhook triggered`,
+  })
+
   const sig = req.headers["stripe-signature"]
   const body = JSON.parse(req.body.toString())
 
@@ -17,14 +22,17 @@ async function stripeWebhookHandler(req, res) {
   try {
     event = stripeService.getWebhookEvent(JSON.stringify(body), sig)
   } catch (error) {
-    console.log(`Webhook Error: ${error.message}`)
+    customLogger.warn(`Webhook Error: `, error)
+
     // res.status(400).send(`Webhook Error: ${error.message}`)
   }
 
   event = body.data.object
   const type = body.type
 
-  console.log(type, event)
+  customLogger.info("", {
+    message: `This is the event in stripe webhook: ${event}.\n This is the type: ${type}`,
+  })
 
   try {
     switch (type) {
@@ -38,9 +46,17 @@ async function stripeWebhookHandler(req, res) {
       default:
         throw new Error(`Unhandled event type ${type}`)
     }
+
+    customLogger.info("", {
+      message: `Stripe webhook event handled successfully`,
+    })
   } catch (error) {
-    console.log("❌ [Stripe Webhook] - Error", error)
+    customLogger.warn("❌ [Stripe Webhook] - Error", error)
   }
+
+  customLogger.info("", {
+    message: `Now exiting from stripe webhook`,
+  })
 
   return res.send()
 }

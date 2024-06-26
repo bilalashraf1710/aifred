@@ -4,8 +4,7 @@ const { aaaMetaRepository } = require("../repositories/aaa-meta.repository")
 const { invokeAgainstTarget } = require("../services/langChain")
 const { getRefineModal, getRefineResultModal } = require("../utils/blocks/askAnything/refineBlocks")
 const requireText = require("require-text")
-const SentryService = require("../services/sentry.service")
-const { thinkingModal, goingBackModal } = require("../utils/blocks/askAnything/askAifredAnythingBlocks")
+const { goingBackModal } = require("../utils/blocks/askAnything/askAifredAnythingBlocks")
 const refinePrompt = requireText("../assets/prompts/ask/refinePrompt1.txt", require)
 
 function extractValueAndText(obj) {
@@ -20,11 +19,12 @@ async function clearRefineText({ ack, body }) {
   await aaaMetaRepository.update({ userId: body.user.id }, { refineText: "" })
 }
 
-async function refineAgainActionDispatch({ ack, body, client }) {
+async function refineAgainActionDispatch({ ack, body, client, logger }) {
   try {
     await ack()
     const userId = body.user.id
-    SentryService.captureEventWrapper({
+
+    logger.info("", {
       message: "Going back to change options",
       section: "action",
       userId,
@@ -41,7 +41,7 @@ async function refineAgainActionDispatch({ ack, body, client }) {
 
     const view = getRefineModal({ private_metadata, initialScope, initialTone, initialText })
 
-    SentryService.captureMessage("navigating to refine modal")
+    logger.info("", { message: "navigating to refine modal" })
 
     await client.views.update({
       external_id,
@@ -53,8 +53,7 @@ async function refineAgainActionDispatch({ ack, body, client }) {
       view,
     })
   } catch (e) {
-    console.log("Error Occurred - refineAgainActionDispatch: ", e)
-    SentryService.captureException("aaa - refineAgainActionDispatch", e)
+    logger.warn("\n\n Error Occurred - aaa - refineAgainActionDispatch: ", e)
   }
 }
 
@@ -63,7 +62,8 @@ async function refineAgainActionDispatch({ ack, body, client }) {
  */
 async function refineTextView({ ack, view, client, logger, context, body }) {
   try {
-    SentryService.captureEventWrapper({ message: "Text sent to be Refined", section: "view", userId: body.user.id })
+    logger.info("", { message: "Text sent to be Refined", section: "view", userId: body.user.id })
+
     const values = view.state.values
     const userId = body.user.id
     //     const refineText = " values.text_input_refine.plain_text_input_action.value"
@@ -98,11 +98,11 @@ async function refineTextView({ ack, view, client, logger, context, body }) {
     const { elements } = (await getRefineResponse({ refineStyleText, refineToneText, refineText })) ?? []
     const updatedView = getRefineResultModal({ elements, private_metadata, channelName })
 
-    SentryService.captureMessage("navigating to refine result modal")
+    logger.info("", { message: "navigating to refine result modal" })
+
     await client.views.update({ external_id, view: updatedView })
   } catch (e) {
-    logger.warn("refineTextView - Error: ", e)
-    SentryService.captureException("aaa - refineTextView", e)
+    logger.warn("Error Occurred - aaa - refineTextView: ", e)
   }
 }
 

@@ -6,38 +6,41 @@ const { getMessagesFromContext, getEmptyMessageFromContext } = require("../../se
 const { createRichText, getOuterElement, updateView } = require("../../utils/askAifredAnything/index")
 const { showThinkingModalAndUpdateContext, performCommonExecution } = require(".")
 const requireText = require("require-text")
-const SentryService = require("../../services/sentry.service")
 const translatePrompt = requireText("../../assets/prompts/ask/translatePrompt.txt", require)
 
-const goBackFromTranslationResult = async ({ ack, body, client }) => {
+const goBackFromTranslationResult = async ({ ack, body, client, logger }) => {
   try {
     await ack()
-    SentryService.captureEventWrapper({
+
+    logger.info("", {
       message: "going back to select language modal",
       section: " action",
       userId: body.user.id,
     })
+
     const pm = JSON.parse(body.view.private_metadata)
     let view
     if (pm.isFreeText) view = getFreeTextBlock(pm.freeText, body.view.private_metadata, pm.language || pm.metaLanguage)
     else view = getSelectLanguageModal(body.view.private_metadata)
 
-    SentryService.captureMessage("navigating to language select modal")
+    logger.info("", { message: "navigating to language select modal" })
+
     await client.views.update({ external_id: body.view.external_id, view })
   } catch (e) {
-    console.log("Error Occurred - goBackFromTranslationResult: ", e)
-    SentryService.captureException("aaa - goBackFromTranslationResult", e)
+    logger.warn("\n\n Error Occurred - aaa - goBackFromTranslationResult: ", e)
   }
 }
 
-async function translationFreeTextActionDispatch({ ack, client, body }) {
+async function translationFreeTextActionDispatch({ ack, client, body, logger }) {
   try {
     await ack()
-    SentryService.captureEventWrapper({
+
+    logger.info("", {
       message: "free text translation button clicked",
       section: "action",
       userId: body.user.id,
     })
+
     const channel = body?.view?.state?.values?.channel_select?.channel_select_action?.selected_conversation
 
     const pm = JSON.parse(body?.view?.private_metadata || "{}")
@@ -46,21 +49,22 @@ async function translationFreeTextActionDispatch({ ack, client, body }) {
 
     const view = getFreeTextBlock(freeText, private_metadata, pm.metaLanguage)
 
-    SentryService.captureMessage("navigating to free text modal")
+    logger.info("", { message: "navigating to free text modal" })
+
     await client.views.update({ view_id: body.view.id, hash: body.view.hash, view })
   } catch (e) {
-    console.log("Error Occurred in translationFreeTextActionDispatch:", e)
-    SentryService.captureException("aaa - translationFreeTextActionDispatch", e)
+    logger.warn("\n\n Error Occurred - aaa - translationFreeTextActionDispatch:", e)
   }
 }
 
-async function translationFreeTextSubmissionHandler({ view, ack, body, client, context }) {
+async function translationFreeTextSubmissionHandler({ view, ack, body, client, context, logger }) {
   try {
-    SentryService.captureEventWrapper({
+    logger.info("", {
       message: "free text sent to be translated",
       section: "view",
       userId: body.user.id,
     })
+
     const values = view.state.values
     const text = values.free_text?.plain_text_input_action?.value
     const language = values.language_to.language_to_select.selected_option.text.text
@@ -80,21 +84,22 @@ async function translationFreeTextSubmissionHandler({ view, ack, body, client, c
     const newTranslation = translation.split("\n").filter((t) => t.length > 0)
     const elements = newTranslation.map((text) => createRichText(text))
 
-    SentryService.captureMessage("navigating to translation result modal")
+    logger.info("", { message: "navigating to translation result modal" })
+
     await updateView({ client, external_id, private_metadata: pm, elements, token: context.userToken })
   } catch (e) {
-    console.log("Error Occurred in translationFreeTextSubmissionHandler:", e)
-    SentryService.captureException("aaa - translationFreeTextSubmissionHandler", e)
+    logger.warn("\n\n Error Occurred - aaa - translationFreeTextSubmissionHandler:", e)
   }
 }
 
-async function generateTranslationResults({ view, ack, body, client, context }) {
+async function generateTranslationResults({ view, ack, body, client, context, logger }) {
   try {
-    SentryService.captureEventWrapper({
+    logger.info("", {
       message: "Language selected and data sent to be translated",
       section: "view",
       userId: body.user.id,
     })
+
     const pm = JSON.parse(view.private_metadata)
 
     if (pm.isFreeText) {
@@ -118,13 +123,15 @@ async function generateTranslationResults({ view, ack, body, client, context }) 
 
     const updatedView = getTranslateResultModal(elements, private_metadata, pm.selectedOption, channelName)
 
-    SentryService.captureMessage("navigating to translation result modal")
+    logger.info("", { message: "navigating to translation result modal" })
+
     await client.views.update({ external_id, view: updatedView })
   } catch (e) {
-    console.log("Error Occurred - generateTranslationResults: ", e)
-    SentryService.captureException("aaa - generateTranslationResults", e)
+    logger.warn("\n\n Error Occurred - aaa - generateTranslationResults: ", e)
   }
 }
+
+// ---------- HELPER FUNCTIONS ----------
 
 async function getTranslateResponse(client, token, private_metadata) {
   const result = await getMessagesFromContext({ client, token, private_metadata })
@@ -168,8 +175,6 @@ async function getTranslateResponse(client, token, private_metadata) {
     return createElements({ outerText: innerTranslation[0], innerTranslation, elements, count: 1 })
   }
 }
-
-// ---------- HELPER FUNCTIONS ----------
 
 const createElements = ({ outerText, innerTranslation, elements, count }) => {
   const outerElement = getOuterElement(`${outerText}\n`)[0]
