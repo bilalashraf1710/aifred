@@ -15,13 +15,239 @@ const getHomeView = (stripe, plan, actionBlockKit, instructionBlockKit, isAuthor
     type: "home",
     blocks: isAuthorized
       ? [
-          { type: "header", text: { type: "plain_text", text: "Hi :wave: I'm Alfred, your AI-butler", emoji: true } },
           {
-            type: "section",
-            text: {
-              type: "mrkdwn",
-              text: "This is where you can tweak me, switch up your plan for extra credits each month, toss in some fresh tones or instructions, and a bunch more.\n\nTo get me going, just holler *Alfred* out loud or (even better) hit the Slack Shortcut or Command *Ask Alfred Anything*.",
-            },
+            type: "rich_text",
+            elements: [
+              {
+                type: "rich_text_section",
+                elements: [
+                  {
+                    type: "text",
+                    text: "Hi ",
+                  },
+                  {
+                    type: "emoji",
+                    name: "wave",
+                  },
+                  {
+                    type: "text",
+                    text: ", I'm Alfred, your AI-butler!\n\nI hope you're having a great day. I'm here to make your daily tasks easier. Here's how you can call on me:",
+                  },
+                ],
+              },
+              {
+                type: "rich_text_list",
+                elements: [
+                  {
+                    type: "rich_text_section",
+                    elements: [
+                      {
+                        type: "text",
+                        text: "Message Shortcut",
+                        style: {
+                          bold: true,
+                        },
+                      },
+                      {
+                        type: "text",
+                        text: ": Click on a message, then select the 3 dots menu. Choose ",
+                      },
+                      {
+                        type: "text",
+                        text: "Ask Alfred Anything",
+                        style: {
+                          code: true,
+                        },
+                      },
+                      {
+                        type: "text",
+                        text: " or ",
+                      },
+                      {
+                        type: "text",
+                        text: "Reply with Alfred",
+                        style: {
+                          code: true,
+                        },
+                      },
+                      {
+                        type: "text",
+                        text: ".",
+                      },
+                    ],
+                  },
+                  {
+                    type: "rich_text_section",
+                    elements: [
+                      {
+                        type: "text",
+                        text: "Global Shortcut & Search",
+                        style: {
+                          bold: true,
+                        },
+                      },
+                      {
+                        type: "text",
+                        text: ": Click the ",
+                      },
+                      {
+                        type: "text",
+                        text: "Run shortcut",
+                        style: {
+                          code: true,
+                        },
+                      },
+                      {
+                        type: "text",
+                        text: " icon or use the ",
+                      },
+                      {
+                        type: "text",
+                        text: "Search",
+                        style: {
+                          code: true,
+                        },
+                      },
+                      {
+                        type: "text",
+                        text: " bar. Type ",
+                      },
+                      {
+                        type: "text",
+                        text: "Ask Alfred Anything",
+                        style: {
+                          code: true,
+                        },
+                      },
+                      {
+                        type: "text",
+                        text: " or ",
+                      },
+                      {
+                        type: "text",
+                        text: "Reply with Alfred",
+                        style: {
+                          code: true,
+                        },
+                      },
+                      {
+                        type: "text",
+                        text: ".",
+                      },
+                    ],
+                  },
+                  {
+                    type: "rich_text_section",
+                    elements: [
+                      {
+                        type: "text",
+                        text: "Command",
+                        style: {
+                          bold: true,
+                        },
+                      },
+                      {
+                        type: "text",
+                        text: ": Use the command ",
+                      },
+                      {
+                        type: "text",
+                        text: "/ask_alfred_anything",
+                        style: {
+                          code: true,
+                        },
+                      },
+                      {
+                        type: "text",
+                        text: " or ",
+                      },
+                      {
+                        type: "text",
+                        text: "/reply_with_alfred <text>",
+                        style: {
+                          code: true,
+                        },
+                      },
+                      {
+                        type: "text",
+                        text: ".",
+                      },
+                    ],
+                  },
+                  {
+                    type: "rich_text_section",
+                    elements: [
+                      {
+                        type: "text",
+                        text: "DM",
+                        style: {
+                          bold: true,
+                        },
+                      },
+                      {
+                        type: "text",
+                        text: ": Start a direct message with ",
+                      },
+                      {
+                        type: "text",
+                        text: "Alfred",
+                        style: {
+                          code: true,
+                        },
+                      },
+                      {
+                        type: "text",
+                        text: " for a more personal 1:1 conversation.",
+                      },
+                    ],
+                  },
+                ],
+                style: "bullet",
+              },
+              {
+                type: "rich_text_section",
+                elements: [
+                  {
+                    type: "text",
+                    text: "\nI'm here, ready to help you. Let's give it a try and see what happens. I'm excited to finally work together! ",
+                  },
+                  {
+                    type: "emoji",
+                    name: "tada",
+                  },
+                ],
+              },
+              {
+                type: "rich_text_section",
+                elements: [
+                  {
+                    type: "text",
+                    text: "\nPS: If you have any questions ",
+                  },
+                  {
+                    type: "emoji",
+                    name: "ring_buoy",
+                  },
+                  {
+                    type: "text",
+                    text: ", feel free to drop me an email at ",
+                  },
+                  {
+                    type: "link",
+                    url: "mailto:support@aifred.bot",
+                    text: "support@aifred.bot",
+                  },
+                  {
+                    type: "text",
+                    text: ". I'll discuss it with my team and get back to you. ",
+                  },
+                  {
+                    type: "emoji",
+                    name: "hugging_face",
+                  },
+                ],
+              },
+            ],
           },
           { type: "header", text: { type: "plain_text", text: "Your Subscription", emoji: true } },
           { type: "divider" },

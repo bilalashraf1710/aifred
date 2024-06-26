@@ -1,40 +1,103 @@
 const onboardingBlock = [
-  { type: "header", text: { type: "plain_text", text: "Welcome to Alfred!", emoji: true } },
   {
     type: "section",
     text: {
       type: "mrkdwn",
-      text: "Meet Alfred :wave:, your AI-butler designed to enhance your Slack experience. Discover how Alfred can transform your workflow:",
-    },
-  },
-  { type: "divider" },
-  {
-    type: "section",
-    text: {
-      type: "mrkdwn",
-      text: ":one: *Ask Alfred* \n_Ask Alfred to consider previous messages for context and provide answers. Ideal for follow-ups or detailed inquiries. Improve your understanding, secretly._",
+      text: "Hi :wave:, I'm Alfred, your AI-butler!\n\nI hope you're having a great day. I'm here to make your daily tasks easier. Here's how you can call on me:",
     },
   },
   {
-    type: "section",
+    type: "header",
     text: {
-      type: "mrkdwn",
-      text: ":two: *Chat with Alfred* \n_Engage in a free chat with Alfred. Ask anything, and receive insights powered by AI. From trivia to advice, explore topics freely. A perfect way to brainstorm, learn, or simply satisfy your curiosity with AI's power._",
+      type: "plain_text",
+      text: "Message Shortcut",
+      emoji: true,
     },
   },
   {
     type: "section",
     text: {
       type: "mrkdwn",
-      text: ":three: *Rephrase with Alfred* \n_Alfred will help you communicate better with your team by rephrasing your messages into clear, actionable statements. Enhance clarity, promote action, and ensure your communication is on point. Make every message count with precision and understanding._",
+      text: "Click on a message, then select the 3 dots menu.\nChoose `Ask Alfred Anything` or `Reply with Alfred`",
     },
   },
-  { type: "divider" },
+  {
+    type: "image",
+    image_url: "https://via.placeholder.com/400x100",
+    alt_text: "Message Shortcut",
+  },
+  {
+    type: "header",
+    text: {
+      type: "plain_text",
+      text: "Global Shortcut & Search",
+      emoji: true,
+    },
+  },
   {
     type: "section",
     text: {
       type: "mrkdwn",
-      text: "Ready to get started? Use the commands, shortcuts or actions above to interact with Alfred and explore its capabilities. 🚀",
+      text: "Click the `Run shortcut` icon or use the `Search` bar.\nType `Ask Alfred Anything` or `Reply with Alfred`",
+    },
+  },
+  {
+    type: "image",
+    image_url: "https://via.placeholder.com/400x100",
+    alt_text: "Global Shortcut & Search",
+  },
+  {
+    type: "header",
+    text: {
+      type: "plain_text",
+      text: "Command",
+      emoji: true,
+    },
+  },
+  {
+    type: "section",
+    text: {
+      type: "mrkdwn",
+      text: "Use the command `/ask_alfred_anything` or `/reply_with_alfred <text>`",
+    },
+  },
+  {
+    type: "image",
+    image_url: "https://via.placeholder.com/400x100",
+    alt_text: "Command",
+  },
+  {
+    type: "header",
+    text: {
+      type: "plain_text",
+      text: "DM",
+      emoji: true,
+    },
+  },
+  {
+    type: "section",
+    text: {
+      type: "mrkdwn",
+      text: "Start a direct message with `Alfred` for a more personal 1:1 conversation",
+    },
+  },
+  {
+    type: "image",
+    image_url: "https://via.placeholder.com/400x100",
+    alt_text: "Direct Message",
+  },
+  {
+    type: "section",
+    text: {
+      type: "mrkdwn",
+      text: "I'm here, ready to help you. Let's give it a try and see what happens. I'm excited to finally work together! :tada:",
+    },
+  },
+  {
+    type: "section",
+    text: {
+      type: "mrkdwn",
+      text: "PS: If you have any questions :ring_buoy:, feel free to drop me an email at <mailto:support@aifred.bot|support@aifred.bot>. I'll discuss it with my team and get back to you. :hugging_face:",
     },
   },
 ]
