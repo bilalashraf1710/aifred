@@ -22,15 +22,19 @@ function getRefineInitialValues(pm) {
   return { initialScope: previousData?.refineStyle || "", initialTone: previousData?.refineTone || "" }
 }
 
-const createMetaDataAndShowModal = async ({ userId, channel, pm, trigger_id, client }) => {
+const createMetaData = async ({ userId, channel, pm }) => {
   const aaaMeta = await aaaMetaRepository.get({ userId })
 
   const refineData = JSON.parse(aaaMeta?.refine || "{}")
   aaaMeta.refine = channel ? JSON.stringify(refineData[channel]) : "{}"
 
-  const private_metadata = JSON.stringify({ ...pm, aaaMeta })
-  const view = getAskAnythingModal({ private_metadata, defaultOption: aaaMeta?.selectedOption })
+  return { private_metadata: JSON.stringify({ ...pm, aaaMeta }), defaultOption: aaaMeta?.selectedOption }
+}
 
+const createMetaDataAndShowModal = async ({ userId, channel, pm, trigger_id, client }) => {
+  const { private_metadata, defaultOption } = await createMetaData({ userId, channel, pm })
+
+  const view = getAskAnythingModal({ private_metadata, defaultOption })
   await client.views.open({ trigger_id, view })
 }
 
@@ -94,6 +98,65 @@ async function aaaShortcut({ client, body, shortcut, logger, context }) {
     })
   } catch (e) {
     logger.warn("Error Occurred - aaa aaaShortcut: ", e)
+  }
+}
+
+/**
+ * @param {SlackCommandMiddlewareArgs & AllMiddlewareArgs} param
+ */
+async function refineCommand({ client, body, logger, command, context }) {
+  try {
+    logger.info("", { message: "reply with alfred command triggered", section: "command", userId: context.userId })
+
+    const channel = command.channel_id
+    const { userId } = context
+    const pm = { type: AskAnythingType.COMMAND, channel }
+
+    const { private_metadata } = await createMetaData({ userId, channel, pm })
+
+    const { initialScope, initialTone } = getRefineInitialValues(JSON.parse(private_metadata))
+
+    const updatedView = getRefineModal({ private_metadata, initialScope, initialTone, initialCommandText: body?.text || "" })
+
+    logger.info("", { message: "navigating to refine modal" })
+    await client.views.open({ trigger_id: body.trigger_id, view: updatedView })
+  } catch (e) {
+    logger.warn("Error Occurred - aaa - refineCommand", e)
+  }
+}
+
+/**
+ * @param {SlackShortcutMiddlewareArgs & AllMiddlewareArgs} param
+ */
+async function refineShortcut({ client, body, shortcut, logger, context }) {
+  try {
+    logger.info("", { message: "aaa shortcut triggered", section: "shortcut", userId: context.userId })
+
+    const channel = shortcut?.channel?.id
+    let pm = { type: AskAnythingType.GLOBAL } // Default global command
+
+    // for a specific message
+    if (body.type === "message_action") {
+      pm = {
+        channel,
+        message: shortcut.message_ts,
+        type: AskAnythingType.MESSAGE,
+        thread: body.message.thread_ts || body.message.ts,
+      }
+    }
+
+    const { userId } = context
+
+    const { private_metadata } = await createMetaData({ userId, channel, pm })
+
+    const { initialScope, initialTone } = getRefineInitialValues(JSON.parse(private_metadata))
+
+    const updatedView = getRefineModal({ private_metadata, initialScope, initialTone })
+
+    logger.info("", { message: "navigating to refine modal" })
+    await client.views.open({ trigger_id: body.trigger_id, view: updatedView })
+  } catch (e) {
+    logger.warn("Error Occurred - aaa refineShortcut: ", e)
   }
 }
 
@@ -171,9 +234,8 @@ async function goBackToMainScreen({ ack, body, client, logger }) {
  */
 async function aaaSendAsMeAifred({ ack, view, client, context, body, logger }) {
   try {
- 
-    logEvents(user, logger)
     const user = body.user.id
+    logEvents(user, logger)
     const { sentiment, element, sendingOption, pm } = extractValues(view)
 
     const hasBug = await processSentiment({ sentiment, context, pm, blocks: body.view.blocks, ack })
@@ -342,7 +404,7 @@ async function performCommonExecution({ ack, client, token, userId, pm, metaPayl
   const external_id = await showThinkingModalAndUpdateContext({
     ack,
     userId,
-    metaPayload: { ...metaPayload, selectedOption: pm.selectedOption },
+    metaPayload: { ...metaPayload, selectedOption: pm?.selectedOption || "" },
   })
   const channelInfo = pm.channel ? await client.conversations.info({ token, channel: pm.channel }) : "DM"
   const channelName = channelInfo?.channel?.name ? `channel ${channelInfo.channel.name}` : "DM"
@@ -462,4 +524,6 @@ module.exports = {
   replaceIdsWithNames,
   getCustomActionsModal,
   getUsers,
+  refineCommand,
+  refineShortcut,
 }

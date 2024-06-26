@@ -120,7 +120,7 @@ const getInitialTone = (value) => toneOptions.filter((opt) => opt.value === valu
  * @param {string} private_metadata
  * @return {ModalView}
  */
-const getRefineModal = ({ private_metadata, initialText = [], initialScope, initialTone }) => ({
+const getRefineModal = ({ private_metadata, initialText = [], initialScope, initialTone, isAgain = false, initialCommandText = "" }) => ({
   type: "modal",
   callback_id: "refine_text_modal",
   external_id: "_refine_modal_eID",
@@ -148,37 +148,21 @@ const getRefineModal = ({ private_metadata, initialText = [], initialScope, init
         text: "Enhance your writing with my help! I’ll improve clarity, adjust the tone, and correct any grammatical errors to make sure your text makes an impact.",
       },
     },
-
-    //     {
-    //       block_id: "text_input_refine",
-    //       type: "input",
-    //       element: {
-    //         type: "plain_text_input",
-    //         multiline: true,
-    //         action_id: "plain_text_input_action",
-    //         initial_value: initialText,
-    //         max_length: 1500,
-    //       },
-    //       label: {
-    //         type: "plain_text",
-    //         text: "Text to Refine",
-    //         emoji: true,
-    //       },
-    //     },
-
     {
       type: "input",
       block_id: "rich_text_block",
       label: {
         type: "plain_text",
-        text: "Refined Text",
+        text: "Text to Refine",
       },
       element: {
         type: "rich_text_input",
         action_id: "rich_text_input_action",
 
         // initial_value: { type: "rich_text", elements: [{ type: "rich_text_section", elements: [{ type: "text", text: "hello" }] }] },
-        initial_value: { type: "rich_text", elements: initialText },
+        initial_value: initialCommandText
+          ? { type: "rich_text", elements: [{ type: "rich_text_section", elements: [{ type: "text", text: initialCommandText }] }] }
+          : { type: "rich_text", elements: initialText },
         dispatch_action_config: {
           trigger_actions_on: ["on_enter_pressed"],
         },
@@ -225,6 +209,30 @@ const getRefineModal = ({ private_metadata, initialText = [], initialScope, init
         emoji: true,
       },
     },
+    ...(isAgain
+      ? [
+          {
+            type: "section",
+            text: {
+              type: "mrkdwn",
+              text: "Feel free to provide me with extra details or context—I'll use it to better understand your needs and tailor my assistance accordingly.",
+            },
+          },
+          {
+            type: "input",
+            block_id: "more_details_input",
+            label: {
+              type: "plain_text",
+              text: "More Details",
+            },
+            element: {
+              type: "plain_text_input",
+              multiline: true,
+              action_id: "more_details_input_action",
+            },
+          },
+        ]
+      : []),
     {
       type: "section",
       text: { type: "mrkdwn", text: "Do you want to modify your request?" },

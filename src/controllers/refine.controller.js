@@ -33,13 +33,13 @@ async function refineAgainActionDispatch({ ack, body, client, logger }) {
     const { private_metadata, external_id } = body.view
 
     const pm = JSON.parse(private_metadata)
-    const { initialScope, initialTone } = getRefineInitialValues({ userId, pm })
+    const { initialScope, initialTone } = getRefineInitialValues(pm)
 
     const { refineText } = await aaaMetaRepository.get({ userId })
     const initialText = JSON.parse(refineText)
     await aaaMetaRepository.update({ userId }, { refineText: "" })
 
-    const view = getRefineModal({ private_metadata, initialScope, initialTone, initialText })
+    const view = getRefineModal({ private_metadata, initialScope, initialTone, initialText, isAgain: true })
 
     logger.info("", { message: "navigating to refine modal" })
 
@@ -73,6 +73,10 @@ async function refineTextView({ ack, view, client, logger, context, body }) {
     const { value: refineStyle, text: refineStyleText } = extractValueAndText(values.style_selection.scope.selected_option)
     const { value: refineTone, text: refineToneText } = extractValueAndText(values.tone_selection.tone.selected_option)
 
+    const additionalContext = values?.more_details_input?.more_details_input_action?.value
+    const moreDetails = additionalContext
+      ? `More Details/Context to help you better understand the requirements of the Refined Text: ${additionalContext}`
+      : ""
     const pm = JSON.parse(view.private_metadata)
     pm.aaaMeta.refine = JSON.stringify({ refineStyle, refineTone })
     const private_metadata = JSON.stringify(pm)
@@ -93,9 +97,10 @@ async function refineTextView({ ack, view, client, logger, context, body }) {
       pm,
       metaPayload,
     })
+
     await aaaMetaRepository.update({ userId }, { refineText })
 
-    const { elements } = (await getRefineResponse({ refineStyleText, refineToneText, refineText })) ?? []
+    const { elements } = (await getRefineResponse({ refineStyleText, refineToneText, refineText, moreDetails })) ?? []
     const updatedView = getRefineResultModal({ elements, private_metadata, channelName })
 
     logger.info("", { message: "navigating to refine result modal" })
@@ -110,8 +115,13 @@ async function refineTextView({ ack, view, client, logger, context, body }) {
  * @param {string} private_metadata
  * @returns {Promise<object[]>}
  */
-async function getRefineResponse({ refineStyleText, refineToneText, refineText }) {
-  const response = await invokeAgainstTarget(refinePrompt, { refineStyle: refineStyleText, refineTone: refineToneText, refineText })
+async function getRefineResponse({ refineStyleText, refineToneText, refineText, moreDetails }) {
+  const response = await invokeAgainstTarget(refinePrompt, {
+    refineStyle: refineStyleText,
+    refineTone: refineToneText,
+    refineText,
+    moreDetails,
+  })
   //   response = await replaceIdsWithNames(response, client)
 
   const res = response.match(/{.*}/s)?.[0] || null

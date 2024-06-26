@@ -12,6 +12,7 @@ Here are the details:
 
 Refine Tone: {refineTone}
 Refine Scope: {refineStyle}
+{moreDetails}
 
 Input of the Rich Text Block: ```{refineText}```
 
