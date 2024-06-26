@@ -171,9 +171,8 @@ async function goBackToMainScreen({ ack, body, client, logger }) {
  */
 async function aaaSendAsMeAifred({ ack, view, client, context, body, logger }) {
   try {
- 
-    logEvents(user, logger)
     const user = body.user.id
+    logEvents(user, logger)
     const { sentiment, element, sendingOption, pm } = extractValues(view)
 
     const hasBug = await processSentiment({ sentiment, context, pm, blocks: body.view.blocks, ack })
