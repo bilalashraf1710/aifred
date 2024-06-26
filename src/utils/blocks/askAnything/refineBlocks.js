@@ -125,7 +125,7 @@ const getRefineModal = ({ private_metadata, initialText = [], initialScope, init
   return {
     type: "modal",
     callback_id: "refine_text_modal",
-    external_id: "_refine_modal_eID",
+    external_id: "_refine_modal_external_id",
     private_metadata,
     title: {
       type: "plain_text",

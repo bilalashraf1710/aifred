@@ -1,10 +1,11 @@
 const { AllMiddlewareArgs, SlackViewMiddlewareArgs } = require("@slack/bolt")
-const { performCommonExecution, getRefineInitialValues } = require("./askAnything")
+const { performCommonExecution, getRefineInitialValues, createMetaData } = require("./askAnything")
 const { aaaMetaRepository } = require("../repositories/aaa-meta.repository")
 const { invokeAgainstTarget } = require("../services/langChain")
 const { getRefineModal, getRefineResultModal } = require("../utils/blocks/askAnything/refineBlocks")
 const requireText = require("require-text")
 const { goingBackModal } = require("../utils/blocks/askAnything/askAifredAnythingBlocks")
+const { AskAnythingType } = require("../utils/enums/askAnything.enum")
 const refinePrompt = requireText("../assets/prompts/ask/refinePrompt1.txt", require)
 
 function extractValueAndText(obj) {
@@ -131,4 +132,63 @@ async function getRefineResponse({ refineStyleText, refineToneText, refineText, 
   return json
 }
 
-module.exports = { refineTextView, refineAgainActionDispatch, clearRefineText }
+/**
+ * @param {SlackCommandMiddlewareArgs & AllMiddlewareArgs} param
+ */
+async function refineCommand({ client, body, logger, command, context }) {
+  try {
+    logger.info("", { message: "reply with alfred command triggered", section: "command", userId: context.userId })
+
+    const channel = command.channel_id
+    const { userId } = context
+    const pm = { type: AskAnythingType.COMMAND, channel, isRefineFlow: true }
+
+    const { private_metadata } = await createMetaData({ userId, channel, pm })
+
+    const { initialScope, initialTone } = getRefineInitialValues(JSON.parse(private_metadata))
+
+    const updatedView = getRefineModal({ private_metadata, initialScope, initialTone, initialCommandText: body?.text || "" })
+
+    logger.info("", { message: "navigating to refine modal" })
+    await client.views.open({ trigger_id: body.trigger_id, view: updatedView })
+  } catch (e) {
+    logger.warn("Error Occurred - aaa - refineCommand", e)
+  }
+}
+
+/**
+ * @param {SlackShortcutMiddlewareArgs & AllMiddlewareArgs} param
+ */
+async function refineShortcut({ client, body, shortcut, logger, context }) {
+  try {
+    logger.info("", { message: "aaa shortcut triggered", section: "shortcut", userId: context.userId })
+
+    const channel = shortcut?.channel?.id
+    let pm = { type: AskAnythingType.GLOBAL, isRefineFlow: true } // Default global command
+
+    // for a specific message
+    if (body.type === "message_action") {
+      pm = {
+        ...pm,
+        channel,
+        message: shortcut.message_ts,
+        type: AskAnythingType.MESSAGE,
+        thread: body.message.thread_ts || body.message.ts,
+      }
+    }
+
+    const { userId } = context
+
+    const { private_metadata } = await createMetaData({ userId, channel, pm })
+
+    const { initialScope, initialTone } = getRefineInitialValues(JSON.parse(private_metadata))
+    const updatedView = getRefineModal({ private_metadata, initialScope, initialTone })
+
+    logger.info("", { message: "navigating to refine modal" })
+    await client.views.open({ trigger_id: body.trigger_id, view: updatedView })
+  } catch (e) {
+    logger.warn("Error Occurred - aaa refineShortcut: ", e)
+  }
+}
+
+module.exports = { refineTextView, refineAgainActionDispatch, clearRefineText, refineShortcut, refineCommand }
