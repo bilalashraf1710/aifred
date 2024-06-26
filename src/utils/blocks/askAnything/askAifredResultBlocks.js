@@ -144,7 +144,7 @@ const feedbackBlocks = [
           value: "bug",
         },
       ],
-      action_id: "acknowledgeable_feedback_action_action",
+      action_id: "aaa_result_feedback_action",
     },
   },
 ]

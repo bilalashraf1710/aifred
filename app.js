@@ -202,8 +202,9 @@ function registerAskAnythingListeners(app) {
   app.view("aaa_result_modal", askAnything.aaaSendAsMeAifred)
   app.view("aaa_bug_report_modal", askAnything.aaaBugReportResponse) // On bug feedback submission
 
-  app.action("back_to_channel_select", askAnything.aaaBackToChannelSelect)
   app.action("back_to_main_screen", askAnything.goBackToMainScreen)
+  app.action("back_to_channel_select", askAnything.aaaBackToChannelSelect)
+  app.action("aaa_result_feedback_action", askAnything.processSentimentWrapper)
 
   // acknowledge all acknowledgeable actions and views
   app.action(/^acknowledgeable/i, acknowledge)

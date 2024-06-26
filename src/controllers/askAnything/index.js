@@ -237,7 +237,7 @@ async function goBackToMainScreen({ ack, body, client, logger }) {
     const { private_metadata } = body.view
     const pm = JSON.parse(private_metadata)
 
-    const updatedView = getAskAnythingModal({ private_metadata, defaultOption: pm.selectedOption })
+    const updatedView = getAskAnythingModal({ private_metadata, defaultOption: pm?.selectedOption })
 
     logger.info("", { message: "navigating to aaa select main option" })
 
@@ -245,6 +245,13 @@ async function goBackToMainScreen({ ack, body, client, logger }) {
   } catch (e) {
     logger.warn("\n\n Error Occurred - aaa - goBackToMainScreen: ", e)
   }
+}
+async function processSentimentWrapper({ body, client, context, ack }) {
+  await ack()
+
+  const { sentiment, pm, blocks, external_id } = extractValues(body.view)
+  const { hasBug, private_metadata } = await processSentiment({ sentiment, context, pm, blocks })
+  if (hasBug) client.views.update({ view: getReportModal(private_metadata), external_id })
 }
 
 /**
@@ -254,10 +261,7 @@ async function aaaSendAsMeAifred({ ack, view, client, context, body, logger }) {
   try {
     const user = body.user.id
     logEvents(user, logger)
-    const { sentiment, element, sendingOption, pm } = extractValues(view)
-
-    const hasBug = await processSentiment({ sentiment, context, pm, blocks: body.view.blocks, ack })
-    if (hasBug) return
+    const { element, sendingOption, pm } = extractValues(view)
 
     await ack()
     await processMessage({ element, sendingOption, user, token: context.userToken, pm, client })
@@ -465,12 +469,12 @@ const getUsers = async (client) => {
 
 const extractValues = (view) => {
   /** @type {keyof sentimentResponses} */
-  const sentiment = view.state.values.aaa_feedback.acknowledgeable_feedback_action_action?.selected_option?.value
+  const sentiment = view.state.values.aaa_feedback.aaa_result_feedback_action?.selected_option?.value
   const element = view.state.values.rich_text_block.rich_text_input_action?.rich_text_value
   const sendingOption = view.state.values.send_message_select.send_message_select_action.selected_option?.value
   const pm = JSON.parse(view.private_metadata)
 
-  return { sentiment, element, sendingOption, pm }
+  return { sentiment, element, sendingOption, pm, blocks: view?.blocks, external_id: view?.external_id }
 }
 
 const logEvents = (userId, logger) => {
@@ -489,20 +493,14 @@ const processSentiment = async ({ sentiment, context, pm, blocks, ack }) => {
   const { id } = await sentimentRepository.put({
     userId: context.userId,
     teamId: context.teamId,
-    type: pm.selectedOption,
-    message: pm.thread || getCurrentSlackTimestamp(),
+    type: pm?.selectedOption || "",
+    message: pm?.thread || getCurrentSlackTimestamp(),
     response: JSON.stringify(blocks),
     sentiment,
   })
 
   const private_metadata = JSON.stringify({ ...pm, sentimentId: id })
-  const hasBug = sentiment === Sentiments.BUG
-  if (hasBug) {
-    const view = getReportModal(private_metadata)
-    await ack({ response_action: "update", view })
-
-    return hasBug
-  }
+  return { hasBug: sentiment === Sentiments.BUG, private_metadata }
 }
 
 const processMessage = async ({ element, sendingOption, user, token, pm, client }) => {
@@ -545,4 +543,5 @@ module.exports = {
   getUsers,
   refineCommand,
   refineShortcut,
+  processSentimentWrapper,
 }
