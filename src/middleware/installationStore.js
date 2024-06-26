@@ -79,7 +79,7 @@ class DynamoDBInstallationStore {
   async fetchInstallation(installationQuery) {
     try {
       const isEnterpriseInstall = installationQuery.isEnterpriseInstall && installationQuery.enterpriseId !== undefined
-      const installationType = isEnterpriseInstall ? "enterprise" : "team"
+      //const installationType = isEnterpriseInstall ? "enterprise" : "team"
 
       // const entityType = isEnterpriseInstall ? "ORG" : "TEAM"
       const id = isEnterpriseInstall ? installationQuery.enterpriseId : installationQuery.teamId
@@ -95,11 +95,11 @@ class DynamoDBInstallationStore {
         return data
       }
 
-      customLogger.info("", {
-        message: `Fetching ${installationType} installation data for team ${id} and user ${userId}`,
-        section: "fetchInstallation",
-        userId: id,
-      })
+      // customLogger.info("", {
+      //   message: `Fetching ${installationType} installation data for team ${id} and user ${userId}`,
+      //   section: "fetchInstallation",
+      //   userId: id,
+      // })
 
       const items = await installationRepository.query({ id, userId })
 
