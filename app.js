@@ -159,17 +159,6 @@ function registerChatListeners(app) {
 /**
  * @param {App} app
  */
-// function registerAskListeners(app) {
-//   app.command(/\/aifred-ask*/, ask.askAIfredCommand)
-//   app.shortcut("action_aifred_ask", ask.askAIfredShortcut)
-
-//   app.view(/aifred_ask_modal*/, ask.askAIfredView)
-//   app.action(/aifred_ask_option*/, ask.askAIfredViewOption)
-// }
-
-/**
- * @param {App} app
- */
 function registerHomeListeners(app) {
   app.event("app_home_opened", home.handleHomeOpen)
 
