@@ -11,3 +11,4 @@ elasticmq-server-*.jar
 .dynamodb/*
 dynamodb-local-metadata.json
 shared-local-instance.db
+.db
