@@ -22,15 +22,19 @@ function getRefineInitialValues(pm) {
   return { initialScope: previousData?.refineStyle || "", initialTone: previousData?.refineTone || "" }
 }
 
-const createMetaDataAndShowModal = async ({ userId, channel, pm, trigger_id, client }) => {
+const createMetaData = async ({ userId, channel, pm }) => {
   const aaaMeta = await aaaMetaRepository.get({ userId })
 
   const refineData = JSON.parse(aaaMeta?.refine || "{}")
   aaaMeta.refine = channel ? JSON.stringify(refineData[channel]) : "{}"
 
-  const private_metadata = JSON.stringify({ ...pm, aaaMeta })
-  const view = getAskAnythingModal({ private_metadata, defaultOption: aaaMeta?.selectedOption })
+  return { private_metadata: JSON.stringify({ ...pm, aaaMeta }), defaultOption: aaaMeta?.selectedOption }
+}
 
+const createMetaDataAndShowModal = async ({ userId, channel, pm, trigger_id, client }) => {
+  const { private_metadata, defaultOption } = await createMetaData({ userId, channel, pm })
+
+  const view = getAskAnythingModal({ private_metadata, defaultOption })
   await client.views.open({ trigger_id, view })
 }
 
@@ -341,7 +345,7 @@ async function performCommonExecution({ ack, client, token, userId, pm, metaPayl
   const external_id = await showThinkingModalAndUpdateContext({
     ack,
     userId,
-    metaPayload: { ...metaPayload, selectedOption: pm.selectedOption },
+    metaPayload: { ...metaPayload, selectedOption: pm?.selectedOption || "" },
   })
   const channelInfo = pm.channel ? await client.conversations.info({ token, channel: pm.channel }) : "DM"
   const channelName = channelInfo?.channel?.name ? `channel ${channelInfo.channel.name}` : "DM"
@@ -460,5 +464,6 @@ module.exports = {
   aaaBackToChannelSelect,
   replaceIdsWithNames,
   getCustomActionsModal,
+  createMetaData,
   getUsers,
 }

@@ -159,17 +159,6 @@ function registerChatListeners(app) {
 /**
  * @param {App} app
  */
-// function registerAskListeners(app) {
-//   app.command(/\/aifred-ask*/, ask.askAIfredCommand)
-//   app.shortcut("action_aifred_ask", ask.askAIfredShortcut)
-
-//   app.view(/aifred_ask_modal*/, ask.askAIfredView)
-//   app.action(/aifred_ask_option*/, ask.askAIfredViewOption)
-// }
-
-/**
- * @param {App} app
- */
 function registerHomeListeners(app) {
   app.event("app_home_opened", home.handleHomeOpen)
 
@@ -190,7 +179,10 @@ function registerHomeListeners(app) {
  * @param {App} app
  */
 function registerAskAnythingListeners(app) {
-  app.command(/^\/ask_aifred_anything*/, useAuthMiddlewareForCommandAndShortcut, useInteractionMiddleware, askAnything.aaaCommand)
+  app.command(/^\/ask_aifred_anything_c*/, useAuthMiddlewareForCommandAndShortcut, useInteractionMiddleware, askAnything.aaaCommand)
+  app.command("/reply_with_alfred", useAuthMiddlewareForCommandAndShortcut, useInteractionMiddleware, refine.refineCommand)
+  app.shortcut(/^reply_with_alfred/, useAuthMiddlewareForCommandAndShortcut, useInteractionMiddleware, refine.refineShortcut)
+
   app.shortcut(/^ask_alfred_anything_.*/, useAuthMiddlewareForCommandAndShortcut, useInteractionMiddleware, askAnything.aaaShortcut)
 
   app.view("ask_aifred_anything", askAnything.aaaMainOptionSelected) // On First screen option submission
