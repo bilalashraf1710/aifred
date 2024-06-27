@@ -16,6 +16,7 @@ const { noActionBlock, getActionsModal } = require("../../utils/blocks/askAnythi
 const { getSummarizeBlock } = require("../../utils/blocks/askAnything/summarizeBlocks")
 const { getMessagesFromContext } = require("../../services/message.service")
 const { getRefineModal } = require("../../utils/blocks/askAnything/refineBlocks")
+const { onboardingBlock } = require("../../utils/blocks/onboardBlocks")
 
 function getRefineInitialValues(pm) {
   const previousData = JSON.parse(pm?.aaaMeta?.refine || "{}")
@@ -98,6 +99,23 @@ async function aaaShortcut({ client, body, shortcut, logger, context }) {
     })
   } catch (e) {
     logger.warn("Error Occurred - aaa aaaShortcut: ", e)
+  }
+}
+
+/**
+ * @param {SlackCommandMiddlewareArgs & AllMiddlewareArgs} param
+ */
+async function helpCommand({ client, logger, context }) {
+  try {
+    logger.info("", { message: "/alfred_help command triggered", section: "command", userId: context.userId })
+
+    await client.chat.postMessage({
+      token: context.botToken,
+      channel: context.userId,
+      blocks: onboardingBlock,
+    })
+  } catch (e) {
+    logger.warn("Error Occurred - aaa - helpCommand", e)
   }
 }
 
@@ -456,6 +474,7 @@ module.exports = {
   aaaMainOptionSelected,
   aaaSendAsMeAifred,
   goBackToMainScreen,
+  helpCommand,
   aaaBugReportResponse,
   getRefineInitialValues,
   aaaChannelSelectSubmission,
