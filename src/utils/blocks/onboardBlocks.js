@@ -23,7 +23,8 @@ const onboardingBlock = [
   },
   {
     type: "image",
-    image_url: "https://via.placeholder.com/400x100",
+    image_url:
+      "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTO__SFikXILxWVprkiHnNo7XSyHVuwnTzBxLTZqa_yebRKi1RHvqNzoBrmjDlZV7gfuQ&usqp=CAU",
     alt_text: "Message Shortcut",
   },
   {
@@ -43,7 +44,8 @@ const onboardingBlock = [
   },
   {
     type: "image",
-    image_url: "https://via.placeholder.com/400x100",
+    image_url:
+      "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTO__SFikXILxWVprkiHnNo7XSyHVuwnTzBxLTZqa_yebRKi1RHvqNzoBrmjDlZV7gfuQ&usqp=CAU",
     alt_text: "Global Shortcut & Search",
   },
   {
@@ -63,7 +65,8 @@ const onboardingBlock = [
   },
   {
     type: "image",
-    image_url: "https://via.placeholder.com/400x100",
+    image_url:
+      "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTO__SFikXILxWVprkiHnNo7XSyHVuwnTzBxLTZqa_yebRKi1RHvqNzoBrmjDlZV7gfuQ&usqp=CAU",
     alt_text: "Command",
   },
   {
@@ -83,7 +86,8 @@ const onboardingBlock = [
   },
   {
     type: "image",
-    image_url: "https://via.placeholder.com/400x100",
+    image_url:
+      "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTO__SFikXILxWVprkiHnNo7XSyHVuwnTzBxLTZqa_yebRKi1RHvqNzoBrmjDlZV7gfuQ&usqp=CAU",
     alt_text: "Direct Message",
   },
   {
