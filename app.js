@@ -179,10 +179,10 @@ function registerHomeListeners(app) {
  * @param {App} app
  */
 function registerAskAnythingListeners(app) {
-  app.command(/^\/ask_aifred_anything*/, useAuthMiddlewareForCommandAndShortcut, useInteractionMiddleware, askAnything.aaaCommand)
-  app.command("/reply_with_alfred", useAuthMiddlewareForCommandAndShortcut, useInteractionMiddleware, askAnything.refineCommand)
+  app.command(/^\/ask_alfred_anything_c*/, useAuthMiddlewareForCommandAndShortcut, useInteractionMiddleware, askAnything.aaaCommand)
+  app.command("/reply_with_alfred", useAuthMiddlewareForCommandAndShortcut, useInteractionMiddleware, refine.refineCommand)
   app.command("/alfred_help", useAuthMiddlewareForCommandAndShortcut, useInteractionMiddleware, askAnything.helpCommand)
-  app.shortcut(/^reply_with_alfred/, useAuthMiddlewareForCommandAndShortcut, useInteractionMiddleware, askAnything.refineShortcut)
+  app.shortcut(/^reply_with_alfred/, useAuthMiddlewareForCommandAndShortcut, useInteractionMiddleware, refine.refineShortcut)
 
   app.shortcut(/^ask_alfred_anything_.*/, useAuthMiddlewareForCommandAndShortcut, useInteractionMiddleware, askAnything.aaaShortcut)
 
@@ -193,6 +193,7 @@ function registerAskAnythingListeners(app) {
 
   app.action("back_to_channel_select", askAnything.aaaBackToChannelSelect)
   app.action("back_to_main_screen", askAnything.goBackToMainScreen)
+  app.action("aaa_result_feedback_action", askAnything.processSentimentWrapper)
 
   // acknowledge all acknowledgeable actions and views
   app.action(/^acknowledgeable/i, acknowledge)
