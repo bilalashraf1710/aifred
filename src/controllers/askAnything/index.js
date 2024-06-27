@@ -113,6 +113,7 @@ async function helpCommand({ client, logger, context }) {
       token: context.botToken,
       channel: context.userId,
       blocks: onboardingBlock,
+      text: "Hi :wave:, I'm Alfred, your AI-butler!I hope you're having a great day. I'm here to make your daily tasks easier. Here's how you can call on me:",
     })
   } catch (e) {
     logger.warn("Error Occurred - aaa - helpCommand", e)
