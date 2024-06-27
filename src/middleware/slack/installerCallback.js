@@ -54,11 +54,11 @@ async function success(installation, _installOptions, _req, res) {
         blocks: onboardingBlock,
       })
 
-      customLogger.warn("Error Occurred - Installation success Message", e)
+      customLogger.warn("Error Occurred - Installation success Message", error)
       return defaultCallbackSuccess(installation, _installOptions, _req, res)
       // return res.send("successful!")
     }
-    customLogger.warn("Error Occurred - Installation success Message - Error in saving user data", e)
+    customLogger.warn("Error Occurred - Installation success Message - Error in saving user data", error)
     return res.send("failure")
   }
 }

@@ -55,8 +55,8 @@ async function useAuthMiddlewareForChatAndMention({ context, client, next, logge
     logger.info("", {
       message: `Sending authorize ephemeral message`,
     })
-
     await client.chat.postEphemeral({ user: userId, channel, blocks: unauthorizeBlock })
+    return
   }
   await next()
 }
