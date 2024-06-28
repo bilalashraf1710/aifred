@@ -182,7 +182,7 @@ function registerAskAnythingListeners(app) {
   app.command(/^\/ask_aifred_anything*/, useAuthMiddlewareForCommandAndShortcut, useInteractionMiddleware, askAnything.aaaCommand)
   app.command("/reply_with_alfred", useAuthMiddlewareForCommandAndShortcut, useInteractionMiddleware, refine.refineCommand)
   app.command("/alfred_help", useAuthMiddlewareForCommandAndShortcut, useInteractionMiddleware, askAnything.helpCommand)
-  app.shortcut(/^reply_with_alfred/, useAuthMiddlewareForCommandAndShortcut, useInteractionMiddleware, refine.refineShortcut)
+  app.shortcut(/^reply_with_alfred_.*/, useAuthMiddlewareForCommandAndShortcut, useInteractionMiddleware, refine.refineShortcut)
 
   app.shortcut(/^ask_alfred_anything_.*/, useAuthMiddlewareForCommandAndShortcut, useInteractionMiddleware, askAnything.aaaShortcut)
 
