@@ -4,6 +4,21 @@ const { ASK_ANYTHING_RESPONSE_OPTIONS, ASK_ANYTHING_MESSAGE_OPTIONS, ASK_ANYTHIN
 
 const ASK_AND_CUSTOM_ACTIONS = [SelectedOption.ASK, SelectedOption.CUSTOM_ACTIONS]
 
+const getMessageContext = (pm) => {
+  const { thread, message, hasResponse, type } = pm
+  const metaMessageContext = pm?.messageContext || pm?.aaaMeta?.messageContext
+
+  const isResponse = thread !== message
+  const channelOptions = getChannelOptions(type, isResponse)
+  const channelInitialOption = isResponse
+    ? ASK_ANYTHING_RESPONSE_OPTIONS[0]
+    : !hasResponse
+      ? ASK_ANYTHING_MESSAGE_OPTIONS[0]
+      : channelOptions.find((c) => c.value === metaMessageContext) ?? channelOptions[0]
+
+  return { hasResponse, isResponse, channelInitialOption, channelOptions }
+}
+
 /**
  * @param {string} selectedOption
  * @returns {string}
@@ -75,16 +90,13 @@ const getChannelOptions = (type, isResponse) => {
  * @param {MessageContext} param.metaMessageContext
  * @returns {ModalView}
  */
-const getChannelSelectBlock = ({ private_metadata, type, selectedOption, showFreeText, metaMessageContext }) => {
+const getChannelSelectBlock = ({ private_metadata, selectedOption, showFreeText }) => {
   const description = getDescription(selectedOption)
   const channelSelectText = getChannelSelectText(selectedOption)
   const messageSelectText = getMessageSelectText(selectedOption)
   const title = getTitle(selectedOption)
-  const { thread, message } = JSON.parse(private_metadata)
 
-  const isResponse = thread !== message
-  const channelOptions = getChannelOptions(type, isResponse)
-  const channelInitialOption = channelOptions.find((c) => c.value === metaMessageContext) ?? channelOptions[0]
+  const { channelInitialOption, channelOptions } = getMessageContext(JSON.parse(private_metadata))
 
   const blocks = [
     ...(showFreeText
@@ -149,4 +161,4 @@ const getChannelSelectBlock = ({ private_metadata, type, selectedOption, showFre
   }
 }
 
-module.exports = { getChannelSelectBlock }
+module.exports = { getChannelSelectBlock, getChannelOptions, getMessageContext }

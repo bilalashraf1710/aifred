@@ -5,6 +5,9 @@ const { MessageElement: ConvRepliesMessage } = require("@slack/web-api/dist/resp
 const { fromUnixTime, format } = require("date-fns")
 const requireText = require("require-text")
 const translatePrompt = requireText("../../assets/prompts/ask/translatePrompt.txt", require)
+const chatPrompt = requireText("../../assets/prompts/initial/chatPrompt.txt", require)
+
+const IGNORE_PROMPTS = [translatePrompt, chatPrompt]
 
 /**
  * @description A class that extends the `BaseDocumentLoader` class. It represents a
@@ -53,7 +56,7 @@ class SlackMessageDocumentLoader extends BaseDocumentLoader {
 
         const date = format(fromUnixTime(message.ts), "dd MMMM, yyyy")
         return new Document({
-          pageContent: this.prompt === translatePrompt ? message.text : `message: ${message.text} \n date: ${date}`,
+          pageContent: IGNORE_PROMPTS.includes(this.prompt) ? message.text : `message: ${message.text} \n date: ${date}`,
           metadata: {
             bot_id: message.bot_id,
             channel: message.channel,

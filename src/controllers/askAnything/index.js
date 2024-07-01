@@ -1,6 +1,6 @@
 const { AllMiddlewareArgs, SlackCommandMiddlewareArgs, SlackShortcutMiddlewareArgs, SlackViewMiddlewareArgs } = require("@slack/bolt")
 const { getAskAnythingModal, chatMessageBlock, thinkingModal } = require("../../utils/blocks/askAnything/askAifredAnythingBlocks")
-const { getChannelSelectBlock } = require("../../utils/blocks/askAnything/channelBlocks")
+const { getChannelSelectBlock, getMessageContext } = require("../../utils/blocks/askAnything/channelBlocks")
 const { getCurrentSlackTimestamp } = require("../../utils/slack")
 const { AskAnythingType, SelectedOption, Sentiments, SendingOptions } = require("../../utils/enums/askAnything.enum")
 const { getReportModal } = require("../../utils/blocks/askAnything/askAifredResultBlocks")
@@ -17,6 +17,7 @@ const { getSummarizeBlock } = require("../../utils/blocks/askAnything/summarizeB
 const { getMessagesFromContext } = require("../../services/message.service")
 const { getRefineModal } = require("../../utils/blocks/askAnything/refineBlocks")
 const { onboardingBlock } = require("../../utils/blocks/onboardBlocks")
+const { DynamoDBInstallationStore } = require("../../middleware")
 
 function getRefineInitialValues(pm) {
   const previousData = JSON.parse(pm?.aaaMeta?.refine || "{}")
@@ -82,6 +83,7 @@ async function aaaShortcut({ client, body, shortcut, logger, context }) {
         message: shortcut.message_ts,
         type: AskAnythingType.MESSAGE,
         thread: body.message.thread_ts || body.message.ts,
+        hasResponse: body?.message?.thread_ts,
       }
     }
 
@@ -123,7 +125,7 @@ async function helpCommand({ client, logger, context }) {
 /**
  * @param {SlackViewMiddlewareArgs & AllMiddlewareArgs} param
  */
-async function aaaMainOptionSelected({ ack, view, body, logger, client }) {
+async function aaaMainOptionSelected({ ack, view, body, logger, client, context }) {
   try {
     logger.info("", {
       userId: body.user.id,
@@ -132,13 +134,14 @@ async function aaaMainOptionSelected({ ack, view, body, logger, client }) {
     })
 
     const selectedOption = view.state.values.aifred_features.acknowledgeable_aaa_radio_button_select.selected_option.value
-    const pm = JSON.parse(view.private_metadata)
+    let pm = JSON.parse(view.private_metadata)
     const userId = body.user.id
 
     const metaLanguage = pm?.aaaMeta?.language
     const metaMessageContext = pm?.aaaMeta?.messageContext
 
     const private_metadata = JSON.stringify({ ...pm, selectedOption, metaLanguage, metaMessageContext })
+    pm = JSON.parse(private_metadata)
     const showFreeText = selectedOption === SelectedOption.TRANSLATE
 
     if (selectedOption === SelectedOption.CHAT) {
@@ -161,14 +164,65 @@ async function aaaMainOptionSelected({ ack, view, body, logger, client }) {
       return
     }
 
-    const updatedView = getChannelSelectBlock({ private_metadata, type: pm.type, selectedOption, showFreeText, metaMessageContext })
+    const { isResponse, hasResponse, channelInitialOption } = getMessageContext(pm)
+    if (pm.channel && (isResponse || !hasResponse)) {
+      logger.info("", {
+        userId,
+        section: "view",
+        message: "aaa - channel and message context selected",
+      })
 
-    logger.info("", { message: "navigating to channel select modal" })
+      await openFeatureModal({
+        pm,
+        ack,
+        client,
+        userId,
+        channel: pm.channel,
+        userToken: context.userToken,
+        messageContext: channelInitialOption.value,
+      })
 
+      logger.info("", {
+        message: "navigating to desired modal after channel and message context selection",
+      })
+
+      return
+    }
+
+    const updatedView = getChannelSelectBlock({ private_metadata, selectedOption, showFreeText })
     await ack({ response_action: "update", view: updatedView })
+    logger.info("", { message: "navigating to channel select modal" })
   } catch (e) {
     logger.warn(" Error Occurred - aaa - aaaMainOptionSelected: ", e)
   }
+}
+
+/**
+ * @param {SlackViewMiddlewareArgs & AllMiddlewareArgs} param
+ */
+async function openFeatureModal({ ack, client, userId, channel, messageContext, userToken, pm }) {
+  let dmChannel = null
+  if (channel.startsWith("U") || channel.startsWith("W")) {
+    //in case of DM selection we getting conversation id but not channel
+    const dmList = await client.conversations.list({
+      token: userToken,
+      limit: 500,
+      exclude_archived: true,
+      types: "im,mpim",
+    })
+    dmChannel = dmList.channels.find(({ user }) => user === channel)
+  }
+  channel = dmChannel?.id || channel
+
+  const private_metadata = JSON.stringify({
+    ...pm,
+    channel,
+    messageContext,
+  })
+  const updateView = await selectedOptionModal(pm.selectedOption, private_metadata, userId)
+  if (!updateView) throw new Error(`No modalView found for ${pm.selectedOption}`)
+
+  await ack({ response_action: "update", view: updateView })
 }
 
 async function goBackToMainScreen({ ack, body, client, logger }) {
@@ -334,9 +388,8 @@ async function aaaBackToChannelSelect({ ack, body, client, logger }) {
     const { selectedOption, ...pm } = JSON.parse(private_metadata)
 
     const showFreeText = selectedOption === SelectedOption.TRANSLATE
-    const metaMessageContext = pm?.messageContext || pm?.aaaMeta?.messageContext
 
-    const updatedView = getChannelSelectBlock({ private_metadata, type: pm.type, selectedOption, showFreeText, metaMessageContext })
+    const updatedView = getChannelSelectBlock({ private_metadata, selectedOption, showFreeText })
 
     logger.info("", { message: "navigating to channel select modal" })
 
@@ -425,6 +478,18 @@ const getUsers = async (client) => {
   return allUsers
 }
 
+async function tokensRevoked({ logger, context, payload }) {
+  const store = new DynamoDBInstallationStore()
+  const id = context.isEnterpriseInstall ? context.enterpriseId : context.teamId
+  let tokens = payload.tokens.oauth
+  tokens = tokens.length > 0 ? tokens : payload.tokens.bot
+  const deletionPromises = tokens.map((userId) => {
+    return store.deleteInstallation(id, userId, logger)
+  })
+
+  await Promise.allSettled(deletionPromises)
+}
+
 // ---------- HELPER FUNCTIONS ----------
 
 const extractValues = (view) => {
@@ -482,6 +547,7 @@ const processMessage = async ({ element, sendingOption, user, token, pm, client 
 
   await client.chat.postMessage({ channel, blocks, token, thread_ts })
 }
+
 module.exports = {
   aaaCommand,
   aaaShortcut,
@@ -499,6 +565,6 @@ module.exports = {
   getCustomActionsModal,
   createMetaData,
   getUsers,
-
+  tokensRevoked,
   processSentimentWrapper,
 }
