@@ -39,7 +39,6 @@ const unauthorizeBlock = [
 
 const unauthorizeModal = {
   callback_id: "aaa_unauthorize_modal",
-  external_id: "aaa_unauthorize_modal_ex_id",
   type: "modal",
   title: {
     type: "plain_text",
