@@ -165,7 +165,7 @@ async function aaaMainOptionSelected({ ack, view, body, logger, client, context 
     }
 
     const { isResponse, hasResponse, channelInitialOption } = getMessageContext(pm)
-    if (pm.channel && (isResponse || !hasResponse)) {
+    if (pm.type === AskAnythingType.MESSAGE && (isResponse || !hasResponse)) {
       logger.info("", {
         userId,
         section: "view",

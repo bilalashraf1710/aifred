@@ -10,11 +10,14 @@ const getMessageContext = (pm) => {
 
   const isResponse = thread !== message
   const channelOptions = getChannelOptions(type, isResponse)
-  const channelInitialOption = isResponse
+  const defaultOption = channelOptions.find((c) => c.value === metaMessageContext) ?? channelOptions[0]
+  const defaultOptionForMessageShortcut = isResponse
     ? ASK_ANYTHING_RESPONSE_OPTIONS[0]
     : !hasResponse
       ? ASK_ANYTHING_MESSAGE_OPTIONS[0]
-      : channelOptions.find((c) => c.value === metaMessageContext) ?? channelOptions[0]
+      : defaultOption
+
+  const channelInitialOption = pm.type === AskAnythingType.MESSAGE ? defaultOptionForMessageShortcut : defaultOption
 
   return { hasResponse, isResponse, channelInitialOption, channelOptions }
 }
@@ -66,7 +69,7 @@ const getMessageSelectText = (option) => {
  * @returns {string}
  */
 const getTitle = (option) => {
-  return option[0].toUpperCase() + option.slice(1)
+  return option[0]?.toUpperCase() + option?.slice(1)
 }
 
 /**
