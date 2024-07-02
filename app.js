@@ -26,6 +26,7 @@ const CHAT_LISTENERS = [
 const MESSAGE_CHANGED_LISTENERS = [
   ...middlewares.messageMiddlewares,
   middlewares.noUpdateMessage,
+  middlewares.useAuthMiddlewareForChatAndMention,
   middlewares.useInteractionMiddleware,
   chat.chatWithAIfredModify,
 ]
