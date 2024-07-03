@@ -65,7 +65,7 @@ const receiver = new ExpressReceiver({
 
 const app = new App({
   receiver,
-  logLevel: process.env.LOG_LEVEL || LogLevel.WARN,
+  logLevel: LogLevel[process.env.LOG_LEVEL] || LogLevel.WARN,
   signingSecret: process.env.SLACK_SIGNING_SECRET,
   logger: customLogger,
 })

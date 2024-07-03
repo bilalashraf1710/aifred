@@ -1,6 +1,7 @@
 const SentryService = require("./sentry.service")
 const Mixpanel = require("./mixpanel.service")
 const { ConsoleLogger } = require("@slack/logger")
+const { LogLevel } = require("@slack/bolt")
 
 class CustomLogger {
   constructor(level) {
@@ -9,19 +10,19 @@ class CustomLogger {
   }
 
   debug(...msgs) {
-    if (this.level && this.level !== "debug") return
+    if (this.level && this.level !== LogLevel.DEBUG) return
     this.log(msgs)
     this.consoleLogger.debug(...msgs)
   }
 
   info(...msgs) {
-    if (this.level && this.level !== "debug" && this.level !== "info") return
+    if (this.level && this.level !== LogLevel.DEBUG && this.level !== LogLevel.INFO) return
     this.log(msgs)
     this.consoleLogger.info(...msgs)
   }
 
   warn(...msgs) {
-    if (this.level && this.level !== "debug" && this.level === "error") return
+    if (this.level && this.level !== LogLevel.DEBUG && this.level === LogLevel.ERROR) return
     this.logException(msgs)
   }
 
