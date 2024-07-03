@@ -15,7 +15,10 @@ class CustomLogger {
   }
 
   info(...msgs) {
+    console.log("\n\n in info function")
     if (this.level && this.level !== "debug" && this.level !== "info") return
+    console.log("\n\n passed the check")
+
     this.log(msgs)
     this.consoleLogger.info(...msgs)
   }
