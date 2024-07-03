@@ -1,6 +1,5 @@
-const { getChannelOptions } = require("../blocks/askAnything/channelBlocks")
 const { getTranslateResultModal } = require("../blocks/askAnything/translateBlocks")
-const { ASK_ANYTHING_RESPONSE_OPTIONS, ASK_ANYTHING_MESSAGE_OPTIONS } = require("../constants")
+const { ASK_ANYTHING_RESPONSE_OPTIONS, ASK_ANYTHING_MESSAGE_OPTIONS, ASK_ANYTHING_MESSAGE_RESPONSE_OPTIONS } = require("../constants")
 const { AskAnythingType } = require("../enums/askAnything.enum")
 
 const getOuterElement = (text) => [createRichText(text)]
@@ -44,9 +43,21 @@ const getMessageContext = (pm) => {
   return { hasThreadMessages, isThreadMessage, channelInitialOption, channelOptions }
 }
 
+/**
+ *
+ * @param {AskAnythingType} type
+ * @param {boolean} isThreadMessage
+ */
+const getChannelOptions = (type, isThreadMessage) => {
+  if (type === AskAnythingType.MESSAGE && isThreadMessage) return ASK_ANYTHING_RESPONSE_OPTIONS
+  if (type === AskAnythingType.MESSAGE) return ASK_ANYTHING_MESSAGE_OPTIONS
+  return ASK_ANYTHING_MESSAGE_RESPONSE_OPTIONS
+}
+
 module.exports = {
   createRichText,
   getOuterElement,
   updateView,
   getMessageContext,
+  getChannelOptions,
 }
