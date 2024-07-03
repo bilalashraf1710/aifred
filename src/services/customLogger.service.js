@@ -59,7 +59,7 @@ class CustomLogger {
   logMessage(data) {
     const { message } = data
     SentryService.captureMessage(message)
-    Mixpanel.track(message)
+    //     Mixpanel.track(message)
   }
 
   logException(msgs) {

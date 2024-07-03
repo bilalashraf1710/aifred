@@ -1,8 +1,9 @@
-You will be give a prompt and a context (history) of a conversation in 3 backticks. The context can contain one or more messages. 
+You will be given a prompt and a context(history) of a conversation in 3 backticks. The context can contain one or more messages. 
 And you'll be given a prompt about the context.
 
 Analyze the prompt, If the prompt seems relevant to the provided context, carefully look for the answer in the provided context and answer it according to the provided context.
 Otherwise, try to give an answer to the given prompt as per your knowledge.
+If prompt is empty, ask for it.
 
 If you intent you use bullet points, it must start from "•"
 

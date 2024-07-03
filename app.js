@@ -1,10 +1,7 @@
 const { App, ExpressReceiver, LogLevel, subtype, AllMiddlewareArgs } = require("@slack/bolt")
-const { DynamoDBInstallationStore } = require("./src/middleware/installationStore")
-const installer = require("./src/middleware/slack/installerCallback")
 const { expressApp } = require("./src/customRouter")
-const { useInteractionMiddleware } = require("./src/middleware/interaction.middleware")
-const { messageMiddlewares, noUpdateMessage, noDeleteMessagesByBot } = require("./src/middleware/message.middleware")
 
+const middlewares = require("./src/middleware")
 const ask = require("./src/controllers/askAnything/ask.controller")
 const chat = require("./src/controllers/chat.controller")
 const home = require("./src/controllers/home.controller")
@@ -14,8 +11,25 @@ const translate = require("./src/controllers/askAnything/translation.controller"
 const summarize = require("./src/controllers/askAnything/summarize.controller")
 const askAnything = require("./src/controllers/askAnything")
 const refine = require("./src/controllers/refine.controller")
-const { useAuthMiddlewareForChatAndMention, useAuthMiddlewareForCommandAndShortcut } = require("./src/middleware/authMiddleware")
 const { customLogger } = require("./src/services/customLogger.service")
+
+const COMMAND_SHORTCUT_MIDDLEWARES = [middlewares.useAuthMiddlewareForCommandAndShortcut, middlewares.useInteractionMiddleware]
+const MESSAGE_DELETED_LISTENERS = [...middlewares.messageMiddlewares, middlewares.noDeleteMessagesByBot, chat.chatWithAIfredDelete]
+
+const CHAT_LISTENERS = [
+  ...middlewares.messageMiddlewares,
+  middlewares.useAuthMiddlewareForChatAndMention,
+  middlewares.useInteractionMiddleware,
+  chat.chatWithAIfred,
+]
+
+const MESSAGE_CHANGED_LISTENERS = [
+  ...middlewares.messageMiddlewares,
+  middlewares.noUpdateMessage,
+  middlewares.useAuthMiddlewareForChatAndMention,
+  middlewares.useInteractionMiddleware,
+  chat.chatWithAIfredModify,
+]
 
 const SLACK_APP_SCOPES = [
   "app_mentions:read",
@@ -57,9 +71,9 @@ const receiver = new ExpressReceiver({
   installerOptions: {
     userScopes: USER_SCOPES,
     directInstall: true,
-    callbackOptions: { success: installer.success },
+    callbackOptions: { success: middlewares.success },
   },
-  installationStore: new DynamoDBInstallationStore(),
+  installationStore: new middlewares.DynamoDBInstallationStore(),
   // processBeforeResponse: true, // Required to avoid latency issues with AWS Lambda
 })
 
@@ -69,22 +83,11 @@ const app = new App({
   signingSecret: process.env.SLACK_SIGNING_SECRET,
   logger: customLogger,
 })
+app.event("tokens_revoked", askAnything.tokensRevoked)
 
 registerChatListeners(app)
-//registerAskListeners(app)
 registerHomeListeners(app)
 registerAskAnythingListeners(app)
-app.event("tokens_revoked", async ({ logger, context, payload }) => {
-  const store = new DynamoDBInstallationStore()
-  const id = context.isEnterpriseInstall ? context.enterpriseId : context.teamId
-  let tokens = payload.tokens.oauth
-  tokens = tokens.length > 0 ? tokens : payload.tokens.bot
-  const deletionPromises = tokens.map((userId) => {
-    return store.deleteInstallation(id, userId, logger)
-  })
-
-  await Promise.allSettled(deletionPromises)
-})
 
 module.exports = app
 
@@ -146,21 +149,11 @@ function AARegisterCustomActionListeners(app) {
  * @param {App} app
  */
 function registerChatListeners(app) {
-  app.message("", ...messageMiddlewares, useAuthMiddlewareForChatAndMention, useInteractionMiddleware, chat.chatWithAIfred)
-  app.event("app_mention", ...messageMiddlewares, useAuthMiddlewareForChatAndMention, useInteractionMiddleware, chat.chatWithAIfred)
+  app.message("", ...CHAT_LISTENERS)
+  app.event("app_mention", ...CHAT_LISTENERS)
 
-  // app.shortcut("action_aifred_chat", chat.chatWithAIfredShortcut)
-  // app.view(/chat_with_aifred_modal/, chat.chatWithAIfredView)
-
-  app.message(
-    subtype("message_changed"),
-    ...messageMiddlewares,
-    useAuthMiddlewareForChatAndMention,
-    noUpdateMessage,
-    useInteractionMiddleware,
-    chat.chatWithAIfredModify
-  )
-  app.message(subtype("message_deleted"), ...messageMiddlewares, noDeleteMessagesByBot, chat.chatWithAIfredDelete)
+  app.message(subtype("message_changed"), ...MESSAGE_CHANGED_LISTENERS)
+  app.message(subtype("message_deleted"), ...MESSAGE_DELETED_LISTENERS)
 }
 
 /**
@@ -182,30 +175,40 @@ function registerHomeListeners(app) {
   app.view(/^home_instruction_update_/, home.updateInstruction)
 }
 
-/**
- * @param {App} app
- */
-function registerAskAnythingListeners(app) {
-  app.command(/^\/ask_aifred_anything*/, useAuthMiddlewareForCommandAndShortcut, useInteractionMiddleware, askAnything.aaaCommand)
-  app.shortcut(/^ask_alfred_anything_.*/, useAuthMiddlewareForCommandAndShortcut, useInteractionMiddleware, askAnything.aaaShortcut)
-
-  app.command("/reply_with_alfred", useAuthMiddlewareForCommandAndShortcut, useInteractionMiddleware, refine.refineCommand)
-  app.shortcut(/^reply_with_alfred_.*/, useAuthMiddlewareForCommandAndShortcut, useInteractionMiddleware, refine.refineShortcut)
-
-  app.command("/alfred_help", useAuthMiddlewareForCommandAndShortcut, useInteractionMiddleware, askAnything.helpCommand)
-
+function aaaViewListeners(app) {
   app.view("ask_aifred_anything", askAnything.aaaMainOptionSelected) // On First screen option submission
   app.view("aaa_channel_select", askAnything.aaaChannelSelectSubmission)
   app.view("aaa_result_modal", askAnything.aaaSendAsMeAifred)
   app.view("aaa_bug_report_modal", askAnything.aaaBugReportResponse) // On bug feedback submission
+}
 
+function aaaActionListeners(app) {
   app.action("back_to_channel_select", askAnything.aaaBackToChannelSelect)
   app.action("back_to_main_screen", askAnything.goBackToMainScreen)
   app.action("aaa_result_feedback_action", askAnything.processSentimentWrapper)
+}
 
+function aaaAcknowledgeListeners(app) {
   // acknowledge all acknowledgeable actions and views
   app.action(/^acknowledgeable/i, acknowledge)
   app.view("aaa_thinking_modal", acknowledge)
+}
+
+/**
+ * @param {App} app
+ */
+function registerAskAnythingListeners(app) {
+  app.command(/^\/ask_aifred_anything*/, ...COMMAND_SHORTCUT_MIDDLEWARES, askAnything.aaaCommand)
+  app.shortcut(/^ask_alfred_anything_.*/, ...COMMAND_SHORTCUT_MIDDLEWARES, askAnything.aaaShortcut)
+
+  app.command("/reply_with_alfred", ...COMMAND_SHORTCUT_MIDDLEWARES, refine.refineCommand)
+  app.shortcut(/^reply_with_alfred_.*/, ...COMMAND_SHORTCUT_MIDDLEWARES, refine.refineShortcut)
+
+  app.command("/alfred_help", ...COMMAND_SHORTCUT_MIDDLEWARES, askAnything.helpCommand)
+
+  aaaViewListeners(app)
+  aaaActionListeners(app)
+  aaaAcknowledgeListeners(app)
 
   AARegisterTranslateListeners(app)
   AARegisterAskListeners(app)

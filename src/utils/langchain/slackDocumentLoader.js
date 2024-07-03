@@ -3,8 +3,9 @@ const { BaseDocumentLoader } = require("langchain/document_loaders/base")
 const { MessageElement: ConvHistoryMessage } = require("@slack/web-api/dist/response/ConversationsHistoryResponse")
 const { MessageElement: ConvRepliesMessage } = require("@slack/web-api/dist/response/ConversationsRepliesResponse")
 const { fromUnixTime, format } = require("date-fns")
-const requireText = require("require-text")
-const translatePrompt = requireText("../../assets/prompts/ask/translatePrompt.txt", require)
+const { SummaryPrompts } = require("../../utils/prompts/summary.prompts")
+
+const SUMMARY_PROMPTS = Object.keys(SummaryPrompts).map((key) => SummaryPrompts[key].prompt)
 
 /**
  * @description A class that extends the `BaseDocumentLoader` class. It represents a
@@ -53,7 +54,7 @@ class SlackMessageDocumentLoader extends BaseDocumentLoader {
 
         const date = format(fromUnixTime(message.ts), "dd MMMM, yyyy")
         return new Document({
-          pageContent: this.prompt === translatePrompt ? message.text : `message: ${message.text} \n date: ${date}`,
+          pageContent: SUMMARY_PROMPTS.includes(this.prompt) ? `message: ${message.text} \n date: ${date}` : message.text,
           metadata: {
             bot_id: message.bot_id,
             channel: message.channel,

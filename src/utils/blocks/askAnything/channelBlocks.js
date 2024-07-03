@@ -1,6 +1,7 @@
 const { ModalView } = require("@slack/bolt")
 const { AskAnythingType, MessageContext, SelectedOption } = require("../../enums/askAnything.enum")
 const { ASK_ANYTHING_RESPONSE_OPTIONS, ASK_ANYTHING_MESSAGE_OPTIONS, ASK_ANYTHING_MESSAGE_RESPONSE_OPTIONS } = require("../../constants")
+const { getMessageContext } = require("../../askAifredAnything")
 
 const ASK_AND_CUSTOM_ACTIONS = [SelectedOption.ASK, SelectedOption.CUSTOM_ACTIONS]
 
@@ -51,16 +52,16 @@ const getMessageSelectText = (option) => {
  * @returns {string}
  */
 const getTitle = (option) => {
-  return option[0].toUpperCase() + option.slice(1)
+  return option[0]?.toUpperCase() + option?.slice(1)
 }
 
 /**
  *
  * @param {AskAnythingType} type
- * @param {boolean} isResponse
+ * @param {boolean} isThreadMessage
  */
-const getChannelOptions = (type, isResponse) => {
-  if (type === AskAnythingType.MESSAGE && isResponse) return ASK_ANYTHING_RESPONSE_OPTIONS
+const getChannelOptions = (type, isThreadMessage) => {
+  if (type === AskAnythingType.MESSAGE && isThreadMessage) return ASK_ANYTHING_RESPONSE_OPTIONS
   if (type === AskAnythingType.MESSAGE) return ASK_ANYTHING_MESSAGE_OPTIONS
   return ASK_ANYTHING_MESSAGE_RESPONSE_OPTIONS
 }
@@ -75,16 +76,13 @@ const getChannelOptions = (type, isResponse) => {
  * @param {MessageContext} param.metaMessageContext
  * @returns {ModalView}
  */
-const getChannelSelectBlock = ({ private_metadata, type, selectedOption, showFreeText, metaMessageContext }) => {
+const getChannelSelectBlock = ({ private_metadata, selectedOption, showFreeText }) => {
   const description = getDescription(selectedOption)
   const channelSelectText = getChannelSelectText(selectedOption)
   const messageSelectText = getMessageSelectText(selectedOption)
   const title = getTitle(selectedOption)
-  const { thread, message } = JSON.parse(private_metadata)
 
-  const isResponse = thread !== message
-  const channelOptions = getChannelOptions(type, isResponse)
-  const channelInitialOption = channelOptions.find((c) => c.value === metaMessageContext) ?? channelOptions[0]
+  const { channelInitialOption, channelOptions } = getMessageContext(JSON.parse(private_metadata))
 
   const blocks = [
     ...(showFreeText
@@ -149,4 +147,4 @@ const getChannelSelectBlock = ({ private_metadata, type, selectedOption, showFre
   }
 }
 
-module.exports = { getChannelSelectBlock }
+module.exports = { getChannelSelectBlock, getChannelOptions }

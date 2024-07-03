@@ -81,7 +81,7 @@ const getCustomActionResult = async ({ ack, view, body, client, context, logger 
       elements = [createRichText(message)]
     } else {
       const action = await actionRepository.get({ id: actionId, userId: body.user.id })
-      const prompt = action?.prompt
+      const prompt = action?.prompt || ""
       let messages = result.flat(2)
       const response = await invokeAgainstTarget(customActionPrompt, { context: messages, input: prompt })
       //     response = await replaceIdsWithNames(response, client)
