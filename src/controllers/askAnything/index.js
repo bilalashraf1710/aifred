@@ -1,6 +1,6 @@
 const { AllMiddlewareArgs, SlackCommandMiddlewareArgs, SlackShortcutMiddlewareArgs, SlackViewMiddlewareArgs } = require("@slack/bolt")
 const { getAskAnythingModal, chatMessageBlock, thinkingModal } = require("../../utils/blocks/askAnything/askAifredAnythingBlocks")
-const { getChannelSelectBlock, getMessageContext } = require("../../utils/blocks/askAnything/channelBlocks")
+const { getChannelSelectBlock } = require("../../utils/blocks/askAnything/channelBlocks")
 const { getCurrentSlackTimestamp } = require("../../utils/slack")
 const { AskAnythingType, SelectedOption, Sentiments, SendingOptions } = require("../../utils/enums/askAnything.enum")
 const { getReportModal } = require("../../utils/blocks/askAnything/askAifredResultBlocks")
@@ -18,6 +18,7 @@ const { getMessagesFromContext } = require("../../services/message.service")
 const { getRefineModal } = require("../../utils/blocks/askAnything/refineBlocks")
 const { onboardingBlock } = require("../../utils/blocks/onboardBlocks")
 const { DynamoDBInstallationStore } = require("../../middleware")
+const { getMessageContext } = require("../../utils/askAifredAnything")
 
 function getRefineInitialValues(pm) {
   const previousData = JSON.parse(pm?.aaaMeta?.refine || "{}")
@@ -83,7 +84,7 @@ async function aaaShortcut({ client, body, shortcut, logger, context }) {
         message: shortcut.message_ts,
         type: AskAnythingType.MESSAGE,
         thread: body.message.thread_ts || body.message.ts,
-        hasResponse: body?.message?.thread_ts,
+        hasThreadMessages: body?.message?.thread_ts,
       }
     }
 
@@ -164,30 +165,8 @@ async function aaaMainOptionSelected({ ack, view, body, logger, client, context 
       return
     }
 
-    const { isResponse, hasResponse, channelInitialOption } = getMessageContext(pm)
-    if (pm.type === AskAnythingType.MESSAGE && (isResponse || !hasResponse)) {
-      logger.info("", {
-        userId,
-        section: "view",
-        message: "aaa - channel and message context selected",
-      })
-
-      await openFeatureModal({
-        pm,
-        ack,
-        client,
-        userId,
-        channel: pm.channel,
-        userToken: context.userToken,
-        messageContext: channelInitialOption.value,
-      })
-
-      logger.info("", {
-        message: "navigating to desired modal after channel and message context selection",
-      })
-
-      return
-    }
+    const isMessageShortcut = await messageShortcutHandler({ pm, logger, userId, ack, client, userToken: context.userToken })
+    if (isMessageShortcut) return
 
     const updatedView = getChannelSelectBlock({ private_metadata, selectedOption, showFreeText })
     await ack({ response_action: "update", view: updatedView })
@@ -195,6 +174,38 @@ async function aaaMainOptionSelected({ ack, view, body, logger, client, context 
   } catch (e) {
     logger.warn(" Error Occurred - aaa - aaaMainOptionSelected: ", e)
   }
+}
+
+const messageShortcutHandler = async ({ pm, logger, userId, ack, client, userToken }) => {
+  const { isThreadMessage, hasThreadMessages, channelInitialOption } = getMessageContext(pm)
+  const isMessageShortcut = pm.type === AskAnythingType.MESSAGE
+  const isNotAThread = isThreadMessage || !hasThreadMessages
+  
+  if (!isMessageShortcut || !isNotAThread) {
+    return false
+  }
+
+
+  logger.info("", {
+    userId,
+    section: "view",
+    message: "aaa - channel and message context selected",
+  })
+
+  await openFeatureModal({
+    pm,
+    ack,
+    client,
+    userId,
+    channel: pm.channel,
+    userToken,
+    messageContext: channelInitialOption.value,
+  })
+
+  logger.info("", {
+    message: "navigating to desired modal after channel and message context selection",
+  })
+  return true
 }
 
 /**

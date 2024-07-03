@@ -76,7 +76,7 @@ const getAskAnythingModal = ({ private_metadata, defaultOption }) => ({
       accessory: {
         type: "radio_buttons",
         focus_on_load: false,
-        initial_option: options.find((opt) => opt.value === defaultOption || "ask"),
+        initial_option: options.find((opt) => opt.value === (defaultOption || "ask")),
         options,
         action_id: "acknowledgeable_aaa_radio_button_select",
       },

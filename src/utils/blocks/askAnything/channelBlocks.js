@@ -1,26 +1,9 @@
 const { ModalView } = require("@slack/bolt")
 const { AskAnythingType, MessageContext, SelectedOption } = require("../../enums/askAnything.enum")
 const { ASK_ANYTHING_RESPONSE_OPTIONS, ASK_ANYTHING_MESSAGE_OPTIONS, ASK_ANYTHING_MESSAGE_RESPONSE_OPTIONS } = require("../../constants")
+const { getMessageContext } = require("../../askAifredAnything")
 
 const ASK_AND_CUSTOM_ACTIONS = [SelectedOption.ASK, SelectedOption.CUSTOM_ACTIONS]
-
-const getMessageContext = (pm) => {
-  const { thread, message, hasResponse, type } = pm
-  const metaMessageContext = pm?.messageContext || pm?.aaaMeta?.messageContext
-
-  const isResponse = thread !== message
-  const channelOptions = getChannelOptions(type, isResponse)
-  const defaultOption = channelOptions.find((c) => c.value === metaMessageContext) ?? channelOptions[0]
-  const defaultOptionForMessageShortcut = isResponse
-    ? ASK_ANYTHING_RESPONSE_OPTIONS[0]
-    : !hasResponse
-      ? ASK_ANYTHING_MESSAGE_OPTIONS[0]
-      : defaultOption
-
-  const channelInitialOption = pm.type === AskAnythingType.MESSAGE ? defaultOptionForMessageShortcut : defaultOption
-
-  return { hasResponse, isResponse, channelInitialOption, channelOptions }
-}
 
 /**
  * @param {string} selectedOption
@@ -75,10 +58,10 @@ const getTitle = (option) => {
 /**
  *
  * @param {AskAnythingType} type
- * @param {boolean} isResponse
+ * @param {boolean} isThreadMessage
  */
-const getChannelOptions = (type, isResponse) => {
-  if (type === AskAnythingType.MESSAGE && isResponse) return ASK_ANYTHING_RESPONSE_OPTIONS
+const getChannelOptions = (type, isThreadMessage) => {
+  if (type === AskAnythingType.MESSAGE && isThreadMessage) return ASK_ANYTHING_RESPONSE_OPTIONS
   if (type === AskAnythingType.MESSAGE) return ASK_ANYTHING_MESSAGE_OPTIONS
   return ASK_ANYTHING_MESSAGE_RESPONSE_OPTIONS
 }
@@ -164,4 +147,4 @@ const getChannelSelectBlock = ({ private_metadata, selectedOption, showFreeText 
   }
 }
 
-module.exports = { getChannelSelectBlock, getChannelOptions, getMessageContext }
+module.exports = { getChannelSelectBlock, getChannelOptions }
