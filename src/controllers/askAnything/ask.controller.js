@@ -97,7 +97,12 @@ async function askChatActionDispatch({ ack, body, client, logger }) {
 
     logger.info("", { message: "posting an ephemeral message to initiate chat" })
 
-    await client.chat.postEphemeral({ user: userId, blocks: [chatMessageBlock], channel: userId })
+    await client.chat.postEphemeral({
+      user: userId,
+      blocks: [chatMessageBlock],
+      channel: userId,
+      text: chatMessageBlock.text.text,
+    })
   } catch (e) {
     logger.warn(" Error Occurred - aaa - askChatActionDispatch: ", e)
   }

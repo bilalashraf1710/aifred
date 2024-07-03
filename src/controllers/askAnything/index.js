@@ -150,7 +150,7 @@ async function aaaMainOptionSelected({ ack, view, body, logger, client, context 
 
       logger.info("", { message: "posting an ephemeral message to initiate chat" })
 
-      await client.chat.postEphemeral({ user: userId, blocks: [chatMessageBlock], channel: userId })
+      await client.chat.postEphemeral({ user: userId, blocks: [chatMessageBlock], channel: userId, text: chatMessageBlock.text.text })
       return
     }
 
