@@ -5,10 +5,7 @@ const { customLogger } = require("../services/customLogger.service")
 
 const authMiddlewareExecution = async (context, isHome = false) => {
   const { teamId, userId } = context
-  if (!userId) {
-    if (isHome) return false
-    return
-  }
+  if (!userId) return false
 
   customLogger.info("", {
     message: `Checking for installation for teamId ${teamId} and userId: ${userId}`,
@@ -44,7 +41,8 @@ async function useAuthMiddlewareForCommandAndShortcut({ context, client, next, l
  */
 async function useAuthMiddlewareForChatAndMention({ context, client, next, logger }) {
   try {
-    await authMiddlewareExecution(context)
+    const isValidUser = await authMiddlewareExecution(context)
+    if (!isValidUser) return
   } catch (err) {
     logger.warn(err)
 
