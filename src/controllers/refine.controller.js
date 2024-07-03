@@ -80,6 +80,7 @@ async function refineTextView({ ack, view, client, logger, context, body }) {
       : ""
     const pm = JSON.parse(view.private_metadata)
     pm.aaaMeta.refine = JSON.stringify({ refineStyle, refineTone })
+    pm.refineAdditionalContext = additionalContext
     const private_metadata = JSON.stringify(pm)
 
     const metaPayload = {}
