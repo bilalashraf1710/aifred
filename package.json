@@ -4,7 +4,9 @@
     "start": "node herokuServer.js",
     "start:local": "node --watch heroku.js",
     "start:dynamo": "java -Djava.library.path=./.dynamodb/DynamoDBLocal_lib -jar ./.dynamodb/DynamoDBLocal.jar -sharedDb -disableTelemetry",
-    "start:elastic": "java -Dconfig.file=elasticmq.conf -jar elasticmq-server-1.4.2.jar"
+    "start:elastic": "java -Dconfig.file=elasticmq.conf -jar elasticmq-server-1.4.2.jar",
+    "deploy:prod": "heroku git:remote -a aifred-prod && git push -f heroku HEAD:master",
+    "deploy:dev": "heroku git:remote -a aifred-dev && git push -f heroku HEAD:master"
   },
   "dependencies": {
     "@aws-sdk/client-cloudwatch-logs": "^3.525.0",
