@@ -5,6 +5,7 @@ const { Request, Response } = require("express")
 const { userService } = require("../../services/user.service")
 const { planService } = require("../../services/plan.service")
 const { onboardingBlock } = require("../../utils/blocks/onboardBlocks")
+const { customLogger } = require("../../services/customLogger.service")
 
 /**
  * @param {Installation} installation
@@ -15,6 +16,12 @@ const { onboardingBlock } = require("../../utils/blocks/onboardBlocks")
 async function success(installation, _installOptions, _req, res) {
   const userId = installation.user.id
   const client = new WebClient(installation.bot?.token)
+
+  customLogger.info("", {
+    message: "Al-fred Installation has been successful",
+    section: "installationSuccess",
+    userId: installation.user.id,
+  })
 
   try {
     const { user } = await client.users.info({ user: userId })
@@ -35,6 +42,7 @@ async function success(installation, _installOptions, _req, res) {
       token: installation.bot.token,
       channel: installation.user.id,
       blocks: onboardingBlock,
+      text: "Hi :wave:, I'm Alfred, your AI-butler!I hope you're having a great day. I'm here to make your daily tasks easier. Here's how you can call on me:",
     })
 
     return defaultCallbackSuccess(installation, _installOptions, _req, res)
@@ -45,11 +53,14 @@ async function success(installation, _installOptions, _req, res) {
         token: installation.bot.token,
         channel: installation.user.id,
         blocks: onboardingBlock,
+        text: "Hi :wave:, I'm Alfred, your AI-butler!I hope you're having a great day. I'm here to make your daily tasks easier. Here's how you can call on me:",
       })
+
+      customLogger.warn("Error Occurred - Installation success Message", error)
       return defaultCallbackSuccess(installation, _installOptions, _req, res)
       // return res.send("successful!")
     }
-    console.log("Error in saving user data", error)
+    customLogger.warn("Error Occurred - Installation success Message - Error in saving user data", error)
     return res.send("failure")
   }
 }

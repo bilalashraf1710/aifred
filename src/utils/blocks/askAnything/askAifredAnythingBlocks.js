@@ -39,7 +39,7 @@ const options = [
   {
     text: {
       type: "mrkdwn",
-      text: ":pencil2: *Refine* - Let me polish your text for clarity and impact by adjusting tone, style, or correcting grammatical errors.",
+      text: ":pencil2: *Reply* - Let me polish your text for clarity and impact by adjusting tone, style, or correcting grammatical errors.",
     },
     value: "refine",
   },
@@ -86,8 +86,8 @@ const getAskAnythingModal = ({ private_metadata, defaultOption = "ask" }) => ({
 
 const thinkingModal = {
   type: "modal",
-  callback_id: "acknowledgeable_aaa_thinking_modal",
-  external_id: "thinking_external",
+  callback_id: "aaa_thinking_modal",
+  external_id: "thinking_modal_external",
   title: { type: "plain_text", text: "Thinking ..." },
   close: { type: "plain_text", text: "Stop, Alfred." },
   blocks: [
@@ -104,7 +104,7 @@ const thinkingModal = {
 
 const goingBackModal = {
   type: "modal",
-  callback_id: "acknowledgeable_aaa_thinking_modal",
+  callback_id: "aaa_thinking_modal",
   external_id: "going_back_modal",
   title: { type: "plain_text", text: "Going Back ..." },
   close: { type: "plain_text", text: "Stop, Alfred." },

@@ -144,7 +144,7 @@ const feedbackBlocks = [
           value: "bug",
         },
       ],
-      action_id: "acknowledgeable_feedback_action_action",
+      action_id: "aaa_result_feedback_action",
     },
   },
 ]
@@ -251,7 +251,7 @@ const getSendMessageDropdown = (type) => [
         {
           text: {
             type: "plain_text",
-            text: ":speech_balloon: Send as Me, as new message",
+            text: ":speech_balloon: Reply on my behalf with a new message",
           },
           value: "send_new_message",
         },
@@ -261,7 +261,7 @@ const getSendMessageDropdown = (type) => [
               {
                 text: {
                   type: "plain_text",
-                  text: ":speech_balloon: Send as Me, as threaded response",
+                  text: ":speech_balloon: Reply on my behalf with a threaded response",
                 },
                 value: "send_threaded_response",
               },
@@ -271,14 +271,14 @@ const getSendMessageDropdown = (type) => [
         {
           text: {
             type: "plain_text",
-            text: ":bell: Reminder: DM to Me",
+            text: ":bell: Reminder: DM me",
           },
           value: "reminder_dm",
         },
         {
           text: {
             type: "plain_text",
-            text: ":eyes: Reminder: Send as only visible to me",
+            text: ":eyes: Reminder: Send as ‘only visible to you’",
           },
           value: "reminder_private",
         },

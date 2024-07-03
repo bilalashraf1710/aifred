@@ -10,65 +10,323 @@ const { Plan } = require("../../models/plan.model")
  * @param {Block[]} instructionBlockKit
  * @returns {HomeView}
  */
-const getHomeView = (stripe, plan, actionBlockKit, instructionBlockKit) => {
+const getHomeView = (stripe, plan, actionBlockKit, instructionBlockKit, isAuthorized) => {
   return {
     type: "home",
-    blocks: [
-      { type: "header", text: { type: "plain_text", text: "Hi :wave: I'm Alfred, your AI-butler", emoji: true } },
-      {
-        type: "section",
-        text: {
-          type: "mrkdwn",
-          text: "This is where you can tweak me, switch up your plan for extra credits each month, toss in some fresh tones or instructions, and a bunch more.\n\nTo get me going, just holler *Alfred* out loud or (even better) hit the Slack Shortcut or Command *Ask Alfred Anything*.",
-        },
-      },
-      { type: "header", text: { type: "plain_text", text: "Your Subscription", emoji: true } },
-      { type: "divider" },
-      {
-        type: "section",
-        text: {
-          type: "mrkdwn",
-          text:
-            `Plan: *${plan?.name.toUpperCase() || "STARTER"}* (${plan?.status.toUpperCase() || "TRIALING"})\n` +
-            `Monthly Credits Available: *${plan?.interactionsLeft}/${plan?.interactions}*\n` +
-            `Billing Start Date: *${new Date(plan?.startDate).toISOString().split("T")[0]}*\n` +
-            `Next Renewal: *${new Date(plan?.endDate).toISOString().split("T")[0]}*`,
-        },
-      },
-      {
-        type: "actions",
-        elements: [
+    blocks: isAuthorized
+      ? [
           {
-            type: "button",
-            text: { type: "plain_text", text: "Manage Plan", emoji: true },
-            value: "details",
-            url: stripe,
-            action_id: "acknowledgeable_stripe_billing_session",
+            type: "rich_text",
+            elements: [
+              {
+                type: "rich_text_section",
+                elements: [
+                  {
+                    type: "text",
+                    text: "Hi ",
+                  },
+                  {
+                    type: "emoji",
+                    name: "wave",
+                  },
+                  {
+                    type: "text",
+                    text: ", I'm Alfred, your AI-butler!\n\nI hope you're having a great day. I'm here to make your daily tasks easier. Here's how you can call on me:",
+                  },
+                ],
+              },
+              {
+                type: "rich_text_list",
+                elements: [
+                  {
+                    type: "rich_text_section",
+                    elements: [
+                      {
+                        type: "text",
+                        text: "Message Shortcut",
+                        style: {
+                          bold: true,
+                        },
+                      },
+                      {
+                        type: "text",
+                        text: ": Click on a message, then select the 3 dots menu. Choose ",
+                      },
+                      {
+                        type: "text",
+                        text: "Ask Alfred Anything",
+                        style: {
+                          code: true,
+                        },
+                      },
+                      {
+                        type: "text",
+                        text: " or ",
+                      },
+                      {
+                        type: "text",
+                        text: "Reply with Alfred",
+                        style: {
+                          code: true,
+                        },
+                      },
+                      {
+                        type: "text",
+                        text: ".",
+                      },
+                    ],
+                  },
+                  {
+                    type: "rich_text_section",
+                    elements: [
+                      {
+                        type: "text",
+                        text: "Global Shortcut & Search",
+                        style: {
+                          bold: true,
+                        },
+                      },
+                      {
+                        type: "text",
+                        text: ": Click the ",
+                      },
+                      {
+                        type: "text",
+                        text: "Run shortcut",
+                        style: {
+                          code: true,
+                        },
+                      },
+                      {
+                        type: "text",
+                        text: " icon or use the ",
+                      },
+                      {
+                        type: "text",
+                        text: "Search",
+                        style: {
+                          code: true,
+                        },
+                      },
+                      {
+                        type: "text",
+                        text: " bar. Type ",
+                      },
+                      {
+                        type: "text",
+                        text: "Ask Alfred Anything",
+                        style: {
+                          code: true,
+                        },
+                      },
+                      {
+                        type: "text",
+                        text: " or ",
+                      },
+                      {
+                        type: "text",
+                        text: "Reply with Alfred",
+                        style: {
+                          code: true,
+                        },
+                      },
+                      {
+                        type: "text",
+                        text: ".",
+                      },
+                    ],
+                  },
+                  {
+                    type: "rich_text_section",
+                    elements: [
+                      {
+                        type: "text",
+                        text: "Command",
+                        style: {
+                          bold: true,
+                        },
+                      },
+                      {
+                        type: "text",
+                        text: ": Use the command ",
+                      },
+                      {
+                        type: "text",
+                        text: "/ask_alfred_anything",
+                        style: {
+                          code: true,
+                        },
+                      },
+                      {
+                        type: "text",
+                        text: " or ",
+                      },
+                      {
+                        type: "text",
+                        text: "/reply_with_alfred <text>",
+                        style: {
+                          code: true,
+                        },
+                      },
+                      {
+                        type: "text",
+                        text: ".",
+                      },
+                    ],
+                  },
+                  {
+                    type: "rich_text_section",
+                    elements: [
+                      {
+                        type: "text",
+                        text: "DM",
+                        style: {
+                          bold: true,
+                        },
+                      },
+                      {
+                        type: "text",
+                        text: ": Start a direct message with ",
+                      },
+                      {
+                        type: "text",
+                        text: "Alfred",
+                        style: {
+                          code: true,
+                        },
+                      },
+                      {
+                        type: "text",
+                        text: " for a more personal 1:1 conversation.",
+                      },
+                    ],
+                  },
+                ],
+                style: "bullet",
+              },
+              {
+                type: "rich_text_section",
+                elements: [
+                  {
+                    type: "text",
+                    text: "\nI'm here, ready to help you. Let's give it a try and see what happens. I'm excited to finally work together! ",
+                  },
+                  {
+                    type: "emoji",
+                    name: "tada",
+                  },
+                ],
+              },
+              {
+                type: "rich_text_section",
+                elements: [
+                  {
+                    type: "text",
+                    text: "\nPS: If you have any questions ",
+                  },
+                  {
+                    type: "emoji",
+                    name: "ring_buoy",
+                  },
+                  {
+                    type: "text",
+                    text: ", feel free to drop me an email at ",
+                  },
+                  {
+                    type: "link",
+                    url: "mailto:support@aifred.bot",
+                    text: "support@aifred.bot",
+                  },
+                  {
+                    type: "text",
+                    text: ". I'll discuss it with my team and get back to you. ",
+                  },
+                  {
+                    type: "emoji",
+                    name: "hugging_face",
+                  },
+                ],
+              },
+            ],
+          },
+          { type: "header", text: { type: "plain_text", text: "Your Subscription", emoji: true } },
+          { type: "divider" },
+          {
+            type: "section",
+            text: {
+              type: "mrkdwn",
+              text:
+                `Plan: *${plan?.name.toUpperCase() || "STARTER"}* (${plan?.status.toUpperCase() || "TRIALING"})\n` +
+                `Monthly Credits Available: *${plan?.interactionsLeft}/${plan?.interactions}*\n` +
+                `Billing Start Date: *${new Date(plan?.startDate).toISOString().split("T")[0]}*\n` +
+                `Next Renewal: *${new Date(plan?.endDate).toISOString().split("T")[0]}*`,
+            },
+          },
+          {
+            type: "actions",
+            elements: [
+              {
+                type: "button",
+                text: { type: "plain_text", text: "Manage Plan", emoji: true },
+                value: "details",
+                url: stripe,
+                action_id: "acknowledgeable_stripe_billing_session",
+              },
+            ],
+          },
+          { type: "header", text: { type: "plain_text", text: "Customize Your Alfred", emoji: true } },
+          { type: "divider" },
+          {
+            type: "section",
+            text: { type: "mrkdwn", text: "Select an option to customize me:" },
+            accessory: {
+              type: "static_select",
+              placeholder: { type: "plain_text", text: "Select an option", emoji: true },
+              options: [
+                { text: { type: "plain_text", text: "Add Custom Instruction", emoji: true }, value: "add_custom_instruction" },
+                { text: { type: "plain_text", text: "Add Custom Action", emoji: true }, value: "add_custom_action" },
+              ],
+              action_id: "home_add_action_or_instruction", // Assign an action_id
+            },
+          },
+          { type: "header", text: { type: "plain_text", text: "My Custom Instructions", emoji: true } },
+          { type: "divider" },
+          ...instructionBlockKit,
+          { type: "header", text: { type: "plain_text", text: "My Custom Actions", emoji: true } },
+          { type: "divider" },
+          ...actionBlockKit,
+        ]
+      : [
+          {
+            type: "section",
+            text: {
+              type: "mrkdwn",
+              text: "Hi 👋, I'm Alfred, your AI-butler!\n\nBefore we get started, I just need a quick thumbs-up from you. Please authorize me to help you out. Once that’s done, I’ll be all set to assist you with anything you need.",
+            },
+          },
+          {
+            type: "actions",
+            elements: [
+              {
+                type: "button",
+                text: {
+                  type: "plain_text",
+                  text: ":thumbsup: You're Authorized, Alfred",
+                },
+                style: "primary",
+                action_id: "authorize_alfred",
+                url: `${process.env.BASE_URL}/slack/install`,
+              },
+            ],
+          },
+          {
+            type: "section",
+            text: {
+              type: "mrkdwn",
+              text: "_PS: that's our secret :zipper_mouth_face:. Nobody will know that you used my services with your responses._",
+            },
           },
         ],
-      },
-      { type: "header", text: { type: "plain_text", text: "Customize Your Alfred", emoji: true } },
-      { type: "divider" },
-      {
-        type: "section",
-        text: { type: "mrkdwn", text: "Select an option to customize me:" },
-        accessory: {
-          type: "static_select",
-          placeholder: { type: "plain_text", text: "Select an option", emoji: true },
-          options: [
-            { text: { type: "plain_text", text: "Add Custom Instruction", emoji: true }, value: "add_custom_instruction" },
-            { text: { type: "plain_text", text: "Add Custom Action", emoji: true }, value: "add_custom_action" },
-          ],
-          action_id: "home_add_action_or_instruction", // Assign an action_id
-        },
-      },
-      { type: "header", text: { type: "plain_text", text: "My Custom Instructions", emoji: true } },
-      { type: "divider" },
-      ...instructionBlockKit,
-      { type: "header", text: { type: "plain_text", text: "My Custom Actions", emoji: true } },
-      { type: "divider" },
-      ...actionBlockKit,
-    ],
   }
 }
 
@@ -266,7 +524,7 @@ const getActionBlocks = (actions) => {
   return actions.map(({ id, name, description }) => {
     return {
       type: "section",
-      text: { type: "mrkdwn", text: `${name} - _${description}_` },
+      text: { type: "mrkdwn", text: `${name}` + (description ? `- _${description}_ ` : "") },
       accessory: {
         action_id: `home_edit_or_delete_action_${id}`,
         type: "overflow",
