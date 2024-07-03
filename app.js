@@ -198,7 +198,7 @@ function aaaAcknowledgeListeners(app) {
  * @param {App} app
  */
 function registerAskAnythingListeners(app) {
-  app.command(/^\/ask_aifred_anything*/, ...COMMAND_SHORTCUT_MIDDLEWARES, askAnything.aaaCommand)
+  app.command(/^\/ask_alfred_anything*/, ...COMMAND_SHORTCUT_MIDDLEWARES, askAnything.aaaCommand)
   app.shortcut(/^ask_alfred_anything_.*/, ...COMMAND_SHORTCUT_MIDDLEWARES, askAnything.aaaShortcut)
 
   app.command("/reply_with_alfred", ...COMMAND_SHORTCUT_MIDDLEWARES, refine.refineCommand)

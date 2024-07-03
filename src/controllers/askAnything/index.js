@@ -2,8 +2,8 @@ const { AllMiddlewareArgs, SlackCommandMiddlewareArgs, SlackShortcutMiddlewareAr
 const { getAskAnythingModal, chatMessageBlock, thinkingModal } = require("../../utils/blocks/askAnything/askAifredAnythingBlocks")
 const { getChannelSelectBlock } = require("../../utils/blocks/askAnything/channelBlocks")
 const { getCurrentSlackTimestamp } = require("../../utils/slack")
-const { AskAnythingType, SelectedOption, Sentiments, SendingOptions } = require("../../utils/enums/askAnything.enum")
-const { getReportModal } = require("../../utils/blocks/askAnything/askAifredResultBlocks")
+const { AskAnythingType, SelectedOption, SendingOptions, Sentiments } = require("../../utils/enums/askAnything.enum")
+const { feedbackBlocks, getReportModal, mkdContextBlock } = require("../../utils/blocks/askAnything/askAifredResultBlocks")
 const { sentimentRepository } = require("../../repositories/sentiment.repository")
 const { getAskModal } = require("../../utils/blocks/askAnything/askBlocks")
 const { getSelectLanguageModal } = require("../../utils/blocks/askAnything/translateBlocks")
@@ -150,7 +150,7 @@ async function aaaMainOptionSelected({ ack, view, body, logger, client, context 
 
       logger.info("", { message: "posting an ephemeral message to initiate chat" })
 
-      await client.chat.postEphemeral({ user: userId, blocks: [chatMessageBlock], channel: userId })
+      await client.chat.postEphemeral({ user: userId, blocks: [chatMessageBlock], channel: userId, text: chatMessageBlock.text.text })
       return
     }
 
@@ -251,14 +251,22 @@ async function goBackToMainScreen({ ack, body, client, logger }) {
   }
 }
 
-async function processSentimentWrapper({ body, client, context, ack, logger }) {
+const getViewAfterFeedback = (sentiment, previousView) => {
+  const sentimentText = sentimentResponses[sentiment]
+  const { id, team_id, state, hash, previous_view_id, root_view_id, app_id, app_installed_team_id, bot_id, ...view } = previousView
+  view.callback_id = "aaa_result_modal"
+  const indexofFeedbackBock = previousView.blocks.findIndex((block) => block.block_id === feedbackBlocks[0].block_id)
+  view.blocks[indexofFeedbackBock] = mkdContextBlock(sentimentText)
+
+  return view
+}
+
+async function processSentimentWrapper({ body, client, context, ack, logger, action }) {
   await ack()
   const { sentiment, pm, blocks, external_id } = extractValues(body.view)
   logger.info("", { message: `received this feedback: ${sentiment}` })
 
-  if (sentiment !== Sentiments.BUG) return
-
-  const { id } = await sentimentRepository.put({
+  const { id: sentimentId } = await sentimentRepository.put({
     userId: context.userId,
     teamId: context.teamId,
     type: pm?.selectedOption || "",
@@ -267,11 +275,14 @@ async function processSentimentWrapper({ body, client, context, ack, logger }) {
     sentiment,
   })
 
-  const private_metadata = JSON.stringify({ ...pm, sentimentId: id })
-  const view = getReportModal(private_metadata)
+  const view = getViewAfterFeedback(sentiment, body.view)
+  if (sentiment !== Sentiments.BUG) return await client.views.update({ view, external_id })
+
+  const private_metadata = JSON.stringify({ ...pm, sentimentId })
+  const reportModal = getReportModal(private_metadata)
 
   logger.info("", { message: `opening the reporting a bug modal` })
-  await client.views.update({ view, external_id })
+  await client.views.update({ view: reportModal, external_id })
 }
 
 /**

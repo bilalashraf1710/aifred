@@ -2,7 +2,7 @@ const { AllMiddlewareArgs, SlackActionMiddlewareArgs } = require("@slack/bolt")
 const { chatMessageBlock } = require("../../utils/blocks/askAnything/askAifredAnythingBlocks")
 const { invokeAgainstTarget } = require("../../services/langChain")
 const { getAskModal, getAskResultModal } = require("../../utils/blocks/askAnything/askBlocks")
-const { getMessagesFromContext, getEmptyMessageFromContext } = require("../../services/message.service")
+const { getMessagesFromContext } = require("../../services/message.service")
 const { createRichText } = require("../../utils/askAifredAnything/index")
 const { performCommonExecution } = require(".")
 const requireText = require("require-text")
@@ -97,7 +97,12 @@ async function askChatActionDispatch({ ack, body, client, logger }) {
 
     logger.info("", { message: "posting an ephemeral message to initiate chat" })
 
-    await client.chat.postEphemeral({ user: userId, blocks: [chatMessageBlock], channel: userId })
+    await client.chat.postEphemeral({
+      user: userId,
+      blocks: [chatMessageBlock],
+      channel: userId,
+      text: chatMessageBlock.text.text,
+    })
   } catch (e) {
     logger.warn(" Error Occurred - aaa - askChatActionDispatch: ", e)
   }

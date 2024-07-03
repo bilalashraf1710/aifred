@@ -121,7 +121,7 @@ const getInitialTone = (value) => toneOptions.filter((opt) => opt.value === valu
  * @return {ModalView}
  */
 const getRefineModal = ({ private_metadata, initialText = [], initialScope, initialTone, isAgain = false, initialCommandText = "" }) => {
-  const { isRefineFlow } = JSON.parse(private_metadata)
+  const { isRefineFlow, refineAdditionalContext } = JSON.parse(private_metadata)
   return {
     type: "modal",
     callback_id: "refine_text_modal",
@@ -231,6 +231,8 @@ const getRefineModal = ({ private_metadata, initialText = [], initialScope, init
                 type: "plain_text_input",
                 multiline: true,
                 action_id: "more_details_input_action",
+                initial_value: refineAdditionalContext || "",
+                max_length: 1200,
               },
             },
           ]
