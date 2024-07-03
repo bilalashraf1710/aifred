@@ -4,6 +4,7 @@ const { ConsoleLogger } = require("@slack/logger")
 
 class CustomLogger {
   constructor(level) {
+    console.log("constructor CustomLogger", level)
     this.level = level || ""
     this.consoleLogger = new ConsoleLogger()
   }
@@ -33,6 +34,8 @@ class CustomLogger {
   }
 
   setLevel(level) {
+    console.log("setLevel CustomLogger", level)
+
     this.level = level.trim()
   }
 
