@@ -1,6 +1,5 @@
 const { ModalView } = require("@slack/bolt")
 const { AskAnythingType, MessageContext, SelectedOption } = require("../../enums/askAnything.enum")
-const { ASK_ANYTHING_RESPONSE_OPTIONS, ASK_ANYTHING_MESSAGE_OPTIONS, ASK_ANYTHING_MESSAGE_RESPONSE_OPTIONS } = require("../../constants")
 const { getMessageContext } = require("../../askAifredAnything")
 
 const ASK_AND_CUSTOM_ACTIONS = [SelectedOption.ASK, SelectedOption.CUSTOM_ACTIONS]
@@ -53,17 +52,6 @@ const getMessageSelectText = (option) => {
  */
 const getTitle = (option) => {
   return option[0]?.toUpperCase() + option?.slice(1)
-}
-
-/**
- *
- * @param {AskAnythingType} type
- * @param {boolean} isThreadMessage
- */
-const getChannelOptions = (type, isThreadMessage) => {
-  if (type === AskAnythingType.MESSAGE && isThreadMessage) return ASK_ANYTHING_RESPONSE_OPTIONS
-  if (type === AskAnythingType.MESSAGE) return ASK_ANYTHING_MESSAGE_OPTIONS
-  return ASK_ANYTHING_MESSAGE_RESPONSE_OPTIONS
 }
 
 /**
@@ -147,4 +135,4 @@ const getChannelSelectBlock = ({ private_metadata, selectedOption, showFreeText 
   }
 }
 
-module.exports = { getChannelSelectBlock, getChannelOptions }
+module.exports = { getChannelSelectBlock }
