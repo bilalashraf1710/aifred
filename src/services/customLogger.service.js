@@ -10,22 +10,29 @@ class CustomLogger {
   }
 
   debug(...msgs) {
+    console.log("\n\n in debug function", this.level)
+
     if (this.level && this.level !== "debug") return
+    console.log("\n\n passed the check", this.level)
+
     this.log(msgs)
     this.consoleLogger.debug(...msgs)
   }
 
   info(...msgs) {
-    console.log("\n\n in info function")
+    console.log("\n\n in info function", this.level)
     if (this.level && this.level !== "debug" && this.level !== "info") return
-    console.log("\n\n passed the check")
+    console.log("\n\n passed the check", this.level)
 
     this.log(msgs)
     this.consoleLogger.info(...msgs)
   }
 
   warn(...msgs) {
+    console.log("\n\n in warn function", this.level)
+
     if (this.level && this.level !== "debug" && this.level === "error") return
+    console.log("\n\n passed the check", this.level)
     this.logException(msgs)
   }
 
