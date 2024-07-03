@@ -57,7 +57,7 @@ const options = [
  * @param {string} param.private_metadata
  * @returns
  */
-const getAskAnythingModal = ({ private_metadata, defaultOption = "ask" }) => ({
+const getAskAnythingModal = ({ private_metadata, defaultOption }) => ({
   type: "modal",
   private_metadata,
   callback_id: "ask_aifred_anything",

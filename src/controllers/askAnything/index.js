@@ -35,7 +35,7 @@ const createMetaData = async ({ userId, channel, pm }) => {
 const createMetaDataAndShowModal = async ({ userId, channel, pm, trigger_id, client }) => {
   const { private_metadata, defaultOption } = await createMetaData({ userId, channel, pm })
 
-  const view = getAskAnythingModal({ private_metadata, defaultOption })
+  const view = getAskAnythingModal({ private_metadata, defaultOption: defaultOption || "ask" })
   await client.views.open({ trigger_id, view })
 }
 
@@ -300,7 +300,7 @@ async function aaaBugReportResponse({ ack, view, context, logger, client }) {
     if (shouldShareTemporarilyFlag)
       reportEvent.context = await getRequestContext({ private_metadata, client, token: context.userToken, userId })
 
-    logger.info("", { message: `sending bug report to cloud watch: ${reportEvent}` })
+    logger.info("", { message: `sending bug report to cloud watch: ${JSON.stringify(reportEvent)}`, section: "bug", userId })
 
     await cloudWatch.sendEvent("bugs", reportEvent)
   } catch (e) {
