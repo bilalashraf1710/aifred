@@ -77,44 +77,4 @@ async function chatWithAIfredDelete({ event, client, context, logger }) {
   }
 }
 
-/**
- * @param {SlackShortcutMiddlewareArgs & AllMiddlewareArgs<StringIndexed>} shortcut
- */
-async function chatWithAIfredShortcut({ ack, client, logger, shortcut, context }) {
-  try {
-    logger.info("", {
-      message: "chatWithAIfredShortcut - Opening modal for chat",
-      section: "shortcut",
-      userId: context.userId,
-    })
-    await ack()
-
-    await client.views.open({ trigger_id: shortcut.trigger_id, view: AIfredChatModal })
-  } catch (e) {
-    logger.warn("chatWithAIfredShortcut - Error: ", e)
-  }
-}
-
-/**
- * @param {SlackViewMiddlewareArgs & AllMiddlewareArgs<StringIndexed>} view
- */
-async function chatWithAIfredView({ ack, client, view, logger, context }) {
-  try {
-    logger.info("", {
-      message: "chatWithAIfredView - Starting chat with user",
-      section: "view",
-      userId: context.userId,
-    })
-
-    await ack()
-
-    const dm = await client.conversations.open({ users: context.userId })
-    const text = view.state.values.textarea_block.textarea.value
-
-    await client.chat.postMessage({ channel: dm.channel?.id || "", text, token: context.userToken })
-  } catch (e) {
-    logger.warn("chatWithAIfredView - Error: ", e)
-  }
-}
-
-module.exports = { chatWithAIfred, chatWithAIfredModify, chatWithAIfredDelete, chatWithAIfredShortcut, chatWithAIfredView }
+module.exports = { chatWithAIfred, chatWithAIfredModify, chatWithAIfredDelete }

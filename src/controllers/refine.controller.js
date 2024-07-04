@@ -80,6 +80,7 @@ async function refineTextView({ ack, view, client, logger, context, body }) {
       : ""
     const pm = JSON.parse(view.private_metadata)
     pm.aaaMeta.refine = JSON.stringify({ refineStyle, refineTone })
+    pm.refineAdditionalContext = additionalContext
     const private_metadata = JSON.stringify(pm)
 
     const metaPayload = {}
@@ -90,7 +91,7 @@ async function refineTextView({ ack, view, client, logger, context, body }) {
       metaPayload.refine = JSON.stringify(previousMetaPayload)
     }
 
-    const { channelName, external_id } = await performCommonExecution({
+    const { external_id } = await performCommonExecution({
       ack,
       client,
       token: context.userToken,
@@ -102,7 +103,7 @@ async function refineTextView({ ack, view, client, logger, context, body }) {
     await aaaMetaRepository.update({ userId }, { refineText })
 
     const { elements } = (await getRefineResponse({ refineStyleText, refineToneText, refineText, moreDetails })) ?? []
-    const updatedView = getRefineResultModal({ elements, private_metadata, channelName })
+    const updatedView = getRefineResultModal({ elements, private_metadata })
 
     logger.info("", { message: "navigating to refine result modal" })
 

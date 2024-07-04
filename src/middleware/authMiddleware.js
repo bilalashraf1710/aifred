@@ -3,12 +3,8 @@ const { installationRepository } = require("../repositories/installation.reposit
 const { unauthorizeBlock, unauthorizeModal } = require("../utils/blocks/unauthorizeUserBlocks")
 const { customLogger } = require("../services/customLogger.service")
 
-const authMiddlewareExecution = async (context, isHome = false) => {
-  const { teamId, userId } = context
-  if (!userId) {
-    if (isHome) return false
-    return
-  }
+const authMiddlewareExecution = async (teamId, userId, isHome = false) => {
+  if (!userId) return false
 
   customLogger.info("", {
     message: `Checking for installation for teamId ${teamId} and userId: ${userId}`,
@@ -25,10 +21,12 @@ const authMiddlewareExecution = async (context, isHome = false) => {
 /**
  * @param {SlackEventMiddlewareArgs<"message"> & AllMiddlewareArgs}
  */
-async function useAuthMiddlewareForCommandAndShortcut({ context, client, next, logger, body, ack }) {
+async function useAuthMiddlewareForCommandAndShortcut({ context, client, next, logger, body, ack, event }) {
   try {
     await ack()
-    await authMiddlewareExecution(context)
+    const teamId = context.teamId
+    const userId = context.userId || event.message.user
+    await authMiddlewareExecution(teamId, userId)
     await next()
   } catch (err) {
     logger.warn(err)
@@ -42,9 +40,12 @@ async function useAuthMiddlewareForCommandAndShortcut({ context, client, next, l
 /**
  * @param {SlackEventMiddlewareArgs<"message"> & AllMiddlewareArgs}
  */
-async function useAuthMiddlewareForChatAndMention({ context, client, next, logger }) {
+async function useAuthMiddlewareForChatAndMention({ context, client, next, logger, event }) {
   try {
-    await authMiddlewareExecution(context)
+    const teamId = context.teamId
+    const userId = context.userId || event.message.user
+    const isValidUser = await authMiddlewareExecution(teamId, userId)
+    if (!isValidUser) return
   } catch (err) {
     logger.warn(err)
 
@@ -55,7 +56,7 @@ async function useAuthMiddlewareForChatAndMention({ context, client, next, logge
     logger.info("", {
       message: `Sending authorize ephemeral message`,
     })
-    await client.chat.postEphemeral({ user: userId, channel, blocks: unauthorizeBlock })
+    await client.chat.postEphemeral({ user: userId, channel, blocks: unauthorizeBlock, text: unauthorizeBlock[0].text.text })
     return
   }
   await next()

@@ -57,7 +57,7 @@ const options = [
  * @param {string} param.private_metadata
  * @returns
  */
-const getAskAnythingModal = ({ private_metadata, defaultOption = "ask" }) => ({
+const getAskAnythingModal = ({ private_metadata, defaultOption }) => ({
   type: "modal",
   private_metadata,
   callback_id: "ask_aifred_anything",
@@ -76,7 +76,7 @@ const getAskAnythingModal = ({ private_metadata, defaultOption = "ask" }) => ({
       accessory: {
         type: "radio_buttons",
         focus_on_load: false,
-        initial_option: options.find((opt) => opt.value === defaultOption),
+        initial_option: options.find((opt) => opt.value === (defaultOption || "ask")),
         options,
         action_id: "acknowledgeable_aaa_radio_button_select",
       },

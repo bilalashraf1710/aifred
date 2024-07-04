@@ -139,7 +139,7 @@ const getSelectLanguageModal = (private_metadata) => {
   }
 }
 
-const getBlocks = ({ flow, elements, channelName, type }) => [
+const getBlocks = ({ flow, elements, type }) => [
   {
     type: "section",
     text: { type: "mrkdwn", text: "Here's your translation!\nIf you need adjustments or more translations, just let me know." },
@@ -158,10 +158,10 @@ const getBlocks = ({ flow, elements, channelName, type }) => [
   ...getSendMessageDropdown(type),
 ]
 
-const getTranslateResultModal = (elements = [], private_metadata, flow, channelName = "#xyz") => {
+const getTranslateResultModal = (elements = [], private_metadata, flow) => {
   const { type } = JSON.parse(private_metadata)
   const title = getResultTitle(flow)
-  const blocks = getBlocks({ flow, elements, channelName, type })
+  const blocks = getBlocks({ flow, elements, type })
 
   return {
     type: "modal",

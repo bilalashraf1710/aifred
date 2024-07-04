@@ -42,7 +42,7 @@ async function success(installation, _installOptions, _req, res) {
       token: installation.bot.token,
       channel: installation.user.id,
       blocks: onboardingBlock,
-      text: "Hi :wave:, I'm Alfred, your AI-butler!I hope you're having a great day. I'm here to make your daily tasks easier. Here's how you can call on me:",
+      text: onboardingBlock[0].text.text,
     })
 
     return defaultCallbackSuccess(installation, _installOptions, _req, res)
@@ -53,7 +53,7 @@ async function success(installation, _installOptions, _req, res) {
         token: installation.bot.token,
         channel: installation.user.id,
         blocks: onboardingBlock,
-        text: "Hi :wave:, I'm Alfred, your AI-butler!I hope you're having a great day. I'm here to make your daily tasks easier. Here's how you can call on me:",
+        text: onboardingBlock[0].text.text,
       })
 
       customLogger.warn("Error Occurred - Installation success Message", error)
