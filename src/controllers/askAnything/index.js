@@ -402,7 +402,7 @@ async function aaaBackToChannelSelect({ ack, body, client, logger }) {
     })
 
     const { private_metadata } = body.view
-    const { selectedOption, ...pm } = JSON.parse(private_metadata)
+    const { selectedOption } = JSON.parse(private_metadata)
 
     const showFreeText = selectedOption === SelectedOption.TRANSLATE
 
