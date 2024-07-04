@@ -60,10 +60,8 @@ const getCustomActionResult = async ({ ack, view, body, client, context, logger 
 
     const pm = JSON.parse(view.private_metadata)
 
-    const { channelName, external_id } = await performCommonExecution({
+    const { external_id } = await performCommonExecution({
       ack,
-      client,
-      token: context.userToken,
       userId: body.user.id,
       pm,
       metaPayload: { messageContext: pm.messageContext || "" },
@@ -89,7 +87,7 @@ const getCustomActionResult = async ({ ack, view, body, client, context, logger 
       elements = response.split("\n").map((res) => createRichText(`${res}\n`)) ?? []
     }
 
-    const updatedView = getCustomActionResultModal(elements, private_metadata, pm.selectedOption, channelName)
+    const updatedView = getCustomActionResultModal(elements, private_metadata, pm.selectedOption)
 
     logger.info("", { message: "navigating to custom action result modal" })
 

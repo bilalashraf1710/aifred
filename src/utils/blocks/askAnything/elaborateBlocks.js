@@ -106,7 +106,7 @@ const elaborateMiddleSections = [
 
 const elaborateFlowSection = (flow) => (flow === SelectedOption.ELABORATE ? elaborateMiddleSections : [])
 
-const getBlocks = ({ flow, elements, channelName, type }) => [
+const getBlocks = ({ flow, elements, type }) => [
   { type: "section", text: { type: "mrkdwn", text: "This is the elaborated text, I hope that it helps you understand better." } },
   ...getRichTextBlock({ flow, elements }),
   ...elaborateFlowSection(flow),
@@ -114,11 +114,11 @@ const getBlocks = ({ flow, elements, channelName, type }) => [
   ...getSendMessageDropdown(type),
 ]
 
-const getElaborateResultModal = (elements = [], private_metadata, flow, channelName = "#xyz") => {
+const getElaborateResultModal = (elements = [], private_metadata, flow) => {
   const { type } = JSON.parse(private_metadata)
 
   const title = "Voilà, My Explanation"
-  const blocks = getBlocks({ flow, elements, channelName, type })
+  const blocks = getBlocks({ flow, elements, type })
 
   return {
     type: "modal",

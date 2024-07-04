@@ -101,7 +101,7 @@ const getActionsModal = ({ actions, private_metadata, defaultOption }) => {
   }
 }
 
-const getBlocks = ({ flow, elements, channelName, type }) => [
+const getBlocks = ({ flow, elements, type }) => [
   { type: "section", text: { type: "mrkdwn", text: "Here's your answer" } },
   ...getRichTextBlock({ flow, elements }),
   {
@@ -117,10 +117,10 @@ const getBlocks = ({ flow, elements, channelName, type }) => [
   ...getSendMessageDropdown(type),
 ]
 
-const getCustomActionResultModal = (elements = [], private_metadata, flow, channelName = "#xyz") => {
+const getCustomActionResultModal = (elements = [], private_metadata, flow) => {
   const { type } = JSON.parse(private_metadata)
   const title = "Voilà, Your Answer!"
-  const blocks = getBlocks({ flow, elements, channelName, type })
+  const blocks = getBlocks({ flow, elements, type })
 
   return {
     type: "modal",

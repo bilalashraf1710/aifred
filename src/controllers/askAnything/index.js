@@ -452,15 +452,13 @@ async function showThinkingModalAndUpdateContext({ ack, userId, metaPayload }) {
   return thinkingModal.external_id
 }
 
-async function performCommonExecution({ ack, client, token, userId, pm, metaPayload }) {
+async function performCommonExecution({ ack, userId, pm, metaPayload }) {
   const external_id = await showThinkingModalAndUpdateContext({
     ack,
     userId,
     metaPayload: { ...metaPayload, selectedOption: pm?.selectedOption || "" },
   })
-  const channelInfo = pm.channel ? await client.conversations.info({ token, channel: pm.channel }) : "DM"
-  const channelName = channelInfo?.channel?.name ? `channel ${channelInfo.channel.name}` : "DM"
-  return { channelName, external_id }
+  return { external_id }
 }
 
 const replaceIdsWithNames = async (response, client) => {
@@ -539,17 +537,17 @@ const processMessage = async ({ element, sendingOption, user, token, pm, client 
   let thread_ts = sendingOption === SendingOptions.THREAD_RESPONSE ? pm?.thread : undefined
 
   if (pm?.isFreeText) {
-    await client.chat.postMessage({ channel: pm.channel || "", blocks, token })
+    if (sendingOption === SendingOptions.PRIVATE_REMINDER)
+      await client.chat.postEphemeral({ channel: pm.channel || "", blocks, token, text: " ", user })
+    else await client.chat.postMessage({ channel: pm.channel || "", blocks, token, text: " " })
     return
   }
 
   if (sendingOption === SendingOptions.CLOSE) return
-  else if (sendingOption === SendingOptions.PRIVATE_REMINDER) {
-    await client.chat.postEphemeral({ token, channel, user, blocks })
-    return
-  }
+  else if (sendingOption === SendingOptions.PRIVATE_REMINDER)
+    return await client.chat.postEphemeral({ token, channel, user, blocks, text: " " })
 
-  await client.chat.postMessage({ channel, blocks, token, thread_ts })
+  await client.chat.postMessage({ channel, blocks, token, thread_ts, text: " " })
 }
 
 module.exports = {
