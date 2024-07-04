@@ -165,24 +165,6 @@ const getSummaryResultModal = (elements, private_metadata) => {
       },
       ...changeSummaryStyleBlocks,
       ...feedbackBlocks,
-      {
-        type: "context",
-        elements: [
-          {
-            type: "mrkdwn",
-            text: "\n\n",
-          },
-        ],
-      },
-      {
-        type: "context",
-        elements: [
-          {
-            type: "mrkdwn",
-            text: "If you click *DM To Me, Alfred*, I’ll send the summary directly to you via a *private message* in Slack. It will appear as if it's coming directly from me, *@Alfred*, to you.",
-          },
-        ],
-      },
       ...getSendMessageDropdown(type),
     ],
   }
