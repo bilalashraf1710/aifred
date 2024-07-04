@@ -552,17 +552,17 @@ const processMessage = async ({ element, sendingOption, user, token, pm, client 
   let thread_ts = sendingOption === SendingOptions.THREAD_RESPONSE ? pm?.thread : undefined
 
   if (pm?.isFreeText) {
-    await client.chat.postMessage({ channel: pm.channel || "", blocks, token })
+    if (sendingOption === SendingOptions.PRIVATE_REMINDER)
+      await client.chat.postEphemeral({ channel: pm.channel || "", blocks, token, text: " ", user })
+    else await client.chat.postMessage({ channel: pm.channel || "", blocks, token, text: " " })
     return
   }
 
   if (sendingOption === SendingOptions.CLOSE) return
-  else if (sendingOption === SendingOptions.PRIVATE_REMINDER) {
-    await client.chat.postEphemeral({ token, channel, user, blocks })
-    return
-  }
+  else if (sendingOption === SendingOptions.PRIVATE_REMINDER)
+    return await client.chat.postEphemeral({ token, channel, user, blocks, text: " " })
 
-  await client.chat.postMessage({ channel, blocks, token, thread_ts })
+  await client.chat.postMessage({ channel, blocks, token, thread_ts, text: " " })
 }
 
 module.exports = {
