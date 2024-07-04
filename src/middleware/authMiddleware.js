@@ -3,8 +3,7 @@ const { installationRepository } = require("../repositories/installation.reposit
 const { unauthorizeBlock, unauthorizeModal } = require("../utils/blocks/unauthorizeUserBlocks")
 const { customLogger } = require("../services/customLogger.service")
 
-const authMiddlewareExecution = async (context, isHome = false) => {
-  const { teamId, userId } = context
+const authMiddlewareExecution = async (teamId, userId, isHome = false) => {
   if (!userId) return false
 
   customLogger.info("", {
@@ -22,10 +21,12 @@ const authMiddlewareExecution = async (context, isHome = false) => {
 /**
  * @param {SlackEventMiddlewareArgs<"message"> & AllMiddlewareArgs}
  */
-async function useAuthMiddlewareForCommandAndShortcut({ context, client, next, logger, body, ack }) {
+async function useAuthMiddlewareForCommandAndShortcut({ context, client, next, logger, body, ack, event }) {
   try {
     await ack()
-    await authMiddlewareExecution(context)
+    const teamId = context.teamId
+    const userId = context.userId || event.message.user
+    await authMiddlewareExecution(teamId, userId)
     await next()
   } catch (err) {
     logger.warn(err)
@@ -39,9 +40,11 @@ async function useAuthMiddlewareForCommandAndShortcut({ context, client, next, l
 /**
  * @param {SlackEventMiddlewareArgs<"message"> & AllMiddlewareArgs}
  */
-async function useAuthMiddlewareForChatAndMention({ context, client, next, logger }) {
+async function useAuthMiddlewareForChatAndMention({ context, client, next, logger, event }) {
   try {
-    const isValidUser = await authMiddlewareExecution(context)
+    const teamId = context.teamId
+    const userId = context.userId || event.message.user
+    const isValidUser = await authMiddlewareExecution(teamId, userId)
     if (!isValidUser) return
   } catch (err) {
     logger.warn(err)

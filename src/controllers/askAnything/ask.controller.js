@@ -23,8 +23,6 @@ async function askFlowSubmission({ ack, view, client, logger, context, body }) {
 
     const { external_id } = await performCommonExecution({
       ack,
-      client,
-      token: context.userToken,
       userId: body.user.id,
       pm,
       metaPayload: { messageContext: pm.messageContext || "" },

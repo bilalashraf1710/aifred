@@ -454,15 +454,13 @@ async function showThinkingModalAndUpdateContext({ ack, userId, metaPayload }) {
   return thinkingModal.external_id
 }
 
-async function performCommonExecution({ ack, client, token, userId, pm, metaPayload }) {
+async function performCommonExecution({ ack, userId, pm, metaPayload }) {
   const external_id = await showThinkingModalAndUpdateContext({
     ack,
     userId,
     metaPayload: { ...metaPayload, selectedOption: pm?.selectedOption || "" },
   })
-  const channelInfo = pm.channel ? await client.conversations.info({ token, channel: pm.channel }) : "DM"
-  const channelName = channelInfo?.channel?.name ? `channel ${channelInfo.channel.name}` : "DM"
-  return { channelName, external_id }
+  return { external_id }
 }
 
 const replaceIdsWithNames = async (response, client) => {

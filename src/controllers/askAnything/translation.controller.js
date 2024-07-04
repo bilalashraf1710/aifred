@@ -57,7 +57,7 @@ async function translationFreeTextActionDispatch({ ack, client, body, logger }) 
   }
 }
 
-async function translationFreeTextSubmissionHandler({ view, ack, body, client, context, logger }) {
+async function translationFreeTextSubmissionHandler({ view, ack, body, client, logger }) {
   try {
     logger.info("", {
       message: "free text sent to be translated",
@@ -86,7 +86,7 @@ async function translationFreeTextSubmissionHandler({ view, ack, body, client, c
 
     logger.info("", { message: "navigating to translation result modal" })
 
-    await updateView({ client, external_id, private_metadata: pm, elements, token: context.userToken })
+    await updateView({ client, external_id, private_metadata: pm, elements })
   } catch (e) {
     logger.warn("\n\n Error Occurred - aaa - translationFreeTextSubmissionHandler:", e)
   }
@@ -109,10 +109,8 @@ async function generateTranslationResults({ view, ack, body, client, context, lo
     const language = view.state.values.language_to.language_to_select.selected_option.text.text
     pm.language = language
 
-    const { channelName, external_id } = await performCommonExecution({
+    const { external_id } = await performCommonExecution({
       ack,
-      client,
-      token: context.userToken,
       userId: body.user.id,
       pm,
       metaPayload: { language, messageContext: pm.messageContext || "" },
@@ -121,7 +119,7 @@ async function generateTranslationResults({ view, ack, body, client, context, lo
     const private_metadata = JSON.stringify(pm)
     const elements = (await getTranslateResponse(client, context.userToken, pm)) ?? []
 
-    const updatedView = getTranslateResultModal(elements, private_metadata, pm.selectedOption, channelName)
+    const updatedView = getTranslateResultModal(elements, private_metadata, pm.selectedOption)
 
     logger.info("", { message: "navigating to translation result modal" })
 

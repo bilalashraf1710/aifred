@@ -40,8 +40,6 @@ const summarizeSubmissionHandler = async ({ ack, view, client, context, body, lo
     pm.aaaMeta.summary = JSON.stringify(summaryData)
     const { external_id } = await performCommonExecution({
       ack,
-      client,
-      token,
       userId: body.user.id,
       pm,
       metaPayload: { messageContext: pm.messageContext, summary: JSON.stringify(summaryData) },

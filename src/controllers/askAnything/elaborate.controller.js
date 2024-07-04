@@ -21,10 +21,8 @@ async function elaborateOptionsView({ ack, view, client, logger, context, body }
     const option = view.state.values.elaborate_options.acknowledgeable_elaborate_option_select.selected_option.value
     pm.aaaMeta.elaborate = option
 
-    const { channelName, external_id } = await performCommonExecution({
+    const { external_id } = await performCommonExecution({
       ack,
-      client,
-      token: context.userToken,
       userId: body.user.id,
       pm,
       metaPayload: { messageContext: pm.messageContext || "", elaborate: option },
@@ -34,7 +32,7 @@ async function elaborateOptionsView({ ack, view, client, logger, context, body }
 
     const elements = (await getElaborateResponse(client, context.userToken, private_metadata)) ?? []
 
-    const updatedView = getElaborateResultModal(elements, private_metadata, pm.selectedOption, channelName)
+    const updatedView = getElaborateResultModal(elements, private_metadata, pm.selectedOption)
 
     logger.info("", { message: "navigating to elaborate result modal" })
 
