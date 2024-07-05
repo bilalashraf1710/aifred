@@ -293,10 +293,8 @@ async function aaaSendAsMeAifred({ ack, view, client, context, body, logger }) {
     await ack()
     const user = body.user.id
     logEvents(user, logger)
-    const { sentiment, element, sendingOption, pm } = extractValues(view)
-    logger.info("", { message: `received this feedback: ${sentiment}` })
 
-    await processSentiment({ sentiment, context, pm, blocks: body.view.blocks, ack })
+    const { element, sendingOption, pm } = extractValues(view)
     await processMessage({ element, sendingOption, user, token: context.userToken, pm, client })
   } catch (e) {
     logger.warn("Error Occurred - aaa - aaaSendAsMeAifred: ", e)
@@ -511,7 +509,7 @@ async function tokensRevoked({ logger, context, payload }) {
 
 const extractValues = (view) => {
   /** @type {keyof sentimentResponses} */
-  const sentiment = view.state.values.aaa_feedback.aaa_result_feedback_action?.selected_option?.value
+  const sentiment = view?.state?.values?.aaa_feedback?.aaa_result_feedback_action?.selected_option?.value || ""
   const element = view.state.values.rich_text_block.rich_text_input_action?.rich_text_value
   const sendingOption = view.state.values.send_message_select.send_message_select_action.selected_option?.value
   const pm = JSON.parse(view.private_metadata)
@@ -526,7 +524,7 @@ const logEvents = (userId, logger) => {
     message: "aaa - result modal (send)",
   })
 
-  logger.info("", { message: "result modal submitted. sending feedback, if any. Posting message if demanded" })
+  logger.info("", { message: "result modal submitted. Posting message if demanded" })
 }
 
 const processSentiment = async ({ sentiment, context, pm, blocks }) => {
