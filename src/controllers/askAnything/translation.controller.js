@@ -103,7 +103,7 @@ async function generateTranslationResults({ view, ack, body, client, context, lo
     const pm = JSON.parse(view.private_metadata)
 
     if (pm.isFreeText) {
-      await translationFreeTextSubmissionHandler({ view, ack, body, client, context })
+      await translationFreeTextSubmissionHandler({ view, ack, body, client, logger })
       return
     }
     const language = view.state.values.language_to.language_to_select.selected_option.text.text

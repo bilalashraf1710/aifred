@@ -23,6 +23,10 @@ const authMiddlewareExecution = async (teamId, userId, isHome = false) => {
  */
 async function useAuthMiddlewareForCommandAndShortcut({ context, client, next, logger, body, ack, event }) {
   try {
+    customLogger.info("", {
+      message: `Entered useAuthMiddlewareForCommandAndShortcut middleware`,
+    })
+
     await ack()
     const teamId = context.teamId
     const userId = context.userId || event.message.user
@@ -42,6 +46,10 @@ async function useAuthMiddlewareForCommandAndShortcut({ context, client, next, l
  */
 async function useAuthMiddlewareForChatAndMention({ context, client, next, logger, event }) {
   try {
+    customLogger.info("", {
+      message: `Entered useAuthMiddlewareForChatAndMention middleware`,
+    })
+
     const teamId = context.teamId
     const userId = context.userId || event.message.user
     const isValidUser = await authMiddlewareExecution(teamId, userId)

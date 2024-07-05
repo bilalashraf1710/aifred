@@ -47,7 +47,7 @@ const getActionsModal = ({ actions, private_metadata, defaultOption }) => {
     return {
       text: {
         type: "mrkdwn",
-        text: `${name} - ${description}`,
+        text: `${name} ${description ? ` - ${description}` : ""}`,
       },
       value: id,
     }
@@ -84,7 +84,7 @@ const getActionsModal = ({ actions, private_metadata, defaultOption }) => {
         accessory: {
           type: "radio_buttons",
           options,
-          initial_option: options.find((opt) => opt.value === defaultOption),
+          initial_option: options.find((opt) => opt.value === (defaultOption || options[0].value)),
           action_id: "acknowledgeable_list_actions",
         },
       },
