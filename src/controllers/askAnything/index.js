@@ -402,11 +402,13 @@ async function aaaBackToChannelSelect({ ack, body, client, logger }) {
     })
 
     const { private_metadata } = body.view
-    const { selectedOption } = JSON.parse(private_metadata)
+    const pm = JSON.parse(private_metadata)
+    pm.isFreeText = false
 
+    const { selectedOption } = pm
     const showFreeText = selectedOption === SelectedOption.TRANSLATE
 
-    const updatedView = getChannelSelectBlock({ private_metadata, selectedOption, showFreeText })
+    const updatedView = getChannelSelectBlock({ private_metadata: JSON.stringify(pm), selectedOption, showFreeText })
 
     logger.info("", { message: "navigating to channel select modal" })
 
