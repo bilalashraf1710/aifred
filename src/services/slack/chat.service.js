@@ -109,6 +109,7 @@ async function deleteChatAIfred({ channel, thread_ts, ts, context, logger, clien
         if (!message.bot_id) {
           logger.info(`deleteChatAIfred - updating message metadata for user message ${message.ts}`)
           const metadata = { event_type: "message_deleted", event_payload: { deletedBy: "aifred" } }
+          console.log("this is the payload: ", { channel, ...message, metadata, token: context.userToken })
           await client.chat.update({ channel, ...message, metadata, token: context.userToken })
         }
 
