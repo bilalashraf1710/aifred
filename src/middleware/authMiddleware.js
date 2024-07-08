@@ -26,6 +26,9 @@ async function useAuthMiddlewareForCommandAndShortcut({ context, client, next, l
     await ack()
     const teamId = context.teamId
     const userId = context.userId || event.message.user
+    logger.info("", {
+      message: `useAuthMiddlewareForCommandAndShortcut- userId ${userId}`,
+    })
     await authMiddlewareExecution(teamId, userId)
     await next()
   } catch (err) {
@@ -44,6 +47,9 @@ async function useAuthMiddlewareForChatAndMention({ context, client, next, logge
   try {
     const teamId = context.teamId
     const userId = context.userId || event.message.user
+    logger.info("", {
+      message: `useAuthMiddlewareForChatAndMention- userId ${userId}`,
+    })
     const isValidUser = await authMiddlewareExecution(teamId, userId)
     if (!isValidUser) return
   } catch (err) {
