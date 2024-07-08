@@ -6,6 +6,7 @@ const { userService } = require("../../services/user.service")
 const { planService } = require("../../services/plan.service")
 const { onboardingBlock } = require("../../utils/blocks/onboardBlocks")
 const { customLogger } = require("../../services/customLogger.service")
+const { publishHomeView } = require("../../controllers/home.controller")
 
 /**
  * @param {Installation} installation
@@ -22,14 +23,15 @@ async function success(installation, _installOptions, _req, res) {
     section: "installationSuccess",
     userId: installation.user.id,
   })
-
+  let teamId
   try {
     const { user } = await client.users.info({ user: userId })
     if (!user) {
       throw new Error(`No user found with id ${userId}`)
     }
 
-    const { id, team_id: teamId, enterprise_user, name, profile } = user
+    const { id, enterprise_user, name, profile } = user
+    teamId = user.team_id
     const email = profile?.email
     const enterpriseId = enterprise_user?.enterprise_id
 
@@ -44,6 +46,7 @@ async function success(installation, _installOptions, _req, res) {
       blocks: onboardingBlock,
       text: onboardingBlock[0].text.text,
     })
+    await publishHomeView(teamId, userId, client)
 
     return defaultCallbackSuccess(installation, _installOptions, _req, res)
     // return res.send("successful!")
@@ -55,6 +58,7 @@ async function success(installation, _installOptions, _req, res) {
         blocks: onboardingBlock,
         text: onboardingBlock[0].text.text,
       })
+      if (teamId) await publishHomeView(teamId, userId, client)
 
       customLogger.warn("Error Occurred - Installation success Message", error)
       return defaultCallbackSuccess(installation, _installOptions, _req, res)
