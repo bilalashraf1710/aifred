@@ -47,11 +47,12 @@ async function useAuthMiddlewareForCommandAndShortcut({ context, client, next, l
 async function useAuthMiddlewareForChatAndMention({ context, client, next, logger, event, body }) {
   try {
     customLogger.info("", {
-      message: `Entered useAuthMiddlewareForChatAndMention middleware`,
+      message: `Entered useAuthMiddlewareForChatAndMention middleware ${JSON.stringify(body)}`,
     })
 
     const teamId = context.teamId
     const userId = context.userId || event.message.user
+    console.log("ye rahi userId: ", userId)
     const isValidUser = await authMiddlewareExecution(teamId, userId)
     if (!isValidUser) return
   } catch (err) {
