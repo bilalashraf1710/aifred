@@ -106,24 +106,24 @@ async function deleteChatAIfred({ channel, thread_ts, ts, context, logger, clien
     for (const message of messages) {
       console.log("context is : ", context)
       try {
-        // if (!message.bot_id) {
-        //   logger.info(`deleteChatAIfred - updating message metadata for user message ${message.ts}`)
-        //   const metadata = { event_type: "message_deleted", event_payload: { deletedBy: "aifred" } }
-        //   await client.chat.update({ channel, ...message, metadata, token: context.userToken })
-        // }
+        if (!message.bot_id) {
+          logger.info(`deleteChatAIfred - updating message metadata for user message ${message.ts}`)
+          const metadata = { event_type: "message_deleted", event_payload: { deletedBy: "aifred" } }
+          await client.chat.update({ channel, ...message, metadata, token: context.userToken })
+        }
 
-        const dmList = await client.conversations.list({
-          token: context.botToken,
-          limit: 500,
-          exclude_archived: true,
-          types: "im,mpim",
-        })
+        // const dmList = await client.conversations.list({
+        //   token: context.botToken,
+        //   limit: 500,
+        //   exclude_archived: true,
+        //   types: "im,mpim",
+        // })
 
-        console.log("dmList", dmList)
-        let dmChannel = dmList.channels.find(({ user }) => user === context.botUserId)
-        console.log("dmChannel", dmChannel)
+        // console.log("dmList", dmList)
+        // let dmChannel = dmList.channels.find(({ user }) => user === context.botUserId)
+        // console.log("dmChannel", dmChannel)
         const token = message.bot_id ? context.botToken : context.userToken
-        await client.chat.delete({ channel: "D072WSCHY03", ts: message.ts, token })
+        await client.chat.delete({ channel, ts: message.ts, token })
         await delay(1000)
       } catch (err) {
         logger.warn(`deleteChatAIfred - Error in deleting chat message ${message.ts} in thread ${message.thread_ts}`, err)
