@@ -104,11 +104,11 @@ async function deleteChatAIfred({ channel, thread_ts, ts, context, logger, clien
       `deleteChatAIfred - Deleting ${messages.length} chat messages in thread ${thread_ts} in channel ${channel} for team ${context.teamId}`
     )
     for (const message of messages) {
+      console.log("context is : ", context)
       try {
         // if (!message.bot_id) {
         //   logger.info(`deleteChatAIfred - updating message metadata for user message ${message.ts}`)
         //   const metadata = { event_type: "message_deleted", event_payload: { deletedBy: "aifred" } }
-        //   console.log("context is : ", context)
         //   await client.chat.update({ channel, ...message, metadata, token: context.userToken })
         // }
 
