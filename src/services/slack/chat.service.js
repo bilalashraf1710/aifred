@@ -112,6 +112,15 @@ async function deleteChatAIfred({ channel, thread_ts, ts, context, logger, clien
         //   await client.chat.update({ channel, ...message, metadata, token: context.userToken })
         // }
 
+        const dmList = await client.conversations.list({
+          token: userToken,
+          limit: 500,
+          exclude_archived: true,
+          types: "im,mpim",
+        })
+        console.log("dmList", dmList)
+        let dmChannel = dmList.channels.find(({ user }) => user === channel)
+        console.log("dmChannel", dmChannel)
         const token = message.bot_id ? context.botToken : context.userToken
         await client.chat.delete({ channel, ts: message.ts, token })
         await delay(1000)
