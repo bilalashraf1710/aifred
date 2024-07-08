@@ -113,7 +113,7 @@ async function deleteChatAIfred({ channel, thread_ts, ts, context, logger, clien
         // }
 
         const dmList = await client.conversations.list({
-          token: userToken,
+          token: context.userToken,
           limit: 500,
           exclude_archived: true,
           types: "im,mpim",
