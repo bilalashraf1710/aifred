@@ -119,10 +119,10 @@ async function deleteChatAIfred({ channel, thread_ts, ts, context, logger, clien
           types: "im,mpim",
         })
         console.log("dmList", dmList)
-        let dmChannel = dmList.channels.find(({ user }) => user === channel)
+        let dmChannel = dmList.channels.find(({ user }) => user === context.botUserId)
         console.log("dmChannel", dmChannel)
         const token = message.bot_id ? context.botToken : context.userToken
-        await client.chat.delete({ channel, ts: message.ts, token })
+        await client.chat.delete({ channel: dmChannel, ts: message.ts, token })
         await delay(1000)
       } catch (err) {
         logger.warn(`deleteChatAIfred - Error in deleting chat message ${message.ts} in thread ${message.thread_ts}`, err)
