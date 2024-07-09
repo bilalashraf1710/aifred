@@ -78,7 +78,6 @@ class DynamoDBInstallationStore {
    */
   async fetchInstallation(installationQuery) {
     try {
-      console.log("installationQuery", JSON.stringify(installationQuery))
       const isEnterpriseInstall = installationQuery.isEnterpriseInstall && installationQuery.enterpriseId !== undefined
       //const installationType = isEnterpriseInstall ? "enterprise" : "team"
 
