@@ -28,8 +28,8 @@ async function useAuthMiddlewareForCommandAndShortcut({ context, client, next, l
     })
 
     await ack()
-    const teamId = context.teamId
-    const userId = context.userId || event.message.user
+    const teamId = context?.teamId
+    const userId = context?.userId || event?.message?.user
     await authMiddlewareExecution(teamId, userId)
     await next()
   } catch (err) {
