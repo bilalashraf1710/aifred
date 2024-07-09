@@ -290,4 +290,5 @@ module.exports = {
   saveAction,
   updateAction,
   handleHomeOpen,
+  publishHomeView,
 }
