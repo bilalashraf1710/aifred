@@ -59,6 +59,8 @@ const USER_SCOPES = [
   "mpim:read",
   "channels:read",
   "groups:read",
+  "users:read",
+  "users:read.email",
 ]
 
 const receiver = new ExpressReceiver({
