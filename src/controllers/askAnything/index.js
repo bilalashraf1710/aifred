@@ -463,37 +463,37 @@ async function performCommonExecution({ ack, userId, pm, metaPayload }) {
   return { external_id }
 }
 
-const replaceIdsWithNames = async (response, client) => {
-  const regex = /<@(\w+)>/g
-  let userIds = [],
-    match
+// const replaceIdsWithNames = async (response, client) => {
+//   const regex = /<@(\w+)>/g
+//   let userIds = [],
+//     match
 
-  while ((match = regex.exec(response)) !== null) userIds.push(match[1])
+//   while ((match = regex.exec(response)) !== null) userIds.push(match[1])
 
-  if (!userIds.length) return response
+//   if (!userIds.length) return response
 
-  const users = await getUsers(client)
-  userIds.forEach((id) => {
-    const user = users.find((user) => user.id === id)
-    response = response.replace(`<@${id}>`, `${user.real_name}`)
-  })
-  return response
-}
+//   const users = await getUsers(client)
+//   userIds.forEach((id) => {
+//     const user = users.find((user) => user.id === id)
+//     response = response.replace(`<@${id}>`, `${user.real_name}`)
+//   })
+//   return response
+// }
 
-const getUsers = async (client) => {
-  const allUsers = []
+// const getUsers = async (client) => {
+//   const allUsers = []
 
-  let users
-  do {
-    const payload = { limit: 200 }
-    if (users?.response_metadata?.next_cursor) payload.cursor = users.response_metadata.next_cursor
-    users = await client.users.list(payload)
+//   let users
+//   do {
+//     const payload = { limit: 200 }
+//     if (users?.response_metadata?.next_cursor) payload.cursor = users.response_metadata.next_cursor
+//     users = await client.users.list(payload)
 
-    allUsers.push(...users.members)
-  } while (users.response_metadata.next_cursor)
+//     allUsers.push(...users.members)
+//   } while (users.response_metadata.next_cursor)
 
-  return allUsers
-}
+//   return allUsers
+// }
 
 async function tokensRevoked({ logger, context, payload }) {
   const store = new DynamoDBInstallationStore()
@@ -565,10 +565,10 @@ module.exports = {
   performCommonExecution,
   showThinkingModalAndUpdateContext,
   aaaBackToChannelSelect,
-  replaceIdsWithNames,
   getCustomActionsModal,
   createMetaData,
-  getUsers,
   tokensRevoked,
   processSentimentWrapper,
+  //   replaceIdsWithNames,
+  //   getUsers,
 }

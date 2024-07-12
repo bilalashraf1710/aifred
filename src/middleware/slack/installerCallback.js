@@ -15,17 +15,17 @@ const { publishHomeView } = require("../../controllers/home.controller")
  * @param {Response} res
  */
 async function success(installation, _installOptions, _req, res) {
-  const userId = installation.user.id
-  const client = new WebClient(installation.bot?.token)
+  const { id: userId, token } = installation.user
+  const client = new WebClient(installation?.bot?.token)
 
   customLogger.info("", {
     message: "Al-fred Installation has been successful",
     section: "installationSuccess",
-    userId: installation.user.id,
+    userId,
   })
   let teamId
   try {
-    const { user } = await client.users.info({ user: userId })
+    const { user } = await client.users.info({ user: userId, token })
     if (!user) {
       throw new Error(`No user found with id ${userId}`)
     }
@@ -41,8 +41,7 @@ async function success(installation, _installOptions, _req, res) {
     await planService.createTrialPlan(newUser.stripeId, teamId, trialPeriod)
 
     await client.chat.postMessage({
-      token: installation.bot.token,
-      channel: installation.user.id,
+      channel: userId,
       blocks: onboardingBlock,
       text: onboardingBlock[0].text.text,
     })
