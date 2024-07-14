@@ -48,10 +48,16 @@ const getChannelOptions = (type, isThreadMessage) => {
   return ASK_ANYTHING_MESSAGE_RESPONSE_OPTIONS
 }
 
+const getExternalId = (id) => {
+  const milli = new Date().getTime()
+  return id + milli
+}
+
 module.exports = {
   createRichText,
   getOuterElement,
   updateView,
   getMessageContext,
   getChannelOptions,
+  getExternalId,
 }

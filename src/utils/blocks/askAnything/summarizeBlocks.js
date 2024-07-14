@@ -1,3 +1,4 @@
+const { getExternalId } = require("../../askAifredAnything")
 const { feedbackBlocks, getSendMessageDropdown } = require("./askAifredResultBlocks")
 
 const options = [
@@ -38,7 +39,7 @@ const getSummarizeBlock = (private_metadata, initial_option = "tldr", isDateIncl
   type: "modal",
   private_metadata,
   callback_id: "summarize_select",
-  external_id: "summarize_view",
+  external_id: getExternalId("summarize_view"),
   title: {
     type: "plain_text",
     text: "Pick Your Summary Style",
@@ -119,7 +120,7 @@ const getSummaryResultModal = (elements, private_metadata) => {
     type: "modal",
     private_metadata,
     callback_id: "aaa_result_modal",
-    external_id: "aaa_summary_result_modal_",
+    external_id: getExternalId("aaa_summary_result_modal_"),
     title: {
       type: "plain_text",
       text: "Voilà, Your Summary",

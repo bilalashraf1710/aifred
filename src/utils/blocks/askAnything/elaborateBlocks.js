@@ -1,6 +1,7 @@
 const { SectionBlock, ModalView } = require("@slack/bolt")
 const { feedbackBlocks, getRichTextBlock, getSendMessageDropdown } = require("./askAifredResultBlocks")
 const { SelectedOption } = require("../../enums/askAnything.enum")
+const { getExternalId } = require("../../askAifredAnything")
 
 const options = [
   {
@@ -49,7 +50,7 @@ function getElaborateOptionsModal(private_metadata, defaultOption = "decoder") {
   return {
     type: "modal",
     callback_id: "elaborate_options_modal",
-    external_id: "aaa_elaborate",
+    external_id: getExternalId("aaa_elaborate"),
     private_metadata,
     title: { type: "plain_text", text: "Alfred...Whaaat?", emoji: true },
     submit: { type: "plain_text", text: "Explain, Alfred", emoji: true },
@@ -124,7 +125,7 @@ const getElaborateResultModal = (elements = [], private_metadata, flow) => {
     type: "modal",
     private_metadata,
     callback_id: "aaa_result_modal",
-    external_id: "aaa_result_modal_e",
+    external_id: getExternalId("aaa_elaborate"),
     title: { type: "plain_text", text: title },
     submit: {
       type: "plain_text",

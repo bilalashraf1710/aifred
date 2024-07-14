@@ -1,6 +1,6 @@
 const { ModalView } = require("@slack/bolt")
 const { AskAnythingType, MessageContext, SelectedOption } = require("../../enums/askAnything.enum")
-const { getMessageContext } = require("../../askAifredAnything")
+const { getMessageContext, getExternalId } = require("../../askAifredAnything")
 
 const ASK_AND_CUSTOM_ACTIONS = [SelectedOption.ASK, SelectedOption.CUSTOM_ACTIONS]
 
@@ -125,7 +125,7 @@ const getChannelSelectBlock = ({ private_metadata, selectedOption, showFreeText 
 
   return {
     type: "modal",
-    external_id: "_channel_select_and_message_context_select",
+    external_id: getExternalId("_channel_select_and_message_context_select"),
     callback_id: "aaa_channel_select",
     private_metadata,
     title: { type: "plain_text", text: title },

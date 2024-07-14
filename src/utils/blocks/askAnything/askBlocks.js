@@ -1,5 +1,6 @@
 const { ModalView } = require("@slack/bolt")
 const { feedbackBlocks, getRichTextBlock, getSendMessageDropdown } = require("./askAifredResultBlocks")
+const { getExternalId } = require("../../askAifredAnything")
 
 /**
  *
@@ -11,7 +12,7 @@ const getAskModal = (private_metadata, question) => {
     type: "modal",
     private_metadata,
     callback_id: "ask_block",
-    external_id: "aaa_ask_flow",
+    external_id: getExternalId("aaa_ask_flow"),
     title: { type: "plain_text", text: "How Can I Help?", emoji: true },
     submit: { type: "plain_text", text: "Alfred, Your Take?", emoji: true },
     close: { type: "plain_text", text: "Cancel", emoji: true },
@@ -81,7 +82,7 @@ const getAskResultModal = (elements = [], private_metadata, flow) => {
     type: "modal",
     private_metadata,
     callback_id: "aaa_result_modal",
-    external_id: "ask_result_modal",
+    external_id: getExternalId("ask_result_modal"),
     title: { type: "plain_text", text: "Voilà, Your Answer!" },
     submit: {
       type: "plain_text",
