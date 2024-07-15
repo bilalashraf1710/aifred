@@ -31,7 +31,7 @@ async function stripeWebhookHandler(req, res) {
   const type = body.type
 
   customLogger.info("", {
-    message: `This is the event in stripe webhook: ${event}.\n This is the type: ${type}`,
+    message: `This is the event in stripe webhook: ${JSON.stringify(event)}.\n This is the type: ${type}`,
   })
 
   try {
