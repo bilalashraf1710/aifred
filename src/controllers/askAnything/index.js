@@ -147,7 +147,7 @@ async function aaaMainOptionSelected({ ack, view, body, logger, client, context 
 
     if (selectedOption === SelectedOption.CHAT) {
       await ack()
-
+      await aaaMetaRepository.update({ userId }, { selectedOption })
       logger.info("", { message: "posting an ephemeral message to initiate chat" })
 
       await client.chat.postEphemeral({ user: userId, blocks: [chatMessageBlock], channel: userId, text: chatMessageBlock.text.text })
