@@ -4,7 +4,7 @@ const { WebClient } = require("@slack/web-api")
 const { Request, Response } = require("express")
 const { userService } = require("../../services/user.service")
 const { planService } = require("../../services/plan.service")
-const { onboardingBlock } = require("../../utils/blocks/onboardBlocks")
+const { onboardingBlock, onboardingText } = require("../../utils/blocks/onboardBlocks")
 const { customLogger } = require("../../services/customLogger.service")
 const { publishHomeView } = require("../../controllers/home.controller")
 
@@ -43,7 +43,7 @@ async function success(installation, _installOptions, _req, res) {
     await client.chat.postMessage({
       channel: userId,
       blocks: onboardingBlock,
-      text: onboardingBlock[0].text.text,
+      text: onboardingText,
     })
     await publishHomeView(teamId, userId, client)
 
@@ -55,7 +55,7 @@ async function success(installation, _installOptions, _req, res) {
         token: installation.bot.token,
         channel: installation.user.id,
         blocks: onboardingBlock,
-        text: onboardingBlock[0].text.text,
+        text: onboardingText,
       })
       if (teamId) await publishHomeView(teamId, userId, client)
 

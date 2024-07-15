@@ -102,4 +102,6 @@ const onboardingBlock = [
   },
 ]
 
-module.exports = { onboardingBlock }
+const onboardingText = onboardingBlock.reduce((text, block) => text + (block?.text?.text || ""), "")
+
+module.exports = { onboardingBlock, onboardingText }

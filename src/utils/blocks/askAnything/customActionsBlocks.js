@@ -1,4 +1,4 @@
-const { getExternalId } = require("../../askAifredAnything")
+const { getExternalId } = require("../../slack")
 const { feedbackBlocks, getRichTextBlock, getSendMessageDropdown } = require("./askAifredResultBlocks")
 
 const noActionBlock = (private_metadata) => ({

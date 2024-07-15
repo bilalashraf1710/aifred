@@ -1,4 +1,4 @@
-const { getExternalId } = require("../../askAifredAnything")
+const { getExternalId } = require("../../slack")
 const { feedbackBlocks, getSendMessageDropdown } = require("./askAifredResultBlocks")
 
 const options = [

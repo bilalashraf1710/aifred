@@ -1,6 +1,6 @@
 const { getFreeTextBlock, getTranslateResultModal, getSelectLanguageModal } = require("../../utils/blocks/askAnything/translateBlocks")
 const { invokeAgainstTarget } = require("../../services/langChain")
-const { getCurrentSlackTimestamp } = require("../../utils/slack")
+const { getCurrentSlackTimestamp, getText } = require("../../utils/slack")
 const { AskAnythingType, MessageContext } = require("../../utils/enums/askAnything.enum")
 const { getMessagesFromContext, getEmptyMessageFromContext } = require("../../services/message.service")
 const { createRichText, getOuterElement, updateView } = require("../../utils/askAifredAnything/index")
@@ -144,11 +144,18 @@ async function getTranslateResponse(client, token, private_metadata) {
     const innerPromises = []
     result.forEach((r) => {
       // r[0] is outer
-      outerPromises.push(invokeAgainstTarget(translatePrompt, { context: [r[0]], input: private_metadata.language }))
+      //if any message's text is a space then we need to get text from its blocks
+      if (r[0]?.text === " ") r[0].text = r[0]?.blocks?.reduce((text, b) => text + getText(b?.elements), "")
 
+      outerPromises.push(invokeAgainstTarget(translatePrompt, { context: [r[0]], input: private_metadata.language }))
       //rest is inner
+
       innerPromises.push(
-        r[1]?.map((element) => invokeAgainstTarget(translatePrompt, { context: [element], input: private_metadata.language })) || []
+        r[1]?.map((element) => {
+          //if any message's text is a space then we need to get text from its blocks
+          if (element?.text === " ") element.text = element?.blocks?.reduce((text, b) => text + getText(b?.elements), "")
+          return invokeAgainstTarget(translatePrompt, { context: [element], input: private_metadata.language })
+        }) || []
       )
     })
 

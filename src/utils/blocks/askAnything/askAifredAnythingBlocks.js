@@ -1,5 +1,5 @@
 const { SectionBlock } = require("@slack/bolt")
-const { getExternalId } = require("../../askAifredAnything")
+const { getExternalId } = require("../../slack")
 
 const options = [
   {

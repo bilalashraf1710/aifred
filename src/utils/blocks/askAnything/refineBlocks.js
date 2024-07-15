@@ -1,6 +1,6 @@
 const { ModalView } = require("@slack/bolt")
 const { feedbackBlocks, getSendMessageDropdown } = require("./askAifredResultBlocks")
-const { getExternalId } = require("../../askAifredAnything")
+const { getExternalId } = require("../../slack")
 
 const scopeOptions = [
   {

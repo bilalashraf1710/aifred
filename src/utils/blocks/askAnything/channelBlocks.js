@@ -1,6 +1,7 @@
 const { ModalView } = require("@slack/bolt")
 const { AskAnythingType, MessageContext, SelectedOption } = require("../../enums/askAnything.enum")
-const { getMessageContext, getExternalId } = require("../../askAifredAnything")
+const { getMessageContext } = require("../../askAifredAnything")
+const { getExternalId } = require("../../slack")
 
 const ASK_AND_CUSTOM_ACTIONS = [SelectedOption.ASK, SelectedOption.CUSTOM_ACTIONS]
 

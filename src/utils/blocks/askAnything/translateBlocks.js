@@ -1,10 +1,7 @@
 const { ModalView } = require("@slack/bolt")
 const { feedbackBlocks, getResultTitle, getRichTextBlock, getSendMessageDropdown } = require("./askAifredResultBlocks")
+const { getExternalId } = require("../../slack")
 
-const getExternalId = (id) => {
-  const milli = new Date().getTime()
-  return id + milli
-}
 const languages = [
   { text: { type: "plain_text", text: "Arabic" }, value: "ar" },
   { text: { type: "plain_text", text: "Bengali" }, value: "bn" },

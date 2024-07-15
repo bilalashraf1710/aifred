@@ -1,7 +1,7 @@
 const { SectionBlock, ModalView } = require("@slack/bolt")
 const { feedbackBlocks, getRichTextBlock, getSendMessageDropdown } = require("./askAifredResultBlocks")
 const { SelectedOption } = require("../../enums/askAnything.enum")
-const { getExternalId } = require("../../askAifredAnything")
+const { getExternalId } = require("../../slack")
 
 const options = [
   {
