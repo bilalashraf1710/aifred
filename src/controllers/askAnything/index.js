@@ -1,7 +1,7 @@
 const { AllMiddlewareArgs, SlackCommandMiddlewareArgs, SlackShortcutMiddlewareArgs, SlackViewMiddlewareArgs } = require("@slack/bolt")
 const { getAskAnythingModal, chatMessageBlock, thinkingModal } = require("../../utils/blocks/askAnything/askAifredAnythingBlocks")
 const { getChannelSelectBlock } = require("../../utils/blocks/askAnything/channelBlocks")
-const { getCurrentSlackTimestamp } = require("../../utils/slack")
+const { getCurrentSlackTimestamp, getText } = require("../../utils/slack")
 const { AskAnythingType, SelectedOption, SendingOptions, Sentiments } = require("../../utils/enums/askAnything.enum")
 const { feedbackBlocks, getReportModal, mkdContextBlock } = require("../../utils/blocks/askAnything/askAifredResultBlocks")
 const { sentimentRepository } = require("../../repositories/sentiment.repository")
@@ -16,7 +16,7 @@ const { noActionBlock, getActionsModal } = require("../../utils/blocks/askAnythi
 const { getSummarizeBlock } = require("../../utils/blocks/askAnything/summarizeBlocks")
 const { getMessagesFromContext } = require("../../services/message.service")
 const { getRefineModal } = require("../../utils/blocks/askAnything/refineBlocks")
-const { onboardingBlock } = require("../../utils/blocks/onboardBlocks")
+const { onboardingBlock, onboardingText } = require("../../utils/blocks/onboardBlocks")
 const { DynamoDBInstallationStore } = require("../../middleware")
 const { getMessageContext } = require("../../utils/askAifredAnything")
 
@@ -116,7 +116,7 @@ async function helpCommand({ client, logger, context }) {
       token: context.botToken,
       channel: context.userId,
       blocks: onboardingBlock,
-      text: "Hi :wave:, I'm Alfred, your AI-butler!I hope you're having a great day. I'm here to make your daily tasks easier. Here's how you can call on me:",
+      text: onboardingText,
     })
   } catch (e) {
     logger.warn("Error Occurred - aaa - helpCommand", e)
@@ -533,6 +533,7 @@ const processMessage = async ({ element, sendingOption, user, token, pm, client 
   if (!element || !sendingOption) return
 
   const blocks = [element]
+  const text = blocks?.reduce((text, b) => text + getText(b?.elements), "")
 
   const pmChannel = pm?.channel || user
   let channel = sendingOption === SendingOptions.REMINDER ? user : pmChannel
@@ -540,16 +541,15 @@ const processMessage = async ({ element, sendingOption, user, token, pm, client 
 
   if (pm?.isFreeText) {
     if (sendingOption === SendingOptions.PRIVATE_REMINDER)
-      await client.chat.postEphemeral({ channel: pm.channel || "", blocks, token, text: " ", user })
-    else await client.chat.postMessage({ channel: pm.channel || "", blocks, token, text: " " })
+      await client.chat.postEphemeral({ channel: pm.channel || "", blocks, token, text, user })
+    else await client.chat.postMessage({ channel: pm.channel || "", blocks, token, text })
     return
   }
 
   if (sendingOption === SendingOptions.CLOSE) return
-  else if (sendingOption === SendingOptions.PRIVATE_REMINDER)
-    return await client.chat.postEphemeral({ token, channel, user, blocks, text: " " })
+  else if (sendingOption === SendingOptions.PRIVATE_REMINDER) return await client.chat.postEphemeral({ token, channel, user, blocks, text })
 
-  await client.chat.postMessage({ channel, blocks, token, thread_ts, text: " " })
+  await client.chat.postMessage({ channel, blocks, token, thread_ts, text })
 }
 
 module.exports = {

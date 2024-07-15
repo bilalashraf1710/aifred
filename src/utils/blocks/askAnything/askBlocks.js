@@ -81,7 +81,7 @@ const getAskResultModal = (elements = [], private_metadata, flow) => {
     type: "modal",
     private_metadata,
     callback_id: "aaa_result_modal",
-    external_id: "ask_result_modal",
+    external_id: "_ask_result_modal_",
     title: { type: "plain_text", text: "Voilà, Your Answer!" },
     submit: {
       type: "plain_text",

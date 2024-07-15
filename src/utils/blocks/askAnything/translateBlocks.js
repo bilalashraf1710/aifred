@@ -167,7 +167,7 @@ const getTranslateResultModal = (elements = [], private_metadata, flow) => {
     type: "modal",
     private_metadata,
     callback_id: "aaa_result_modal",
-    external_id: "aaa_result_modal_e",
+    external_id: "aaa_result_modal_",
     title: { type: "plain_text", text: title },
     submit: {
       type: "plain_text",
