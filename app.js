@@ -33,19 +33,19 @@ const MESSAGE_CHANGED_LISTENERS = [
 
 const SLACK_APP_SCOPES = [
   "app_mentions:read",
-  "channels:history",
+  // "channels:history",
   //   "channels:read",
   "chat:write",
   "commands",
-  "groups:history",
+  // "groups:history",
   //   "groups:read",
   "im:history",
   //   "im:read",
-  "im:write",
-  "mpim:history",
+  // "im:write",
+  // "mpim:history",
   //   "mpim:read",
-  "users:read",
-  "users:read.email",
+  // "users:read",
+  // "users:read.email",
   //   "channels:manage",
 ]
 

@@ -1,5 +1,6 @@
 const { ModalView } = require("@slack/bolt")
 const { feedbackBlocks, getSendMessageDropdown } = require("./askAifredResultBlocks")
+const { getExternalId } = require("../../slack")
 
 const scopeOptions = [
   {
@@ -125,7 +126,7 @@ const getRefineModal = ({ private_metadata, initialText = [], initialScope, init
   return {
     type: "modal",
     callback_id: "refine_text_modal",
-    external_id: "refine_modal_external_id",
+    external_id: getExternalId("refine_modal_external_id"),
     private_metadata,
     title: {
       type: "plain_text",
@@ -222,6 +223,7 @@ const getRefineModal = ({ private_metadata, initialText = [], initialScope, init
             },
             {
               type: "input",
+              optional: true,
               block_id: "more_details_input",
               label: {
                 type: "plain_text",
@@ -261,7 +263,7 @@ const getRefineResultModal = ({ elements, private_metadata }) => {
     private_metadata,
     callback_id: "aaa_result_modal",
     notify_on_close: true,
-    external_id: "_refine_result_modal_eId",
+    external_id: getExternalId("refine_result_modal"),
     title: {
       type: "plain_text",
       text: "Voilà, My Suggestion",

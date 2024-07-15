@@ -58,6 +58,11 @@ const getText = (elements) => {
   }, "")
 }
 
+const getExternalId = (id) => {
+  const milli = new Date().getTime()
+  return id + milli
+}
+
 module.exports = {
   SlackTimestamp,
   slackUserIdRegex,
@@ -65,4 +70,5 @@ module.exports = {
   getCurrentSlackTimestamp,
   reverseOffsetSlackTimestamp,
   getText,
+  getExternalId,
 }

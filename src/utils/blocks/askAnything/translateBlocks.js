@@ -1,5 +1,6 @@
 const { ModalView } = require("@slack/bolt")
 const { feedbackBlocks, getResultTitle, getRichTextBlock, getSendMessageDropdown } = require("./askAifredResultBlocks")
+const { getExternalId } = require("../../slack")
 
 const languages = [
   { text: { type: "plain_text", text: "Arabic" }, value: "ar" },
@@ -46,7 +47,7 @@ const getFreeTextBlock = (initial_value, private_metadata, metaLanguage) => {
   return {
     type: "modal",
     callback_id: "translate_free_text_modal",
-    external_id: "free_text_external",
+    external_id: getExternalId("free_text_external"),
     private_metadata,
     title: { type: "plain_text", text: "Translate" },
     submit: { type: "plain_text", text: "Let's Go, Alfred!" },
@@ -101,7 +102,7 @@ const getSelectLanguageModal = (private_metadata) => {
   return {
     type: "modal",
     callback_id: "translate_select_language_modal",
-    external_id: "translation_language_select",
+    external_id: getExternalId("translation_language_select"),
     private_metadata,
     title: { type: "plain_text", text: "Translate" },
     submit: { type: "plain_text", text: "Let's Go, Alfred!" },
@@ -167,7 +168,7 @@ const getTranslateResultModal = (elements = [], private_metadata, flow) => {
     type: "modal",
     private_metadata,
     callback_id: "aaa_result_modal",
-    external_id: "aaa_result_modal_",
+    external_id: getExternalId("aaa_result_modal_e"),
     title: { type: "plain_text", text: title },
     submit: {
       type: "plain_text",

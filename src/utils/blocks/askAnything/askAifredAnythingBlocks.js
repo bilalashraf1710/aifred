@@ -1,4 +1,5 @@
 const { SectionBlock } = require("@slack/bolt")
+const { getExternalId } = require("../../slack")
 
 const options = [
   {
@@ -87,7 +88,7 @@ const getAskAnythingModal = ({ private_metadata, defaultOption }) => ({
 const thinkingModal = {
   type: "modal",
   callback_id: "aaa_thinking_modal",
-  external_id: "thinking_modal_external",
+  external_id: getExternalId("thinking_modal_external"),
   title: { type: "plain_text", text: "Thinking ..." },
   close: { type: "plain_text", text: "Stop, Alfred." },
   blocks: [
@@ -105,7 +106,7 @@ const thinkingModal = {
 const goingBackModal = {
   type: "modal",
   callback_id: "aaa_thinking_modal",
-  external_id: "going_back_modal",
+  external_id: getExternalId("going_back_modal"),
   title: { type: "plain_text", text: "Going Back ..." },
   close: { type: "plain_text", text: "Stop, Alfred." },
   blocks: [

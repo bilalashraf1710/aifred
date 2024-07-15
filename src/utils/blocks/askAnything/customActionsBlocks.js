@@ -1,9 +1,10 @@
+const { getExternalId } = require("../../slack")
 const { feedbackBlocks, getRichTextBlock, getSendMessageDropdown } = require("./askAifredResultBlocks")
 
 const noActionBlock = (private_metadata) => ({
   type: "modal",
   private_metadata,
-  external_id: "no_actions_block",
+  external_id: getExternalId("no_actions_block"),
   title: {
     type: "plain_text",
     text: "No Action Yet",
@@ -56,7 +57,7 @@ const getActionsModal = ({ actions, private_metadata, defaultOption }) => {
   return {
     type: "modal",
     callback_id: "custom_action_selected",
-    external_id: "show_custom_actions",
+    external_id: getExternalId("show_custom_actions"),
     private_metadata,
     title: {
       type: "plain_text",
@@ -126,7 +127,7 @@ const getCustomActionResultModal = (elements = [], private_metadata, flow) => {
     type: "modal",
     private_metadata,
     callback_id: "aaa_result_modal",
-    external_id: "aaa_result_modal_e",
+    external_id: getExternalId("aaa_result_modal_e"),
     title: { type: "plain_text", text: title },
     submit: {
       type: "plain_text",
