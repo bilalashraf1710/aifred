@@ -11,11 +11,11 @@ const authMiddlewareExecution = async (teamId, userId, isHome = false) => {
   })
 
   const items = await installationRepository.query({ id: teamId, userId })
-  if (!items.length) {
-    if (isHome) return false
-    else throw new Error(`Error: authMiddlewareExecution Middleware - user ${userId} installation not found`)
-  }
-  return true
+
+  if (items.length) return true
+
+  customLogger.warn(`Error: authMiddlewareExecution Middleware - user ${userId} installation not found`)
+  return false
 }
 
 /**
@@ -55,17 +55,22 @@ async function useAuthMiddlewareForChatAndMention({ context, client, next, logge
     const isValidUser = await authMiddlewareExecution(teamId, userId)
     if (!isValidUser) return
   } catch (err) {
-    logger.warn(err)
+    try {
+      logger.warn(err)
 
-    const { userId } = context
-    const dm = await client.conversations.open({ users: userId })
-    const channel = dm.channel?.id || ""
+      const { userId } = context
+      const dm = await client.conversations.open({ users: userId })
+      const channel = dm.channel?.id || ""
 
-    logger.info("", {
-      message: `Sending authorize ephemeral message`,
-    })
-    await client.chat.postEphemeral({ user: userId, channel, blocks: unauthorizeBlock, text: unauthorizeBlock[0].text.text })
-    return
+      logger.info("", {
+        message: `Sending authorize ephemeral message`,
+      })
+      await client.chat.postEphemeral({ user: userId, channel, blocks: unauthorizeBlock, text: unauthorizeBlock[0].text.text })
+      return
+    } catch (e) {
+      logger.warn("Error Occurred in the catch block of useAuthMiddlewareForChatAndMention: ", e)
+      return
+    }
   }
   await next()
 }

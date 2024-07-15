@@ -19,7 +19,7 @@ async function success(installation, _installOptions, _req, res) {
   const client = new WebClient(installation?.bot?.token)
 
   customLogger.info("", {
-    message: "Al-fred Installation has been successful",
+    message: "Alfred Installation has been successful",
     section: "installationSuccess",
     userId,
   })
