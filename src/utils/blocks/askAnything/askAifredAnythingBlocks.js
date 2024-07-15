@@ -30,19 +30,20 @@ const options = [
     },
     value: "elaborate",
   },
-  {
-    text: {
-      type: "mrkdwn",
-      text: ":globe_with_meridians: *Translate* - Quickly translate messages or any text between multiple languages.",
-    },
-    value: "translate",
-  },
+
   {
     text: {
       type: "mrkdwn",
       text: ":pencil2: *Reply* - Let me polish your text for clarity and impact by adjusting tone, style, or correcting grammatical errors.",
     },
     value: "refine",
+  },
+  {
+    text: {
+      type: "mrkdwn",
+      text: ":globe_with_meridians: *Translate* - Quickly translate messages or any text between multiple languages.",
+    },
+    value: "translate",
   },
   {
     text: {
