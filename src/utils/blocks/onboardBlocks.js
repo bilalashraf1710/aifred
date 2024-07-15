@@ -23,8 +23,7 @@ const onboardingBlock = [
   },
   {
     type: "image",
-    image_url:
-      "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTO__SFikXILxWVprkiHnNo7XSyHVuwnTzBxLTZqa_yebRKi1RHvqNzoBrmjDlZV7gfuQ&usqp=CAU",
+    image_url: "https://alfred-onboarding.s3.amazonaws.com/Message_Shortcut.png",
     alt_text: "Message Shortcut",
   },
   {
@@ -44,8 +43,7 @@ const onboardingBlock = [
   },
   {
     type: "image",
-    image_url:
-      "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTO__SFikXILxWVprkiHnNo7XSyHVuwnTzBxLTZqa_yebRKi1RHvqNzoBrmjDlZV7gfuQ&usqp=CAU",
+    image_url: "https://alfred-onboarding.s3.amazonaws.com/Global_Shortcut.png",
     alt_text: "Global Shortcut & Search",
   },
   {
@@ -65,8 +63,7 @@ const onboardingBlock = [
   },
   {
     type: "image",
-    image_url:
-      "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTO__SFikXILxWVprkiHnNo7XSyHVuwnTzBxLTZqa_yebRKi1RHvqNzoBrmjDlZV7gfuQ&usqp=CAU",
+    image_url: "https://alfred-onboarding.s3.amazonaws.com/Command.png",
     alt_text: "Command",
   },
   {
@@ -86,8 +83,7 @@ const onboardingBlock = [
   },
   {
     type: "image",
-    image_url:
-      "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTO__SFikXILxWVprkiHnNo7XSyHVuwnTzBxLTZqa_yebRKi1RHvqNzoBrmjDlZV7gfuQ&usqp=CAU",
+    image_url: "https://alfred-onboarding.s3.amazonaws.com/DM.png",
     alt_text: "Direct Message",
   },
   {
