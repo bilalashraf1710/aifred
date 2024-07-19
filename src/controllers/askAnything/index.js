@@ -269,7 +269,6 @@ async function openFeatureModal({ ack, client, userId, channel, messageContext, 
     messageContext,
   })
   const updateView = await selectedOptionModal(pm.selectedOption, private_metadata, userId)
-  if (!updateView) throw new Error(`No modalView found for ${pm.selectedOption}`)
 
   await ack({ response_action: "update", view: updateView })
 }
@@ -423,7 +422,6 @@ async function aaaChannelSelectSubmission({ view, ack, logger, client, context }
     if (pm.selectedOption === SelectedOption.CHAT) return
 
     const updateView = await selectedOptionModal(pm.selectedOption, private_metadata, userId)
-    if (!updateView) throw new Error(`No modalView found for ${pm.selectedOption}`)
 
     logger.info("", { message: "navigating to desired modal after channel and message context selection" })
 
