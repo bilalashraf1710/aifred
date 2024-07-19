@@ -658,7 +658,7 @@ const processMessage = async ({ element, sendingOption, user, token, pm, client 
   if (!element || !sendingOption) return
 
   const blocks = [element]
-  const text = blocks?.reduce((text, b) => text + getText(b?.elements), "")
+  const text = blocks?.reduce((text, b) => text + (b?.text?.text || getText(b?.elements)), "")
 
   const pmChannel = pm?.channel || user
   let channel = sendingOption === SendingOptions.REMINDER ? user : pmChannel

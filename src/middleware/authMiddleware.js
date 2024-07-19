@@ -3,6 +3,7 @@ const { installationRepository } = require("../repositories/installation.reposit
 const { unauthorizeBlock, unauthorizeModal } = require("../utils/blocks/unauthorizeUserBlocks")
 const { customLogger } = require("../services/customLogger.service")
 const { LOGGER_INVOKER } = require("../utils/enums/customLogger.enum")
+const { getText } = require("../utils/slack")
 
 const authMiddlewareExecution = async (teamId, userId) => {
   if (!userId) return false
@@ -80,7 +81,9 @@ async function useAuthMiddlewareForChatAndMention({ context, client, next, logge
       logger.info("", {
         message: `Sending authorize ephemeral message`,
       })
-      await client.chat.postEphemeral({ user: userId, channel, blocks: unauthorizeBlock, text: unauthorizeBlock[0].text.text })
+
+      const text = unauthorizeBlock?.reduce((text, b) => text + (b?.text?.text || getText(b?.elements)), "")
+      await client.chat.postEphemeral({ user: userId, channel, blocks: unauthorizeBlock, text })
 
       customLogger.logEvent({
         event: "alfredAuthorize",
