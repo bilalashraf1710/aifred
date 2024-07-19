@@ -152,7 +152,7 @@ class PlanService {
 
       return true
     } catch (error) {
-      customLogger.warn(`❌ [PlanService] invoicePaymentSucceededFromStripe - Error: `, error)
+      customLogger.error(`❌ [PlanService] invoicePaymentSucceededFromStripe - Error: `, error)
       throw error
     }
   }

@@ -35,7 +35,7 @@ async function useAuthMiddlewareForCommandAndShortcut({ context, client, next, l
     await authMiddlewareExecution(teamId, userId)
     await next()
   } catch (err) {
-    logger.warn(err)
+    logger.error("Error Occurred - useAuthMiddlewareForCommandAndShortcut: ".err)
     logger.info("", {
       message: `opening authorize modal`,
     })
@@ -71,7 +71,7 @@ async function useAuthMiddlewareForChatAndMention({ context, client, next, logge
     if (!isValidUser) return
   } catch (err) {
     try {
-      logger.warn(err)
+      logger.warn("Warning Occurred - useAuthMiddlewareForChatAndMention: ".err)
 
       const { userId } = context
       const dm = await client.conversations.open({ users: userId })
@@ -92,7 +92,7 @@ async function useAuthMiddlewareForChatAndMention({ context, client, next, logge
 
       return
     } catch (e) {
-      logger.warn("Error Occurred in the catch block of useAuthMiddlewareForChatAndMention: ", e)
+      logger.error("Error Occurred - Catch Block of useAuthMiddlewareForChatAndMention: ", e)
       return
     }
   }

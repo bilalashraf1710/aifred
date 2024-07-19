@@ -66,7 +66,7 @@ const summarizeSubmissionHandler = async ({ ack, view, client, context, logger }
 
     await client.views.update({ external_id, view: updatedView })
   } catch (e) {
-    logger.warn("\n\n Error Occurred - aaa - summarizeSubmissionHandler: ", e)
+    logger.error("\n\n Error Occurred - aaa - summarizeSubmissionHandler: ", e)
   }
 }
 
@@ -106,7 +106,7 @@ const changeSummaryStyleHandler = async ({ ack, body, client, logger }) => {
       view,
     })
   } catch (e) {
-    logger.warn("\n\n Error Occurred - aaa - changeSummaryStyleHandler: ", e)
+    logger.error("\n\n Error Occurred - aaa - changeSummaryStyleHandler: ", e)
   }
 }
 

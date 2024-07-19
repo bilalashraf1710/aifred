@@ -1,4 +1,5 @@
 const { CloudWatchLogsClient, PutLogEventsCommand } = require("@aws-sdk/client-cloudwatch-logs")
+const { customLogger } = require("./customLogger.service")
 
 class Cloudwatch {
   constructor() {
@@ -51,7 +52,7 @@ class Cloudwatch {
       await this.client.send(command)
       console.log("Log event sent successfully.")
     } catch (err) {
-      console.error("Error sending log event:", err)
+      customLogger.error("Error sending log event:", err)
       throw err
     }
   }

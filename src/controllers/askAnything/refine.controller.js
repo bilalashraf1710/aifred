@@ -65,7 +65,7 @@ async function refineAgainActionDispatch({ ack, body, client, logger }) {
       view,
     })
   } catch (e) {
-    logger.warn("\n\n Error Occurred - aaa - refineAgainActionDispatch: ", e)
+    logger.error("\n\n Error Occurred - aaa - refineAgainActionDispatch: ", e)
   }
 }
 
@@ -128,7 +128,7 @@ async function refineTextView({ ack, view, client, logger, context }) {
 
     await client.views.update({ external_id, view: updatedView })
   } catch (e) {
-    logger.warn("Error Occurred - aaa - refineTextView: ", e)
+    logger.error("Error Occurred - aaa - refineTextView: ", e)
   }
 }
 
@@ -181,7 +181,7 @@ async function refineCommand({ client, body, logger, command, context }) {
       action: LOGGER_ACTION.CLICK,
     })
   } catch (e) {
-    logger.warn("Error Occurred - aaa - refineCommand", e)
+    logger.error("Error Occurred - aaa - refineCommand", e)
   }
 }
 
@@ -225,7 +225,7 @@ async function refineShortcut({ client, body, shortcut, logger, context }) {
       action: LOGGER_ACTION.CLICK,
     })
   } catch (e) {
-    logger.warn("Error Occurred - aaa refineShortcut: ", e)
+    logger.error("Error Occurred - aaa refineShortcut: ", e)
   }
 }
 

@@ -49,7 +49,7 @@ async function askFlowSubmission({ ack, view, client, logger, context }) {
 
     await client.views.update({ external_id, view: updatedView })
   } catch (e) {
-    logger.warn("Error Occurred - aaa - askFlowSubmission: ", e)
+    logger.error("Error Occurred - aaa - askFlowSubmission: ", e)
   }
 }
 
@@ -97,7 +97,7 @@ const askAgainActionDispatch = async ({ ack, body, client, logger, context }) =>
 
     await client.views.update({ external_id: body.view.external_id, view })
   } catch (e) {
-    logger.warn("\n\n Error Occurred - aaa -  askAgainActionDispatch: ", e)
+    logger.error("\n\n Error Occurred - aaa -  askAgainActionDispatch: ", e)
   }
 }
 
@@ -133,7 +133,7 @@ async function askChatActionDispatch({ ack, client, logger, context }) {
       text: chatMessageBlock.text.text,
     })
   } catch (e) {
-    logger.warn(" Error Occurred - aaa - askChatActionDispatch: ", e)
+    logger.error(" Error Occurred - aaa - askChatActionDispatch: ", e)
   }
 }
 

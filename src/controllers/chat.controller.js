@@ -31,7 +31,7 @@ async function chatWithAIfred({ event, logger, context, client }) {
 
     await chatAIfred({ text, channel, threadTS: thread, context, logger, client })
   } catch (e) {
-    logger.info("ChatWithAIfred - Error", e)
+    logger.error("ChatWithAIfred - Error", e)
   }
 }
 
@@ -63,7 +63,7 @@ async function chatWithAIfredModify({ event, client, logger, context }) {
     await deleteChatAIfred({ channel, thread_ts: threadTS, ts, context, logger, client })
     await chatAIfred({ text, channel, threadTS, logger, context, client })
   } catch (e) {
-    logger.info("chatWithAIfredModify - Error: ", e)
+    logger.error("chatWithAIfredModify - Error: ", e)
   }
 }
 
@@ -83,7 +83,7 @@ async function chatWithAIfredDelete({ event, client, context, logger }) {
 
     await deleteChatAIfred({ channel, thread_ts: threadTS, ts, context, logger, client })
   } catch (e) {
-    logger.info("chatWithAIfredDelete - Error: ", e)
+    logger.error("chatWithAIfredDelete - Error: ", e)
   }
 }
 

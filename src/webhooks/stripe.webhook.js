@@ -51,7 +51,7 @@ async function stripeWebhookHandler(req, res) {
       message: `Stripe webhook event ${isDone ? "handled successfully" : "handling UNSUCCESSFUL"}`,
     })
   } catch (error) {
-    customLogger.warn("❌ [Stripe Webhook] - Error", error)
+    customLogger.error("❌ [Stripe Webhook] - Error", error)
   }
 
   customLogger.info("", {

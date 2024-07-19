@@ -63,7 +63,7 @@ async function deleteCustomInstruction({ ack, view, context, client, logger }) {
       action: LOGGER_ACTION.DELETED,
     })
   } catch (e) {
-    logger.warn("Home deleteCustomInstruction - Error: ", e)
+    logger.error("Home deleteCustomInstruction - Error: ", e)
   }
 }
 
@@ -108,7 +108,7 @@ async function deleteCustomAction({ ack, context, view, client, logger }) {
       action: LOGGER_ACTION.DELETED,
     })
   } catch (e) {
-    logger.warn("Home deleteCustomAction - Error", e)
+    logger.error("Home deleteCustomAction - Error", e)
   }
 }
 
@@ -144,7 +144,7 @@ async function handleEditOrDeleteInstruction({ ack, body, client, action, logger
       action: isEdit ? LOGGER_ACTION.EDIT : LOGGER_ACTION.DELETE,
     })
   } catch (e) {
-    logger.warn("Home handleEditOrDeleteInstruction - Error: ", e)
+    logger.error("Home handleEditOrDeleteInstruction - Error: ", e)
   }
 }
 
@@ -180,7 +180,7 @@ async function handleEditOrDeleteAction({ ack, body, client, action, logger, con
       action: isEdit ? LOGGER_ACTION.EDIT : LOGGER_ACTION.DELETE,
     })
   } catch (e) {
-    logger.warn("Home handleEditOrDeleteAction - Error: ", e)
+    logger.error("Home handleEditOrDeleteAction - Error: ", e)
   }
 }
 
@@ -210,7 +210,7 @@ async function handleAddInstructionOrAction({ ack, body, action, client, logger,
       action: LOGGER_ACTION.ADD,
     })
   } catch (e) {
-    logger.warn("Home handleAddInstructionOrAction - Error: ", e)
+    logger.error("Home handleAddInstructionOrAction - Error: ", e)
   }
 }
 
@@ -249,7 +249,7 @@ async function saveInstruction({ ack, view, context, client, logger }) {
       action: LOGGER_ACTION.SAVED,
     })
   } catch (e) {
-    logger.warn("Home saveInstruction - Error: ", e)
+    logger.error("Home saveInstruction - Error: ", e)
   }
 }
 
@@ -294,7 +294,7 @@ async function saveAction({ ack, body, context, client, logger }) {
       params: [{ name, description, prompt, outputFormat }],
     })
   } catch (e) {
-    logger.warn("home - saveAction - Error: ", e)
+    logger.error("home - saveAction - Error: ", e)
   }
 }
 
@@ -334,7 +334,7 @@ async function updateInstruction({ ack, view, context, client, logger }) {
       action: LOGGER_ACTION.UPDATED,
     })
   } catch (e) {
-    logger.warn("Home updateInstruction - Error: ", e)
+    logger.error("Home updateInstruction - Error: ", e)
   }
 }
 
@@ -380,7 +380,7 @@ async function updateAction({ ack, view, context, client, logger }) {
       params: [{ name, description, prompt, outputFormat }],
     })
   } catch (e) {
-    logger.warn("Home updateAction - Error: ", e)
+    logger.error("Home updateAction - Error: ", e)
   }
 }
 
@@ -394,7 +394,7 @@ async function handleHomeOpen({ client, context, logger }) {
 
     await publishHomeView(teamId, userId, client)
   } catch (e) {
-    logger.warn("Home handleHomeOpen - Error: ", e)
+    logger.error("Home handleHomeOpen - Error: ", e)
   }
 }
 

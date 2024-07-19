@@ -52,7 +52,7 @@ class DynamoDBInstallationStore {
         createdAt: new Date().toISOString(),
       })
     } catch (e) {
-      customLogger.warn("DynamoDBInstallationStore - Error in storing installation data: ", e)
+      customLogger.error("DynamoDBInstallationStore - Error in storing installation data: ", e)
 
       throw e
     }
@@ -118,7 +118,7 @@ class DynamoDBInstallationStore {
       }
       return items[0].installationData
     } catch (e) {
-      customLogger.warn("DynamoDBInstallationStore - Error in fetching installation data: ", e)
+      customLogger.error("DynamoDBInstallationStore - Error in fetching installation data: ", e)
 
       throw e
     }
@@ -148,7 +148,7 @@ class DynamoDBInstallationStore {
       })
       return await installationRepository.delete({ id, userId })
     } catch (e) {
-      customLogger.warn("DynamoDBInstallationStore - Error in deleting installation data:: ", e)
+      customLogger.error("DynamoDBInstallationStore - Error in deleting installation data:: ", e)
       throw e
     }
   }
