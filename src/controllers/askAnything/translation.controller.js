@@ -6,19 +6,31 @@ const { getMessagesFromContext, getEmptyMessageFromContext } = require("../../se
 const { createRichText, getOuterElement, updateView } = require("../../utils/askAifredAnything/index")
 const { showThinkingModalAndUpdateContext, performCommonExecution } = require(".")
 const requireText = require("require-text")
+const { LOGGER_ACTION, LOGGER_INVOKER, LOGGER_STEP } = require("../../utils/enums/customLogger.enum")
 const translatePrompt = requireText("../../assets/prompts/ask/translatePrompt.txt", require)
 
-const goBackFromTranslationResult = async ({ ack, body, client, logger }) => {
+const goBackFromTranslationResult = async ({ ack, body, client, logger, context }) => {
   try {
     await ack()
+    const { teamId, userId } = context
+    const pm = JSON.parse(body.view.private_metadata)
 
     logger.info("", {
       message: "going back to select language modal",
       section: " action",
-      userId: body.user.id,
+      userId,
     })
 
-    const pm = JSON.parse(body.view.private_metadata)
+    logger.logEvent({
+      event: "alfred" + pm.selectedOption.charAt(0).toUpperCase() + pm.selectedOption.slice(1),
+      teamId,
+      userId,
+      functionName: "goBackFromTranslationResult",
+      invoker: LOGGER_INVOKER.MODAL,
+      action: LOGGER_ACTION.BACK,
+      step: LOGGER_STEP.RESPONSE,
+    })
+
     let view
     if (pm.isFreeText) view = getFreeTextBlock(pm.freeText, body.view.private_metadata, pm.language || pm.metaLanguage)
     else view = getSelectLanguageModal(body.view.private_metadata)
@@ -34,11 +46,21 @@ const goBackFromTranslationResult = async ({ ack, body, client, logger }) => {
 async function translationFreeTextActionDispatch({ ack, client, body, logger }) {
   try {
     await ack()
-
+    const { teamId, userId } = context
     logger.info("", {
       message: "free text translation button clicked",
       section: "action",
-      userId: body.user.id,
+      userId,
+    })
+
+    logger.logEvent({
+      event: "alfredTranslate",
+      teamId,
+      userId,
+      functionName: "translationFreeTextActionDispatch",
+      invoker: LOGGER_INVOKER.MODAL,
+      action: LOGGER_ACTION.FREE_TEXT,
+      step: LOGGER_STEP.CONTEXT,
     })
 
     const channel = body?.view?.state?.values?.channel_select?.channel_select_action?.selected_conversation
@@ -57,17 +79,29 @@ async function translationFreeTextActionDispatch({ ack, client, body, logger }) 
   }
 }
 
-async function translationFreeTextSubmissionHandler({ view, ack, body, client, logger }) {
+async function translationFreeTextSubmissionHandler({ view, ack, client, logger, context }) {
   try {
+    const { userId, teamId } = context
     logger.info("", {
       message: "free text sent to be translated",
       section: "view",
-      userId: body.user.id,
+      userId,
     })
 
     const values = view.state.values
     const text = values.free_text?.plain_text_input_action?.value
     const language = values.language_to.language_to_select.selected_option.text.text
+
+    logger.logEvent({
+      event: "actionTranslate",
+      teamId,
+      userId,
+      functionName: "translationFreeTextSubmissionHandler",
+      invoker: LOGGER_INVOKER.MODAL,
+      action: LOGGER_ACTION.EXECUTE,
+      step: LOGGER_STEP.REQUEST,
+      params: [{ language, source: LOGGER_ACTION.FREE_TEXT }],
+    })
 
     const ts = getCurrentSlackTimestamp()
     const pm = JSON.parse(view?.private_metadata)
@@ -76,7 +110,7 @@ async function translationFreeTextSubmissionHandler({ view, ack, body, client, l
 
     const external_id = await showThinkingModalAndUpdateContext({
       ack,
-      userId: body.user.id,
+      userId,
       metaPayload: { language },
     })
     const messageContext = [{ user: "User", type: AskAnythingType.MESSAGE, ts, text, team: "0", thread_ts: getCurrentSlackTimestamp() }]
@@ -94,10 +128,12 @@ async function translationFreeTextSubmissionHandler({ view, ack, body, client, l
 
 async function generateTranslationResults({ view, ack, body, client, context, logger }) {
   try {
+    const { userId } = context
+
     logger.info("", {
       message: "Language selected and data sent to be translated",
       section: "view",
-      userId: body.user.id,
+      userId,
     })
 
     const pm = JSON.parse(view.private_metadata)
@@ -111,7 +147,7 @@ async function generateTranslationResults({ view, ack, body, client, context, lo
 
     const { external_id } = await performCommonExecution({
       ack,
-      userId: body.user.id,
+      userId,
       pm,
       metaPayload: { language, messageContext: pm.messageContext || "" },
     })

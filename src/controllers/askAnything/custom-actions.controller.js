@@ -6,16 +6,29 @@ const { createRichText } = require("../../utils/askAifredAnything")
 const { getCustomActionResultModal } = require("../../utils/blocks/askAnything/customActionsBlocks")
 const { getActionView } = require("../../utils/blocks/homeBlocks")
 const requireText = require("require-text")
+const { LOGGER_INVOKER, LOGGER_STEP, LOGGER_ACTION } = require("../../utils/enums/customLogger.enum")
 const customActionPrompt = requireText("../../assets/prompts/ask/customActionPrompt.txt", require)
 
-const createNewAction = async ({ ack, body, client, logger }) => {
+const createNewAction = async ({ ack, body, client, logger, context }) => {
   try {
     await ack()
+
+    const { userId, teamId } = context
 
     logger.info("", {
       message: "Create new action button clicked ",
       section: "action",
-      userId: body.user.id,
+      userId,
+    })
+
+    logger.logEvent({
+      event: "alfredCustomAction",
+      teamId,
+      userId,
+      functionName: "createNewAction",
+      invoker: LOGGER_INVOKER.MODAL,
+      action: LOGGER_ACTION.CLICK,
+      step: LOGGER_STEP.REQUEST,
     })
 
     const external_id = body.view.external_id
@@ -29,18 +42,29 @@ const createNewAction = async ({ ack, body, client, logger }) => {
   }
 }
 
-const goBackFromCustomActionResult = async ({ ack, body, client, logger }) => {
+const goBackFromCustomActionResult = async ({ ack, body, client, logger, context }) => {
   try {
     await ack()
+    const pm = JSON.parse(body.view.private_metadata)
+    const { teamId, userId } = context
 
     logger.info("", {
       message: "Going back to adjust options",
       section: "action",
-      userId: body.user.id,
+      userId,
     })
 
-    const pm = JSON.parse(body.view.private_metadata)
-    const view = await getCustomActionsModal(body.user.id, body.view.private_metadata, pm.customActionId)
+    logger.logEvent({
+      event: "alfred" + pm.selectedOption.charAt(0).toUpperCase() + pm.selectedOption.slice(1),
+      teamId,
+      userId,
+      functionName: "goBackFromCustomActionResult",
+      invoker: LOGGER_INVOKER.MODAL,
+      action: LOGGER_ACTION.BACK,
+      step: LOGGER_STEP.RESPONSE,
+    })
+
+    const view = await getCustomActionsModal(userId, body.view.private_metadata, pm.customActionId)
 
     logger.info("", { message: "navigating to customs action listing modal" })
 
@@ -50,19 +74,20 @@ const goBackFromCustomActionResult = async ({ ack, body, client, logger }) => {
   }
 }
 
-const getCustomActionResult = async ({ ack, view, body, client, context, logger }) => {
+const getCustomActionResult = async ({ ack, view, client, context, logger }) => {
   try {
+    const { userId, teamId } = context
     logger.info("", {
       message: "Processing data to show result",
       section: "view",
-      userId: body.user.id,
+      userId,
     })
 
     const pm = JSON.parse(view.private_metadata)
 
     const { external_id } = await performCommonExecution({
       ack,
-      userId: body.user.id,
+      userId,
       pm,
       metaPayload: { messageContext: pm.messageContext || "" },
     })
@@ -72,13 +97,25 @@ const getCustomActionResult = async ({ ack, view, body, client, context, logger 
 
     const private_metadata = JSON.stringify(pm)
 
+    const action = await actionRepository.get({ id: actionId, userId })
+
+    logger.logEvent({
+      event: "alfredCustomAction",
+      teamId,
+      userId,
+      functionName: "getCustomActionResult",
+      invoker: LOGGER_INVOKER.MODAL,
+      action: LOGGER_ACTION.EXECUTE,
+      step: LOGGER_STEP.REQUEST,
+      option: action,
+    })
+
     const result = await getMessagesFromContext({ client, token: context.userToken, private_metadata: pm })
     let elements
     if (!result) {
       const message = getEmptyMessageFromContext(pm.messageContext)
       elements = [createRichText(message)]
     } else {
-      const action = await actionRepository.get({ id: actionId, userId: body.user.id })
       const prompt = action?.prompt || ""
       let messages = result.flat(2)
       const response = await invokeAgainstTarget(customActionPrompt, { context: messages, input: prompt })

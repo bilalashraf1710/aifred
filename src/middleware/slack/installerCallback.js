@@ -35,6 +35,14 @@ async function success(installation, _installOptions, _req, res) {
     const email = profile?.email
     const enterpriseId = enterprise_user?.enterprise_id
 
+    customLogger.logEvent({
+      event: "alfredInstalled",
+      teamId,
+      userId,
+      functionName: "success",
+      params: [{ plan: "trial" }],
+    })
+
     const newUser = await userService.createUser({ id, name, email, teamId, enterpriseId })
 
     const trialPeriod = Number(process.env.STRIPE_TRIAL_PERIOD_DAYS || 0) || undefined

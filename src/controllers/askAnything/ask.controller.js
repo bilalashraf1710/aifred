@@ -6,14 +6,26 @@ const { getMessagesFromContext } = require("../../services/message.service")
 const { createRichText } = require("../../utils/askAifredAnything/index")
 const { performCommonExecution } = require(".")
 const requireText = require("require-text")
+const { LOGGER_STEP, LOGGER_ACTION, LOGGER_INVOKER } = require("../../utils/enums/customLogger.enum")
 const askInAskAnythingPrompt = requireText("../../assets/prompts/ask/askPrompt.txt", require)
 
-async function askFlowSubmission({ ack, view, client, logger, context, body }) {
+async function askFlowSubmission({ ack, view, client, logger, context }) {
   try {
+    const { userId, teamId } = context
     logger.info("", {
       message: "Question sent to be answered",
       section: "view",
-      userId: body.user.id,
+      userId,
+    })
+
+    logger.logEvent({
+      event: "alfredAsk",
+      teamId,
+      userId,
+      functionName: "askFlowSubmission",
+      invoker: LOGGER_INVOKER.MODALs,
+      action: LOGGER_ACTION.EXECUTE,
+      step: LOGGER_STEP.REQUEST,
     })
 
     const question = view.state.values.question_input.question_input_action.value
@@ -23,7 +35,7 @@ async function askFlowSubmission({ ack, view, client, logger, context, body }) {
 
     const { external_id } = await performCommonExecution({
       ack,
-      userId: body.user.id,
+      userId,
       pm,
       metaPayload: { messageContext: pm.messageContext || "" },
     })
@@ -55,18 +67,29 @@ async function getAskResponse(client, token, private_metadata) {
 /**
  * @param {SlackActionMiddlewareArgs & AllMiddlewareArgs} param
  */
-const askAgainActionDispatch = async ({ ack, body, client, logger }) => {
+const askAgainActionDispatch = async ({ ack, body, client, logger, context }) => {
   try {
     await ack()
+
+    const { private_metadata } = body.view
+    const pm = JSON.parse(private_metadata)
+    const { userId, teamId } = context
 
     logger.info("", {
       message: "going back to ask question once again",
       section: "action",
-      userId: body.user.id,
+      userId,
     })
 
-    const { private_metadata } = body.view
-    const pm = JSON.parse(private_metadata)
+    logger.logEvent({
+      event: "alfred" + pm.selectedOption.charAt(0).toUpperCase() + pm.selectedOption.slice(1),
+      teamId,
+      userId,
+      functionName: "askAgainActionDispatch",
+      invoker: LOGGER_INVOKER.MODAL,
+      action: LOGGER_ACTION.BACK,
+      step: LOGGER_STEP.RESPONSE,
+    })
 
     const view = getAskModal(private_metadata, pm.question)
 
@@ -81,17 +104,25 @@ const askAgainActionDispatch = async ({ ack, body, client, logger }) => {
 /**
  * @param {SlackActionMiddlewareArgs & AllMiddlewareArgs} param
  */
-async function askChatActionDispatch({ ack, body, client, logger }) {
+async function askChatActionDispatch({ ack, client, logger, context }) {
   try {
     await ack()
-
+    const { userId, teamId } = context
     logger.info("", {
       message: "Let's chat button clicked in Ask flow",
       section: "action",
-      userId: body.user.id,
+      userId,
     })
 
-    const userId = body.user.id
+    logger.logEvent({
+      event: "alfredAsk",
+      teamId,
+      userId,
+      functionName: "askChatActionDispatch",
+      invoker: LOGGER_INVOKER.MODAL,
+      action: LOGGER_ACTION.CHAT,
+      step: LOGGER_STEP.REQUEST,
+    })
 
     logger.info("", { message: "posting an ephemeral message to initiate chat" })
 

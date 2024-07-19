@@ -9,7 +9,7 @@ const getResultTitle = (option) => {
   switch (option) {
     case "elaborate":
       return "Voilà, My Explanation"
-    case "refine":
+    case "reply":
       return "Voilà, My Suggestion"
     case "translate":
       return "Voilà, My Translation"
@@ -53,7 +53,7 @@ const getRichBlockHeader = (option) => {
       return "Answer"
     case "summarize":
       return "Summarized Text"
-    case "refine":
+    case "reply":
       return "Refined Text"
     default:
       return "Answer"
@@ -296,7 +296,6 @@ module.exports = {
   feedbackBlocks,
   getResultDescription,
   getResultTitle,
-  getRichBlockHeader,
   getElement,
   getRichTextBlock,
   mkdContextBlock,

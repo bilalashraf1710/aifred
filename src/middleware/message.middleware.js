@@ -55,7 +55,7 @@ async function noUpdateMessage({ event, logger, client, context, next }) {
 
   if (currentText === "This message was deleted." && subtype === "tombstone") {
     const threadTS = thread_ts || ts
-    logger.debug("noUpdateMessage Middleware", `Deleting the thread ${threadTS} for parent message in channel ${channel}`)
+    logger.info("noUpdateMessage Middleware", `Deleting the thread ${threadTS} for parent message in channel ${channel}`)
     await deleteChatAIfred({ channel, thread_ts: threadTS, context, logger, client })
     return
   }

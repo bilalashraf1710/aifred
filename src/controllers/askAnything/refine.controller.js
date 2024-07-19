@@ -1,12 +1,13 @@
 const { AllMiddlewareArgs, SlackViewMiddlewareArgs } = require("@slack/bolt")
-const { performCommonExecution, getRefineInitialValues, createMetaData } = require("./askAnything")
-const { aaaMetaRepository } = require("../repositories/aaa-meta.repository")
-const { invokeAgainstTarget } = require("../services/langChain")
-const { getRefineModal, getRefineResultModal } = require("../utils/blocks/askAnything/refineBlocks")
+const { performCommonExecution, getRefineInitialValues, createMetaData } = require(".")
+const { aaaMetaRepository } = require("../../repositories/aaa-meta.repository")
+const { invokeAgainstTarget } = require("../../services/langChain")
+const { getRefineModal, getRefineResultModal } = require("../../utils/blocks/askAnything/refineBlocks")
 const requireText = require("require-text")
-const { goingBackModal } = require("../utils/blocks/askAnything/askAifredAnythingBlocks")
-const { AskAnythingType } = require("../utils/enums/askAnything.enum")
-const refinePrompt = requireText("../assets/prompts/ask/refinePrompt1.txt", require)
+const { goingBackModal } = require("../../utils/blocks/askAnything/askAifredAnythingBlocks")
+const { AskAnythingType } = require("../../utils/enums/askAnything.enum")
+const { LOGGER_INVOKER, LOGGER_ACTION, LOGGER_STEP } = require("../../utils/enums/customLogger.enum")
+const refinePrompt = requireText("../../assets/prompts/ask/refinePrompt1.txt", require)
 
 function extractValueAndText(obj) {
   return {
@@ -23,7 +24,10 @@ async function clearRefineText({ ack, body }) {
 async function refineAgainActionDispatch({ ack, body, client, logger }) {
   try {
     await ack()
-    const userId = body.user.id
+
+    const { private_metadata, external_id } = body.view
+    const pm = JSON.parse(private_metadata)
+    const { teamId, userId } = context
 
     logger.info("", {
       message: "Going back to change options",
@@ -31,9 +35,16 @@ async function refineAgainActionDispatch({ ack, body, client, logger }) {
       userId,
     })
 
-    const { private_metadata, external_id } = body.view
+    logger.logEvent({
+      event: "alfred" + pm.selectedOption.charAt(0).toUpperCase() + pm.selectedOption.slice(1),
+      teamId,
+      userId,
+      functionName: "refineAgainActionDispatch",
+      invoker: LOGGER_INVOKER.MODAL,
+      action: LOGGER_ACTION.BACK,
+      step: LOGGER_STEP.RESPONSE,
+    })
 
-    const pm = JSON.parse(private_metadata)
     const { initialScope, initialTone } = getRefineInitialValues(pm)
 
     const { refineText } = await aaaMetaRepository.get({ userId })
@@ -61,12 +72,20 @@ async function refineAgainActionDispatch({ ack, body, client, logger }) {
 /**
  * @param {SlackViewMiddlewareArgs & AllMiddlewareArgs} view
  */
-async function refineTextView({ ack, view, client, logger, context, body }) {
+async function refineTextView({ ack, view, client, logger, context }) {
   try {
-    logger.info("", { message: "Text sent to be Refined", section: "view", userId: body.user.id })
-
+    const { userId, teamId } = context
+    logger.info("", { message: "Text sent to be Refined", section: "view", userId })
+    logger.logEvent({
+      event: "alfredReply",
+      teamId,
+      userId,
+      functionName: "refineTextView",
+      invoker: LOGGER_INVOKER.MODAL,
+      action: LOGGER_ACTION.EXECUTE,
+      step: LOGGER_STEP.REQUEST,
+    })
     const values = view.state.values
-    const userId = body.user.id
     //     const refineText = " values.text_input_refine.plain_text_input_action.value"
     //     const refineText = values.text_input_refine.plain_text_input_action.value
 
@@ -138,10 +157,10 @@ async function getRefineResponse({ refineStyleText, refineToneText, refineText, 
  */
 async function refineCommand({ client, body, logger, command, context }) {
   try {
-    logger.info("", { message: "reply with alfred command triggered", section: "command", userId: context.userId })
+    const { userId, teamId } = context
+    logger.info("", { message: "reply with alfred command triggered", section: "command", userId })
 
     const channel = command.channel_id
-    const { userId } = context
     const pm = { type: AskAnythingType.COMMAND, channel, isRefineFlow: true }
 
     const { private_metadata } = await createMetaData({ userId, channel, pm })
@@ -152,6 +171,15 @@ async function refineCommand({ client, body, logger, command, context }) {
 
     logger.info("", { message: "navigating to refine modal" })
     await client.views.open({ trigger_id: body.trigger_id, view: updatedView })
+
+    logger.logEvent({
+      event: "alfredReply",
+      teamId,
+      userId,
+      functionName: "refineCommand",
+      invoker: LOGGER_INVOKER.COMMAND,
+      action: LOGGER_ACTION.CLICK,
+    })
   } catch (e) {
     logger.warn("Error Occurred - aaa - refineCommand", e)
   }
@@ -162,13 +190,15 @@ async function refineCommand({ client, body, logger, command, context }) {
  */
 async function refineShortcut({ client, body, shortcut, logger, context }) {
   try {
-    logger.info("", { message: "aaa shortcut triggered", section: "shortcut", userId: context.userId })
+    const { userId, teamId } = context
+
+    logger.info("", { message: "aaa shortcut triggered", section: "shortcut", userId })
 
     const channel = shortcut?.channel?.id
     let pm = { type: AskAnythingType.GLOBAL, isRefineFlow: true } // Default global command
-
+    const isMessageShortcut = body.type === "message_action"
     // for a specific message
-    if (body.type === "message_action") {
+    if (isMessageShortcut) {
       pm = {
         ...pm,
         channel,
@@ -178,8 +208,6 @@ async function refineShortcut({ client, body, shortcut, logger, context }) {
       }
     }
 
-    const { userId } = context
-
     const { private_metadata } = await createMetaData({ userId, channel, pm })
 
     const { initialScope, initialTone } = getRefineInitialValues(JSON.parse(private_metadata))
@@ -187,6 +215,15 @@ async function refineShortcut({ client, body, shortcut, logger, context }) {
 
     logger.info("", { message: "navigating to refine modal" })
     await client.views.open({ trigger_id: body.trigger_id, view: updatedView })
+
+    logger.logEvent({
+      event: "alfredReply",
+      teamId,
+      userId,
+      functionName: "refineShortcut",
+      invoker: isMessageShortcut ? LOGGER_INVOKER.MESSAGE_SHORTCUT : LOGGER_INVOKER.GLOBAL_SHORTCUT,
+      action: LOGGER_ACTION.CLICK,
+    })
   } catch (e) {
     logger.warn("Error Occurred - aaa refineShortcut: ", e)
   }
