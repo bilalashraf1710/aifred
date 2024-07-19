@@ -11,13 +11,13 @@ class CustomLogger {
 
   debug(...msgs) {
     if (this.level && this.level !== LogLevel.DEBUG) return
-    this.log(msgs)
+    //     this.log(msgs)
     this.consoleLogger.debug(...msgs)
   }
 
   info(...msgs) {
     if (this.level && this.level !== LogLevel.DEBUG && this.level !== LogLevel.INFO) return
-    this.log(msgs)
+    //     this.log(msgs)
     this.consoleLogger.info(...msgs)
   }
 
@@ -40,32 +40,31 @@ class CustomLogger {
 
   setName() {}
 
-  log(msgs) {
-    const data = msgs[1]
+  //   log(msgs) {
+  //     const data = msgs[1]
 
-    if (data && typeof data === "object") {
-      const { section, userId } = data
-      if (section && userId) this.logEvent(data)
-      else this.logMessage(data)
-    }
-  }
+  //     if (data && typeof data === "object") {
+  //       this.logEvent(data)
+  //       //       else this.logMessage(data)
+  //     }
+  //   }
 
-  logEvent(data) {
-    const { message, section, userId } = data
-    SentryService.captureEventWrapper({ message, section, userId })
-    Mixpanel.track(message, { section, userId })
+  logEvent({ event, teamId, userId = "", functionName, invoker = "", action = "", ...rest }) {
+    //     const { event, ...rest } = data
+    //     SentryService.captureEventWrapper({ message, section, userId })
+    Mixpanel.track(event, { teamId, userId, functionName, invoker, action, ...rest })
   }
 
   logMessage(data) {
-    const { message } = data
-    SentryService.captureMessage(message)
+    //     const { message } = data
+    //     SentryService.captureMessage(message)
     //     Mixpanel.track(message)
   }
 
   logException(msgs) {
     const [message, error, ...args] = msgs
     SentryService.captureException(message, error)
-    Mixpanel.track(`${message} - ${error}`)
+    //     Mixpanel.track(`${message} - ${error}`)
     this.consoleLogger.error(...msgs)
   }
 }

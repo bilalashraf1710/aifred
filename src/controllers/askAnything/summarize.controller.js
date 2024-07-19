@@ -1,5 +1,4 @@
 const { performCommonExecution } = require(".")
-const { aaaMetaRepository } = require("../../repositories/aaa-meta.repository")
 const { invokeAgainstTarget } = require("../../services/langChain")
 const { getMessagesFromContext, getEmptyMessageFromContext } = require("../../services/message.service")
 const { createRichText } = require("../../utils/askAifredAnything")
@@ -22,12 +21,14 @@ const getSummarizeResponse = async ({ client, token, pm, summaryType, isDateIncl
   return response.split("\n").map((res) => createRichText(`${res}\n`)) ?? []
 }
 
-const summarizeSubmissionHandler = async ({ ack, view, client, context, body, logger }) => {
+const summarizeSubmissionHandler = async ({ ack, view, client, context, logger }) => {
   try {
+    const { teamId, userId } = context
+
     logger.info("", {
       message: "Data sent to be summarized",
       section: "view",
-      userId: body.user.id,
+      userId,
     })
 
     const pm = JSON.parse(view.private_metadata)
@@ -36,11 +37,23 @@ const summarizeSubmissionHandler = async ({ ack, view, client, context, body, lo
     const summaryType = view.state.values.summarize_options.acknowledgeable_summary_style.selected_option.value
     const isDateIncluded = view.state.values.date_checkbox.acknowledgeable_additional_options.selected_options.length > 0 ? "Yes" : "No"
 
+    logger.logEvent({
+      event: "alfredSummarize",
+      teamId,
+      userId,
+      functionName: "summarizeSubmissionHandler",
+      invoker: LOGGER_INVOKER.MODAL,
+      action: LOGGER_ACTION.EXECUTE,
+      step: LOGGER_STEP.REQUEST,
+      option: summaryType,
+      params: [{ includeDates: isDateIncluded }],
+    })
+
     const summaryData = { summaryType, isDateIncluded }
     pm.aaaMeta.summary = JSON.stringify(summaryData)
     const { external_id } = await performCommonExecution({
       ack,
-      userId: body.user.id,
+      userId,
       pm,
       metaPayload: { messageContext: pm.messageContext, summary: JSON.stringify(summaryData) },
     })
@@ -61,15 +74,28 @@ const changeSummaryStyleHandler = async ({ ack, body, client, logger }) => {
   try {
     await ack()
 
+    const { userId, teamId } = context
+    const private_metadata = body.view.private_metadata
+    const pm = JSON.parse(private_metadata)
+
     logger.info("", {
       message: "Change summary style button clicked",
       section: "action",
-      userId: body.user.id,
+      userId,
     })
 
-    const aaaMeta = await aaaMetaRepository.get({ userId: body.user.id })
-    const private_metadata = body.view.private_metadata
-    const pm = JSON.parse(private_metadata)
+    logger.logEvent({
+      event: "alfred" + pm.selectedOption.charAt(0).toUpperCase() + pm.selectedOption.slice(1),
+      teamId,
+      userId,
+      functionName: "changeSummaryStyleHandler",
+      invoker: LOGGER_INVOKER.MODAL,
+      action: LOGGER_ACTION.BACK,
+      step: LOGGER_STEP.RESPONSE,
+    })
+
+    //     const aaaMeta = await aaaMetaRepository.get({ userId: body.user.id })
+
     const previousSummarizeData = JSON.parse(pm.aaaMeta.summary)
     const view = getSummarizeBlock(private_metadata, previousSummarizeData?.summaryType, previousSummarizeData?.isDateIncluded)
 

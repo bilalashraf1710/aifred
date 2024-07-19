@@ -29,7 +29,7 @@ const SelectedOption = Object.freeze({
   CUSTOM_ACTIONS: "custom_actions",
   ELABORATE: "elaborate",
   TRANSLATE: "translate",
-  REFINE: "refine",
+  REFINE: "reply",
   SUMMARIZE: "summarize",
 })
 

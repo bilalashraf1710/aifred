@@ -10,8 +10,9 @@ const elaborate = require("./src/controllers/askAnything/elaborate.controller")
 const translate = require("./src/controllers/askAnything/translation.controller")
 const summarize = require("./src/controllers/askAnything/summarize.controller")
 const askAnything = require("./src/controllers/askAnything")
-const refine = require("./src/controllers/refine.controller")
+const refine = require("./src/controllers/askAnything/refine.controller")
 const { customLogger } = require("./src/services/customLogger.service")
+const alfredListeners = require("./src/controllers/alfred.controller")
 
 const COMMAND_SHORTCUT_MIDDLEWARES = [middlewares.useAuthMiddlewareForCommandAndShortcut, middlewares.useInteractionMiddleware]
 const MESSAGE_DELETED_LISTENERS = [...middlewares.messageMiddlewares, middlewares.noDeleteMessagesByBot, chat.chatWithAIfredDelete]
@@ -89,9 +90,18 @@ app.event("tokens_revoked", askAnything.tokensRevoked)
 
 registerChatListeners(app)
 registerHomeListeners(app)
+registerAlfredListeners(app)
 registerAskAnythingListeners(app)
 
 module.exports = app
+
+/**
+ * @param {App} app
+ */
+function registerAlfredListeners(app) {
+  app.action("install_alfred", alfredListeners.alfredInstallationAction)
+  app.action("manage_plan", alfredListeners.alfredManagePlan)
+}
 
 /**
  * @param {App} app

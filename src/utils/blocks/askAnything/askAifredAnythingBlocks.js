@@ -36,7 +36,7 @@ const options = [
       type: "mrkdwn",
       text: ":pencil2: *Reply* - Let me polish your text for clarity and impact by adjusting tone, style, or correcting grammatical errors.",
     },
-    value: "refine",
+    value: "reply",
   },
   {
     text: {

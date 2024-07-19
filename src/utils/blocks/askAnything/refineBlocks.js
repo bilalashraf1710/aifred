@@ -156,7 +156,7 @@ const getRefineModal = ({ private_metadata, initialText = [], initialScope, init
         block_id: "rich_text_block",
         label: {
           type: "plain_text",
-          text: "Text to Refine",
+          text: "Text to Reply",
         },
         element: {
           type: "rich_text_input",
