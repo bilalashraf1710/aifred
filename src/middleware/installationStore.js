@@ -1,5 +1,4 @@
 const { Installation, InstallationStore, InstallationQuery } = require("@slack/oauth")
-const { Logger } = require("@slack/bolt")
 const { installationRepository } = require("../repositories/installation.repository")
 const { customLogger } = require("../services/customLogger.service")
 
@@ -21,7 +20,13 @@ class DynamoDBInstallationStore {
       const dataType = isEnterpriseInstall ? "orgData" : "teamData"
       const installType = isEnterpriseInstall ? installation.enterprise : installation.team
 
-      if (!installType) throw new Error("Failed saving installation data to installationStore")
+      if (!installType) {
+        customLogger.warn(
+          "DynamoDBInstallationStore - Warning in storing installation data: \n",
+          "Failed saving installation data to installationStore"
+        )
+        return
+      }
 
       await installationRepository.put({
         entityType,
@@ -47,7 +52,7 @@ class DynamoDBInstallationStore {
         createdAt: new Date().toISOString(),
       })
     } catch (e) {
-      customLogger.warn("DynamoDBInstallationStore - Error in storing installation data: ", e)
+      customLogger.error("DynamoDBInstallationStore - Error in storing installation data: ", e)
 
       throw e
     }
@@ -62,7 +67,8 @@ class DynamoDBInstallationStore {
     try {
       const items = await installationRepository.query({ id })
       if (!items.length) {
-        throw new Error(`Installation not found for the team ${id}`)
+        customLogger.warn("fetchTeamInstallation - Warning: \n", `Installation not found for the team ${id}`)
+        return
       }
       return items[0].installationData
     } catch (error) {
@@ -84,7 +90,10 @@ class DynamoDBInstallationStore {
       // const entityType = isEnterpriseInstall ? "ORG" : "TEAM"
       const id = isEnterpriseInstall ? installationQuery.enterpriseId : installationQuery.teamId
 
-      if (!id) throw new Error("Failed fetching installation")
+      if (!id) {
+        customLogger.warn("DynamoDBInstallationStore - Warning in fetching installation data: \n", "Failed fetching installation")
+        return
+      }
       const { userId } = installationQuery
       if (!userId) {
         customLogger.info("", {
@@ -109,7 +118,7 @@ class DynamoDBInstallationStore {
       }
       return items[0].installationData
     } catch (e) {
-      customLogger.warn("DynamoDBInstallationStore - Error in fetching installation data: ", e)
+      customLogger.error("DynamoDBInstallationStore - Error in fetching installation data: ", e)
 
       throw e
     }
@@ -127,7 +136,10 @@ class DynamoDBInstallationStore {
       // // const entityType = isEnterpriseInstall ? "ORG" : "TEAM"
       // const id = isEnterpriseInstall ? installationQuery.enterpriseId : installationQuery.teamId
 
-      if (!id) throw new Error("Failed deleting installation")
+      if (!id) {
+        customLogger.warn("DynamoDBInstallationStore - Warning in deleting installation data:: \n", "Failed deleting installation")
+        return
+      }
 
       customLogger.info("", {
         message: `Deleting installation data for ${id}`,
@@ -136,7 +148,7 @@ class DynamoDBInstallationStore {
       })
       return await installationRepository.delete({ id, userId })
     } catch (e) {
-      customLogger.warn("DynamoDBInstallationStore - Error in deleting installation data:: ", e)
+      customLogger.error("DynamoDBInstallationStore - Error in deleting installation data:: ", e)
       throw e
     }
   }

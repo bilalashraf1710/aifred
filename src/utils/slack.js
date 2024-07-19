@@ -5,19 +5,19 @@
 
 const slackTimestampRegExp = /\d+\.\d{6}/
 
-/**
- * @description Offset Slack timestamp by given amount (in seconds).
- * @param {SlackTimestamp} ts
- * @param {Number} offset in seconds
- * @returns {SlackTimestamp}
- * @throws {TypeError} if `ts` is not a valid Slack timestamp
- */
-const offsetSlackTimestamp = (ts, offset) => {
-  if (!slackTimestampRegExp.test(ts || "")) {
-    throw TypeError(`${ts} is not a valid Slack Timestamp`)
-  }
-  return (Number(ts) + offset).toFixed(6).toString()
-}
+// /**
+//  * @description Offset Slack timestamp by given amount (in seconds).
+//  * @param {SlackTimestamp} ts
+//  * @param {Number} offset in seconds
+//  * @returns {SlackTimestamp}
+//  * @throws {TypeError} if `ts` is not a valid Slack timestamp
+//  */
+// const offsetSlackTimestamp = (ts, offset) => {
+//   if (!slackTimestampRegExp.test(ts || "")) {
+//     throw TypeError(`${ts} is not a valid Slack Timestamp`)
+//   }
+//   return (Number(ts) + offset).toFixed(6).toString()
+// }
 
 /**
  * @description Offset Slack timestamp by given amount (in seconds).
@@ -66,7 +66,7 @@ const getExternalId = (id) => {
 module.exports = {
   SlackTimestamp,
   slackUserIdRegex,
-  offsetSlackTimestamp,
+  //   offsetSlackTimestamp,
   getCurrentSlackTimestamp,
   reverseOffsetSlackTimestamp,
   getText,

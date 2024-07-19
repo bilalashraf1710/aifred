@@ -52,7 +52,7 @@ async function elaborateOptionsView({ ack, view, client, logger, context }) {
 
     await client.views.update({ external_id, view: updatedView })
   } catch (e) {
-    logger.warn(" Error Occurred - aaa - elaborateOptionsView: ", e)
+    logger.error(" Error Occurred - aaa - elaborateOptionsView: ", e)
   }
 }
 
@@ -115,7 +115,7 @@ async function elaborateAgainAction({ ack, client, logger, body }) {
 
     await client.views.update({ external_id: body.view.external_id, view })
   } catch (e) {
-    logger.warn(" Error Occurred - aaa - elaborateAgainAction: ", e)
+    logger.error(" Error Occurred - aaa - elaborateAgainAction: ", e)
   }
 }
 
@@ -150,7 +150,7 @@ async function elaborateAskQuestionAction({ ack, client, body, logger, context }
       step: LOGGER_STEP.RESPONSE,
     })
   } catch (e) {
-    logger.warn("Error Occurred - aaa - elaborateAskQuestionAction: ", e)
+    logger.error("Error Occurred - aaa - elaborateAskQuestionAction: ", e)
   }
 }
 

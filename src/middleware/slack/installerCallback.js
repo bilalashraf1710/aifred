@@ -27,7 +27,8 @@ async function success(installation, _installOptions, _req, res) {
   try {
     const { user } = await client.users.info({ user: userId, token })
     if (!user) {
-      throw new Error(`No user found with id ${userId}`)
+      customLogger.warn("Warning - Installation success Message - Warning in saving user data: \n", `No user found with id ${userId}`)
+      return
     }
 
     const { id, enterprise_user, name, profile } = user
@@ -48,32 +49,47 @@ async function success(installation, _installOptions, _req, res) {
     const trialPeriod = Number(process.env.STRIPE_TRIAL_PERIOD_DAYS || 0) || undefined
     await planService.createTrialPlan(newUser.stripeId, teamId, trialPeriod)
 
-    await client.chat.postMessage({
-      channel: userId,
-      blocks: onboardingBlock,
-      text: onboardingText,
-    })
-    await publishHomeView(teamId, userId, client)
+    //     await client.chat.postMessage({
+    //       channel: userId,
+    //       blocks: onboardingBlock,
+    //       text: onboardingText,
+    //     })
+    //     await publishHomeView(teamId, userId, client)
 
+    await publishHomeAfterPostingMessage({ client, userId, teamId })
     return defaultCallbackSuccess(installation, _installOptions, _req, res)
     // return res.send("successful!")
   } catch (error) {
     if (error.message === "Installation Already Exists") {
-      await client.chat.postMessage({
-        token: installation.bot.token,
-        channel: installation.user.id,
-        blocks: onboardingBlock,
-        text: onboardingText,
-      })
-      if (teamId) await publishHomeView(teamId, userId, client)
+      //       await client.chat.postMessage({
+      //         channel: userId,
+      //         blocks: onboardingBlock,
+      //         text: onboardingText,
+      //       })
+      //       if (teamId) await publishHomeView(teamId, userId, client)
 
-      customLogger.warn("Error Occurred - Installation success Message", error)
+      //       customLogger.warn("Error Occurred - Installation success Message", error)
+      //       return defaultCallbackSuccess(installation, _installOptions, _req, res)
+
+      await publishHomeAfterPostingMessage({ client, userId, teamId, error })
       return defaultCallbackSuccess(installation, _installOptions, _req, res)
+
       // return res.send("successful!")
     }
-    customLogger.warn("Error Occurred - Installation success Message - Error in saving user data", error)
+    customLogger.error("Error Occurred - Installation success Message - Error in saving user data", error)
     return res.send("failure")
   }
+}
+
+const publishHomeAfterPostingMessage = async ({ client, userId, teamId, error }) => {
+  await client.chat.postMessage({
+    channel: userId,
+    blocks: onboardingBlock,
+    text: onboardingText,
+  })
+  if (teamId) await publishHomeView(teamId, userId, client)
+
+  if (error) customLogger.warn("Warning - Installation success Message", error)
 }
 
 module.exports = { success }

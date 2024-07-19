@@ -33,25 +33,25 @@ async function stripeWebhookHandler(req, res) {
   customLogger.info("", {
     message: `This is the event in stripe webhook: ${JSON.stringify(event)}.\n This is the type: ${type}`,
   })
-
+  let isDone = false
   try {
     switch (type) {
       case "invoice.payment_failed":
       case "customer.subscription.deleted":
-        await planService.cancelPlanFromStripe(event)
+        isDone = await planService.cancelPlanFromStripe(event)
         break
       case "invoice.payment_succeeded":
-        await planService.invoicePaymentSucceededFromStripe(event)
+        isDone = await planService.invoicePaymentSucceededFromStripe(event)
         break
       default:
-        throw new Error(`Unhandled event type ${type}`)
+        customLogger.warn("❌ [Stripe Webhook] - Warning: \n", `Unhandled event type ${type}`)
     }
 
     customLogger.info("", {
-      message: `Stripe webhook event handled successfully`,
+      message: `Stripe webhook event ${isDone ? "handled successfully" : "handling UNSUCCESSFUL"}`,
     })
   } catch (error) {
-    customLogger.warn("❌ [Stripe Webhook] - Error", error)
+    customLogger.error("❌ [Stripe Webhook] - Error", error)
   }
 
   customLogger.info("", {

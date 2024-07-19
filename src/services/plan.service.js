@@ -85,13 +85,19 @@ class PlanService {
     try {
       const teamId = event.metadata?.slackId || event.subscription_details?.metadata.user //TODO teamId
       if (!teamId) {
-        throw new Error("No userId in metadata")
+        customLogger.warn(
+          "❌ [Stripe Webhook] - Warning: \n",
+          `❌ [PlanService] cancelPlanFromStripe - Warning: \n`,
+          "No userId in metadata"
+        )
+        return false
       }
 
       await planRepository.update({ userId: teamId }, { status: "inactive" })
       customLogger.info("", {
         message: `plan canceled and data saved in db for teamId: ${teamId}`,
       })
+      return true
     } catch (error) {
       customLogger.warn(`❌ [PlanService] cancelPlanFromStripe - Error: `, error)
 
@@ -110,7 +116,12 @@ class PlanService {
 
       const teamId = subscription.metadata.slackId
       if (!teamId) {
-        throw new Error("No userId in metadata")
+        customLogger.warn(
+          "❌ [Stripe Webhook] - Warning: \n",
+          `❌ [PlanService] invoicePaymentSucceededFromStripe - Warning: \n`,
+          "No userId in metadata"
+        )
+        return false
       }
 
       const plan = await planRepository.get({ userId: teamId })
@@ -138,8 +149,10 @@ class PlanService {
       customLogger.info("", {
         message: `payment succeeded and data saved in db for teamId:  ${teamId}`,
       })
+
+      return true
     } catch (error) {
-      customLogger.warn(`❌ [PlanService] invoicePaymentSucceededFromStripe - Error: `, error)
+      customLogger.error(`❌ [PlanService] invoicePaymentSucceededFromStripe - Error: `, error)
       throw error
     }
   }

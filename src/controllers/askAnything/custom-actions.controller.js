@@ -38,7 +38,7 @@ const createNewAction = async ({ ack, body, client, logger, context }) => {
 
     await client.views.update({ external_id, view })
   } catch (e) {
-    logger.warn("\n\n Error Occurred - aaa - createNewAction: ", e)
+    logger.error("\n\n Error Occurred - aaa - createNewAction: ", e)
   }
 }
 
@@ -70,7 +70,7 @@ const goBackFromCustomActionResult = async ({ ack, body, client, logger, context
 
     await client.views.update({ external_id: body.view.external_id, view })
   } catch (e) {
-    logger.warn("\n\n Error Occurred - aaa - goBackFromCustomActionResult: ", e)
+    logger.error("\n\n Error Occurred - aaa - goBackFromCustomActionResult: ", e)
   }
 }
 
@@ -130,7 +130,7 @@ const getCustomActionResult = async ({ ack, view, client, context, logger }) => 
 
     await client.views.update({ external_id, view: updatedView })
   } catch (e) {
-    logger.warn("\n\n  Error Occurred - aaa -  getCustomActionResult: ", e)
+    logger.error("\n\n  Error Occurred - aaa -  getCustomActionResult: ", e)
   }
 }
 

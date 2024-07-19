@@ -74,7 +74,7 @@ async function aaaCommand({ client, body, logger, command, context }) {
       action: LOGGER_ACTION.CLICK,
     })
   } catch (e) {
-    logger.warn("Error Occurred - aaa - aaaCommand", e)
+    logger.error("Error Occurred - aaa - aaaCommand", e)
   }
 }
 
@@ -121,7 +121,7 @@ async function aaaShortcut({ client, body, shortcut, logger, context }) {
       action: LOGGER_ACTION.CLICK,
     })
   } catch (e) {
-    logger.warn("Error Occurred - aaa aaaShortcut: ", e)
+    logger.error("Error Occurred - aaa aaaShortcut: ", e)
   }
 }
 
@@ -148,7 +148,7 @@ async function helpCommand({ client, logger, context }) {
       invoker: LOGGER_INVOKER.COMMAND,
     })
   } catch (e) {
-    logger.warn("Error Occurred - aaa - helpCommand", e)
+    logger.error("Error Occurred - aaa - helpCommand", e)
   }
 }
 
@@ -213,7 +213,7 @@ async function aaaMainOptionSelected({ ack, view, logger, client, context }) {
     await ack({ response_action: "update", view: updatedView })
     logger.info("", { message: "navigating to channel select modal" })
   } catch (e) {
-    logger.warn(" Error Occurred - aaa - aaaMainOptionSelected: ", e)
+    logger.error(" Error Occurred - aaa - aaaMainOptionSelected: ", e)
   }
 }
 
@@ -269,7 +269,6 @@ async function openFeatureModal({ ack, client, userId, channel, messageContext, 
     messageContext,
   })
   const updateView = await selectedOptionModal(pm.selectedOption, private_metadata, userId)
-  if (!updateView) throw new Error(`No modalView found for ${pm.selectedOption}`)
 
   await ack({ response_action: "update", view: updateView })
 }
@@ -301,7 +300,7 @@ async function goBackToMainScreen({ ack, body, client, logger, context }) {
 
     await client.views.update({ external_id: body.view.external_id, view: updatedView })
   } catch (e) {
-    logger.warn("\n\n Error Occurred - aaa - goBackToMainScreen: ", e)
+    logger.error("\n\n Error Occurred - aaa - goBackToMainScreen: ", e)
   }
 }
 
@@ -376,7 +375,7 @@ async function aaaSendAsMeAifred({ ack, view, client, context, logger }) {
 
     await processMessage({ element, sendingOption, user: userId, token: context.userToken, pm, client })
   } catch (e) {
-    logger.warn("Error Occurred - aaa - aaaSendAsMeAifred: ", e)
+    logger.error("Error Occurred - aaa - aaaSendAsMeAifred: ", e)
   }
 }
 
@@ -423,13 +422,12 @@ async function aaaChannelSelectSubmission({ view, ack, logger, client, context }
     if (pm.selectedOption === SelectedOption.CHAT) return
 
     const updateView = await selectedOptionModal(pm.selectedOption, private_metadata, userId)
-    if (!updateView) throw new Error(`No modalView found for ${pm.selectedOption}`)
 
     logger.info("", { message: "navigating to desired modal after channel and message context selection" })
 
     await ack({ response_action: "update", view: updateView })
   } catch (e) {
-    logger.warn("Error Occurred - aaa - aaaChannelSelectSubmission:", e)
+    logger.error("Error Occurred - aaa - aaaChannelSelectSubmission:", e)
   }
 }
 
@@ -481,7 +479,7 @@ async function aaaBugReportResponse({ ack, view, context, logger, client }) {
 
     await cloudWatch.sendEvent("bugs", reportEvent)
   } catch (e) {
-    logger.warn("  Error Occurred - aaa - aaaBugReportResponse: ", e)
+    logger.error("  Error Occurred - aaa - aaaBugReportResponse: ", e)
   }
 }
 
@@ -532,7 +530,7 @@ async function aaaBackToChannelSelect({ ack, body, client, logger, context }) {
 
     await client.views.update({ external_id: body.view.external_id, view: updatedView })
   } catch (e) {
-    logger.warn("\n\n Error Occurred - aaa - aaaBackToChannelSelect: ", e)
+    logger.error("\n\n Error Occurred - aaa - aaaBackToChannelSelect: ", e)
   }
 }
 

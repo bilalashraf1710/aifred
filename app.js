@@ -239,6 +239,6 @@ async function acknowledge({ ack, body, logger }) {
     logger.info("", { message: "Just acknowledging the event", section: "acknowledge", userId: body.user.id })
     await ack()
   } catch (e) {
-    logger.warn(` Error Occurred - acknowledge: `, e)
+    logger.error(` Error Occurred - acknowledge: `, e)
   }
 }

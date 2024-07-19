@@ -39,7 +39,7 @@ const goBackFromTranslationResult = async ({ ack, body, client, logger, context 
 
     await client.views.update({ external_id: body.view.external_id, view })
   } catch (e) {
-    logger.warn("\n\n Error Occurred - aaa - goBackFromTranslationResult: ", e)
+    logger.error("\n\n Error Occurred - aaa - goBackFromTranslationResult: ", e)
   }
 }
 
@@ -75,7 +75,7 @@ async function translationFreeTextActionDispatch({ ack, client, body, logger }) 
 
     await client.views.update({ view_id: body.view.id, hash: body.view.hash, view })
   } catch (e) {
-    logger.warn("\n\n Error Occurred - aaa - translationFreeTextActionDispatch:", e)
+    logger.error("\n\n Error Occurred - aaa - translationFreeTextActionDispatch:", e)
   }
 }
 
@@ -122,7 +122,7 @@ async function translationFreeTextSubmissionHandler({ view, ack, client, logger,
 
     await updateView({ client, external_id, private_metadata: pm, elements })
   } catch (e) {
-    logger.warn("\n\n Error Occurred - aaa - translationFreeTextSubmissionHandler:", e)
+    logger.error("\n\n Error Occurred - aaa - translationFreeTextSubmissionHandler:", e)
   }
 }
 
@@ -161,7 +161,7 @@ async function generateTranslationResults({ view, ack, body, client, context, lo
 
     await client.views.update({ external_id, view: updatedView })
   } catch (e) {
-    logger.warn("\n\n Error Occurred - aaa - generateTranslationResults: ", e)
+    logger.error("\n\n Error Occurred - aaa - generateTranslationResults: ", e)
   }
 }
 
