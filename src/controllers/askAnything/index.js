@@ -1,7 +1,7 @@
 const { AllMiddlewareArgs, SlackCommandMiddlewareArgs, SlackShortcutMiddlewareArgs, SlackViewMiddlewareArgs } = require("@slack/bolt")
 const { getAskAnythingModal, chatMessageBlock, thinkingModal } = require("../../utils/blocks/askAnything/askAifredAnythingBlocks")
 const { getChannelSelectBlock } = require("../../utils/blocks/askAnything/channelBlocks")
-const { getCurrentSlackTimestamp, getText } = require("../../utils/slack")
+const { getCurrentSlackTimestamp, getTextFromBlocks } = require("../../utils/slack")
 const { AskAnythingType, SelectedOption, SendingOptions, Sentiments } = require("../../utils/enums/askAnything.enum")
 const { feedbackBlocks, getReportModal, mkdContextBlock } = require("../../utils/blocks/askAnything/askAifredResultBlocks")
 const { sentimentRepository } = require("../../repositories/sentiment.repository")
@@ -360,8 +360,10 @@ async function aaaSendAsMeAifred({ ack, view, client, context, logger }) {
     const { userId, teamId } = context
     const { element, sendingOption, pm } = extractValues(view)
 
+    if (!pm.selectedOption) pm.selectedOption = pm.isRefineFlow ? "reply" : "ask" // setting default value if there's no value
+
     logger.logEvent({
-      event: "alfred" + pm.selectedOption.charAt(0).toUpperCase() + pm.selectedOption.slice(1),
+      event: "alfred" + pm?.selectedOption?.charAt(0).toUpperCase() + pm?.selectedOption?.slice(1),
       teamId,
       userId,
       functionName: "aaaSendAsMeAifred",
@@ -658,7 +660,7 @@ const processMessage = async ({ element, sendingOption, user, token, pm, client 
   if (!element || !sendingOption) return
 
   const blocks = [element]
-  const text = blocks?.reduce((text, b) => text + (b?.text?.text || getText(b?.elements)), "")
+  const text = getTextFromBlocks(blocks)
 
   const pmChannel = pm?.channel || user
   let channel = sendingOption === SendingOptions.REMINDER ? user : pmChannel
