@@ -63,7 +63,7 @@ class CustomLogger {
 
   logException(msgs) {
     const [message, error, ...args] = msgs
-    SentryService.captureException(message, error)
+    if (!process.env.DISABLE_SENTRY) SentryService.captureException(message, error)
     //     Mixpanel.track(`${message} - ${error}`)
     this.consoleLogger.error(...msgs)
   }
