@@ -21,7 +21,7 @@ async function clearRefineText({ ack, body }) {
   await aaaMetaRepository.update({ userId: body.user.id }, { refineText: "" })
 }
 
-async function refineAgainActionDispatch({ ack, body, client, logger }) {
+async function refineAgainActionDispatch({ ack, body, client, logger, context }) {
   try {
     await ack()
 

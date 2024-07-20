@@ -278,6 +278,8 @@ async function goBackToMainScreen({ ack, body, client, logger, context }) {
     await ack()
 
     const { userId, teamId } = context
+
+    const { private_metadata } = body.view
     const pm = JSON.parse(private_metadata)
 
     logger.info("", { userId, section: "action", message: "Go back to select flow" })
@@ -291,8 +293,6 @@ async function goBackToMainScreen({ ack, body, client, logger, context }) {
       action: LOGGER_ACTION.BACK,
       step: LOGGER_STEP.CONTEXT,
     })
-
-    const { private_metadata } = body.view
 
     const updatedView = getAskAnythingModal({ private_metadata, defaultOption: pm?.selectedOption })
 
