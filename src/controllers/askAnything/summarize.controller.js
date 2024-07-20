@@ -71,7 +71,7 @@ const summarizeSubmissionHandler = async ({ ack, view, client, context, logger }
   }
 }
 
-const changeSummaryStyleHandler = async ({ ack, body, client, logger }) => {
+const changeSummaryStyleHandler = async ({ ack, body, client, logger, context }) => {
   try {
     await ack()
 
