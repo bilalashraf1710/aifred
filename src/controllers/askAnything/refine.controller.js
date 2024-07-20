@@ -35,10 +35,9 @@ async function refineAgainActionDispatch({ ack, body, client, logger, context })
       userId,
     })
 
-    console.log("Private Meta", pm)
-
+    const selectedOption = pm.selectedOption || "reply"
     logger.logEvent({
-      event: "alfred" + pm.selectedOption.charAt(0).toUpperCase() + pm.selectedOption.slice(1),
+      event: "alfred" + selectedOption.toUpperCase() + selectedOption.slice(1),
       teamId,
       userId,
       functionName: "refineAgainActionDispatch",
