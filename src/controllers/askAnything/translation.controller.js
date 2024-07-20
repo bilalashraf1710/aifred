@@ -43,7 +43,7 @@ const goBackFromTranslationResult = async ({ ack, body, client, logger, context 
   }
 }
 
-async function translationFreeTextActionDispatch({ ack, client, body, logger }) {
+async function translationFreeTextActionDispatch({ ack, client, body, logger, context }) {
   try {
     await ack()
     const { teamId, userId } = context

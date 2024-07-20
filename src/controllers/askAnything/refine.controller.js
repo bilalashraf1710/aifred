@@ -35,6 +35,8 @@ async function refineAgainActionDispatch({ ack, body, client, logger, context })
       userId,
     })
 
+    console.log("Private Meta", pm)
+
     logger.logEvent({
       event: "alfred" + pm.selectedOption.charAt(0).toUpperCase() + pm.selectedOption.slice(1),
       teamId,
