@@ -198,7 +198,7 @@ async function aaaMainOptionSelected({ ack, view, logger, client, context }) {
     if (selectedOption === SelectedOption.REFINE) {
       const { initialScope, initialTone } = getRefineInitialValues(pm)
 
-      const updatedView = getRefineModal({ private_metadata, initialScope, initialTone })
+      const updatedView = getRefineModal({ private_metadata, initialScope, initialTone, isAgain: true })
 
       logger.info("", { message: "navigating to refine modal" })
 
