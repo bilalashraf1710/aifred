@@ -157,19 +157,19 @@ function mkdContextBlock(text) {
   return { type: "context", elements: [{ type: "mrkdwn", text }] }
 }
 
-const getUpdatedResultModal = ({ private_metadata, option, external_id, blocks }) => {
-  const title = getResultTitle(option)
-  return {
-    type: "modal",
-    private_metadata,
-    callback_id: "aaa_result_modal",
-    external_id,
-    title: { type: "plain_text", text: title },
-    submit: { type: "plain_text", text: "Let's Do, Alfred" },
-    close: { type: "plain_text", text: "Close" },
-    blocks,
-  }
-}
+// const getUpdatedResultModal = ({ private_metadata, option, external_id, blocks }) => {
+//   const title = getResultTitle(option)
+//   return {
+//     type: "modal",
+//     private_metadata,
+//     callback_id: "aaa_result_modal",
+//     external_id,
+//     title: { type: "plain_text", text: title },
+//     submit: { type: "plain_text", text: "Let's Do, Alfred" },
+//     close: { type: "plain_text", text: "Close" },
+//     blocks,
+//   }
+// }
 
 /**
  *
@@ -299,7 +299,7 @@ module.exports = {
   getElement,
   getRichTextBlock,
   mkdContextBlock,
-  getUpdatedResultModal,
+  //   getUpdatedResultModal,
   getReportModal,
   getSendMessageDropdown,
 }

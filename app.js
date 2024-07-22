@@ -41,6 +41,7 @@ const SLACK_APP_SCOPES = [
   // "groups:history",
   //   "groups:read",
   "im:history",
+  "im:write",
   //   "im:read",
   // "im:write",
   // "mpim:history",
