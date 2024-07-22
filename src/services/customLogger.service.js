@@ -53,6 +53,7 @@ class CustomLogger {
     //     const { event, ...rest } = data
     //     SentryService.captureEventWrapper({ message, section, userId })
     Mixpanel.track(event, { teamId, userId, functionName, invoker, action, ...rest })
+    //     this.consoleLogger.info("Mixpanel Log: ", { event }, { teamId, userId, functionName, invoker, action, ...rest })
   }
 
   logMessage(data) {
@@ -63,7 +64,7 @@ class CustomLogger {
 
   logException(msgs) {
     const [message, error, ...args] = msgs
-    SentryService.captureException(message, error)
+    if (!process.env.DISABLE_SENTRY) SentryService.captureException(message, error)
     //     Mixpanel.track(`${message} - ${error}`)
     this.consoleLogger.error(...msgs)
   }
