@@ -121,7 +121,7 @@ const getInitialTone = (value) => toneOptions.filter((opt) => opt.value === valu
  * @param {string} private_metadata
  * @return {ModalView}
  */
-const getRefineModal = ({ private_metadata, initialText = [], initialScope, initialTone, isAgain = false, initialCommandText = "" }) => {
+const getRefineModal = ({ private_metadata, initialText = [], initialScope, initialTone, initialCommandText = "" }) => {
   const { isRefineFlow, refineAdditionalContext } = JSON.parse(private_metadata)
   return {
     type: "modal",
@@ -212,33 +212,29 @@ const getRefineModal = ({ private_metadata, initialText = [], initialScope, init
           emoji: true,
         },
       },
-      ...(isAgain
-        ? [
-            {
-              type: "section",
-              text: {
-                type: "mrkdwn",
-                text: "Feel free to provide me with extra details or context—I'll use it to better understand your needs and tailor my assistance accordingly.",
-              },
-            },
-            {
-              type: "input",
-              optional: true,
-              block_id: "more_details_input",
-              label: {
-                type: "plain_text",
-                text: "More Details",
-              },
-              element: {
-                type: "plain_text_input",
-                multiline: true,
-                action_id: "more_details_input_action",
-                initial_value: refineAdditionalContext || "",
-                max_length: 1200,
-              },
-            },
-          ]
-        : []),
+      {
+        type: "section",
+        text: {
+          type: "mrkdwn",
+          text: "Feel free to provide me with extra details or context—I'll use it to better understand your needs and tailor my assistance accordingly.",
+        },
+      },
+      {
+        type: "input",
+        optional: true,
+        block_id: "more_details_input",
+        label: {
+          type: "plain_text",
+          text: "More Details",
+        },
+        element: {
+          type: "plain_text_input",
+          multiline: true,
+          action_id: "more_details_input_action",
+          initial_value: refineAdditionalContext || "",
+          max_length: 1200,
+        },
+      },
       ...(!isRefineFlow
         ? [
             {

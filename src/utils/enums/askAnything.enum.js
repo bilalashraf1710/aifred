@@ -26,7 +26,7 @@ const AskAnythingType = Object.freeze({
 const SelectedOption = Object.freeze({
   ASK: "ask",
   CHAT: "chat",
-  CUSTOM_ACTIONS: "custom_actions",
+  CUSTOM_ACTIONS: "customAction",
   ELABORATE: "elaborate",
   TRANSLATE: "translate",
   REFINE: "reply",

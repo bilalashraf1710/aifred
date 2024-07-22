@@ -416,7 +416,7 @@ async function publishHomeView(teamId, userId, client) {
 
   const session = await stripeService.createBillingSession(team.stripeId)
 
-  const isAuthorized = await authMiddlewareExecution(teamId, userId)
+  const isAuthorized = await authMiddlewareExecution(teamId, userId, true)
   const view = getHomeView(session.url, plans[0], actionBlocks, instructionBlocks, isAuthorized)
   await client.views.publish({ user_id: userId, view })
 

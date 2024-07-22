@@ -5,7 +5,7 @@ const { invokeAgainstTarget } = require("../../services/langChain")
 const { getRefineModal, getRefineResultModal } = require("../../utils/blocks/askAnything/refineBlocks")
 const requireText = require("require-text")
 const { goingBackModal } = require("../../utils/blocks/askAnything/askAifredAnythingBlocks")
-const { AskAnythingType } = require("../../utils/enums/askAnything.enum")
+const { AskAnythingType, SelectedOption } = require("../../utils/enums/askAnything.enum")
 const { LOGGER_INVOKER, LOGGER_ACTION, LOGGER_STEP } = require("../../utils/enums/customLogger.enum")
 const refinePrompt = requireText("../../assets/prompts/ask/refinePrompt1.txt", require)
 
@@ -35,9 +35,8 @@ async function refineAgainActionDispatch({ ack, body, client, logger, context })
       userId,
     })
 
-    const selectedOption = pm.selectedOption || "reply"
     logger.logEvent({
-      event: "alfred" + selectedOption.toUpperCase() + selectedOption.slice(1),
+      event: "alfredReply",
       teamId,
       userId,
       functionName: "refineAgainActionDispatch",
@@ -52,7 +51,7 @@ async function refineAgainActionDispatch({ ack, body, client, logger, context })
     const initialText = JSON.parse(refineText)
     await aaaMetaRepository.update({ userId }, { refineText: "" })
 
-    const view = getRefineModal({ private_metadata, initialScope, initialTone, initialText, isAgain: true })
+    const view = getRefineModal({ private_metadata, initialScope, initialTone, initialText })
 
     logger.info("", { message: "navigating to refine modal" })
 
@@ -162,13 +161,13 @@ async function refineCommand({ client, body, logger, command, context }) {
     logger.info("", { message: "reply with alfred command triggered", section: "command", userId })
 
     const channel = command.channel_id
-    const pm = { type: AskAnythingType.COMMAND, channel, isRefineFlow: true }
+    const pm = { type: AskAnythingType.COMMAND, channel, isRefineFlow: true, selectedOption: SelectedOption.REFINE }
 
     const { private_metadata } = await createMetaData({ userId, channel, pm })
 
     const { initialScope, initialTone } = getRefineInitialValues(JSON.parse(private_metadata))
 
-    const updatedView = getRefineModal({ private_metadata, initialScope, initialTone, isAgain: true, initialCommandText: body?.text || "" })
+    const updatedView = getRefineModal({ private_metadata, initialScope, initialTone, initialCommandText: body?.text || "" })
 
     logger.info("", { message: "navigating to refine modal" })
     await client.views.open({ trigger_id: body.trigger_id, view: updatedView })
@@ -196,7 +195,7 @@ async function refineShortcut({ client, body, shortcut, logger, context }) {
     logger.info("", { message: "aaa shortcut triggered", section: "shortcut", userId })
 
     const channel = shortcut?.channel?.id
-    let pm = { type: AskAnythingType.GLOBAL, isRefineFlow: true } // Default global command
+    let pm = { type: AskAnythingType.GLOBAL, isRefineFlow: true, selectedOption: SelectedOption.REFINE } // Default global command
     const isMessageShortcut = body.type === "message_action"
     // for a specific message
     if (isMessageShortcut) {
@@ -212,7 +211,7 @@ async function refineShortcut({ client, body, shortcut, logger, context }) {
     const { private_metadata } = await createMetaData({ userId, channel, pm })
 
     const { initialScope, initialTone } = getRefineInitialValues(JSON.parse(private_metadata))
-    const updatedView = getRefineModal({ private_metadata, initialScope, initialTone, isAgain: true })
+    const updatedView = getRefineModal({ private_metadata, initialScope, initialTone })
 
     logger.info("", { message: "navigating to refine modal" })
     await client.views.open({ trigger_id: body.trigger_id, view: updatedView })

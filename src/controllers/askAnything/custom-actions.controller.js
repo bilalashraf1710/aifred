@@ -55,7 +55,7 @@ const goBackFromCustomActionResult = async ({ ack, body, client, logger, context
     })
 
     logger.logEvent({
-      event: "alfred" + pm.selectedOption.charAt(0).toUpperCase() + pm.selectedOption.slice(1),
+      event: "alfredCustomAction",
       teamId,
       userId,
       functionName: "goBackFromCustomActionResult",
