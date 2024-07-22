@@ -93,7 +93,7 @@ async function translationFreeTextSubmissionHandler({ view, ack, client, logger,
     const language = values.language_to.language_to_select.selected_option.text.text
 
     logger.logEvent({
-      event: "actionTranslate",
+      event: "alfredTranslate",
       teamId,
       userId,
       functionName: "translationFreeTextSubmissionHandler",
@@ -128,7 +128,7 @@ async function translationFreeTextSubmissionHandler({ view, ack, client, logger,
 
 async function generateTranslationResults({ view, ack, body, client, context, logger }) {
   try {
-    const { userId } = context
+    const { teamId, userId } = context
 
     logger.info("", {
       message: "Language selected and data sent to be translated",
@@ -144,6 +144,17 @@ async function generateTranslationResults({ view, ack, body, client, context, lo
     }
     const language = view.state.values.language_to.language_to_select.selected_option.text.text
     pm.language = language
+
+    logger.logEvent({
+      event: "alfredTranslate",
+      teamId,
+      userId,
+      functionName: "generateTranslationResults",
+      invoker: LOGGER_INVOKER.MODAL,
+      action: LOGGER_ACTION.EXECUTE,
+      step: LOGGER_STEP.REQUEST,
+      params: [{ language }],
+    })
 
     const { external_id } = await performCommonExecution({
       ack,
