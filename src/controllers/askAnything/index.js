@@ -198,7 +198,7 @@ async function aaaMainOptionSelected({ ack, view, logger, client, context }) {
     if (selectedOption === SelectedOption.REFINE) {
       const { initialScope, initialTone } = getRefineInitialValues(pm)
 
-      const updatedView = getRefineModal({ private_metadata, initialScope, initialTone, isAgain: true })
+      const updatedView = getRefineModal({ private_metadata, initialScope, initialTone})
 
       logger.info("", { message: "navigating to refine modal" })
 
@@ -613,23 +613,22 @@ async function performCommonExecution({ ack, userId, pm, metaPayload }) {
 
 async function tokensRevoked({ logger, context, payload }) {
   const store = new DynamoDBInstallationStore()
-  const { userId, teamId } = context
+  const { teamId } = context
 
   const id = context.isEnterpriseInstall ? context.enterpriseId : teamId
   let tokens = payload.tokens.oauth
   tokens = tokens.length > 0 ? tokens : payload.tokens.bot
   const deletionPromises = tokens.map((userId) => {
+    logger.logEvent({
+      event: "alfredUninstalled",
+      teamId,
+      userId,
+      functionName: "tokensRevoked",
+    })
     return store.deleteInstallation(id, userId)
   })
 
   await Promise.allSettled(deletionPromises)
-
-  logger.logEvent({
-    event: "alfredUninstalled",
-    teamId,
-    userId,
-    functionName: "tokensRevoked",
-  })
 }
 
 // ---------- HELPER FUNCTIONS ----------

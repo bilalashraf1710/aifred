@@ -51,7 +51,7 @@ async function refineAgainActionDispatch({ ack, body, client, logger, context })
     const initialText = JSON.parse(refineText)
     await aaaMetaRepository.update({ userId }, { refineText: "" })
 
-    const view = getRefineModal({ private_metadata, initialScope, initialTone, initialText, isAgain: true })
+    const view = getRefineModal({ private_metadata, initialScope, initialTone, initialText })
 
     logger.info("", { message: "navigating to refine modal" })
 
@@ -167,7 +167,7 @@ async function refineCommand({ client, body, logger, command, context }) {
 
     const { initialScope, initialTone } = getRefineInitialValues(JSON.parse(private_metadata))
 
-    const updatedView = getRefineModal({ private_metadata, initialScope, initialTone, isAgain: true, initialCommandText: body?.text || "" })
+    const updatedView = getRefineModal({ private_metadata, initialScope, initialTone, initialCommandText: body?.text || "" })
 
     logger.info("", { message: "navigating to refine modal" })
     await client.views.open({ trigger_id: body.trigger_id, view: updatedView })
@@ -211,7 +211,7 @@ async function refineShortcut({ client, body, shortcut, logger, context }) {
     const { private_metadata } = await createMetaData({ userId, channel, pm })
 
     const { initialScope, initialTone } = getRefineInitialValues(JSON.parse(private_metadata))
-    const updatedView = getRefineModal({ private_metadata, initialScope, initialTone, isAgain: true })
+    const updatedView = getRefineModal({ private_metadata, initialScope, initialTone })
 
     logger.info("", { message: "navigating to refine modal" })
     await client.views.open({ trigger_id: body.trigger_id, view: updatedView })
