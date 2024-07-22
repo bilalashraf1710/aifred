@@ -8,6 +8,7 @@ If it should not, generate a normal summary without dates.
 
 If you intent you use bullet points, it must start from "•"
 
+Language of Summary: same as of context
 Here are the details:  
 
 Should dates be included: {input}
