@@ -22,7 +22,7 @@ async function stripeWebhookHandler(req, res) {
   try {
     event = stripeService.getWebhookEvent(JSON.stringify(body), sig)
   } catch (error) {
-    customLogger.warn(`Webhook Error: `, error)
+    customLogger.warn(`Webhook Warning: `, error)
 
     // res.status(400).send(`Webhook Error: ${error.message}`)
   }

@@ -1,6 +1,7 @@
 const { LOGGER_INVOKER, LOGGER_ACTION } = require("../utils/enums/customLogger.enum")
 
-async function alfredInstallationAction({ logger, context }) {
+async function alfredInstallationAction({ logger, context, ack }) {
+  await ack()
   logger.logEvent({
     event: "alfredAuthorize",
     teamId: context.teamId,
@@ -11,7 +12,8 @@ async function alfredInstallationAction({ logger, context }) {
   })
 }
 
-async function alfredManagePlan({ logger, context }) {
+async function alfredManagePlan({ logger, context, ack }) {
+  await ack()
   logger.logEvent({
     event: "alfredHomeTab",
     teamId: context.teamId,
