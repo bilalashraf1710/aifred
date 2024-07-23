@@ -198,7 +198,7 @@ async function aaaMainOptionSelected({ ack, view, logger, client, context }) {
     if (selectedOption === SelectedOption.REFINE) {
       const { initialScope, initialTone } = getRefineInitialValues(pm)
 
-      const updatedView = getRefineModal({ private_metadata, initialScope, initialTone})
+      const updatedView = getRefineModal({ private_metadata, initialScope, initialTone })
 
       logger.info("", { message: "navigating to refine modal" })
 
@@ -361,7 +361,7 @@ async function aaaSendAsMeAifred({ ack, view, client, context, logger }) {
     const { element, sendingOption, pm } = extractValues(view)
 
     logger.logEvent({
-      event: "alfred" + pm?.selectedOption?.charAt(0).toUpperCase() + pm?.selectedOption?.slice(1),
+      event: "alfred" + pm.selectedOption.charAt(0).toUpperCase() + pm.selectedOption.slice(1),
       teamId,
       userId,
       functionName: "aaaSendAsMeAifred",
