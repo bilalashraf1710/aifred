@@ -360,8 +360,6 @@ async function aaaSendAsMeAifred({ ack, view, client, context, logger }) {
     const { userId, teamId } = context
     const { element, sendingOption, pm } = extractValues(view)
 
-    if (!pm.selectedOption) pm.selectedOption = pm.isRefineFlow ? "reply" : "ask" // setting default value if there's no value
-
     logger.logEvent({
       event: "alfred" + pm?.selectedOption?.charAt(0).toUpperCase() + pm?.selectedOption?.slice(1),
       teamId,
