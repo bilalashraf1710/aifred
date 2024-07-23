@@ -198,7 +198,7 @@ async function aaaMainOptionSelected({ ack, view, logger, client, context }) {
     if (selectedOption === SelectedOption.REFINE) {
       const { initialScope, initialTone } = getRefineInitialValues(pm)
 
-      const updatedView = getRefineModal({ private_metadata, initialScope, initialTone })
+      const updatedView = getRefineModal({ private_metadata, initialScope, initialTone})
 
       logger.info("", { message: "navigating to refine modal" })
 
@@ -278,6 +278,8 @@ async function goBackToMainScreen({ ack, body, client, logger, context }) {
     await ack()
 
     const { userId, teamId } = context
+
+    const { private_metadata } = body.view
     const pm = JSON.parse(private_metadata)
 
     logger.info("", { userId, section: "action", message: "Go back to select flow" })
@@ -291,8 +293,6 @@ async function goBackToMainScreen({ ack, body, client, logger, context }) {
       action: LOGGER_ACTION.BACK,
       step: LOGGER_STEP.CONTEXT,
     })
-
-    const { private_metadata } = body.view
 
     const updatedView = getAskAnythingModal({ private_metadata, defaultOption: pm?.selectedOption })
 
@@ -613,23 +613,22 @@ async function performCommonExecution({ ack, userId, pm, metaPayload }) {
 
 async function tokensRevoked({ logger, context, payload }) {
   const store = new DynamoDBInstallationStore()
-  const { userId, teamId } = context
+  const { teamId } = context
 
   const id = context.isEnterpriseInstall ? context.enterpriseId : teamId
   let tokens = payload.tokens.oauth
   tokens = tokens.length > 0 ? tokens : payload.tokens.bot
   const deletionPromises = tokens.map((userId) => {
+    logger.logEvent({
+      event: "alfredUninstalled",
+      teamId,
+      userId,
+      functionName: "tokensRevoked",
+    })
     return store.deleteInstallation(id, userId)
   })
 
   await Promise.allSettled(deletionPromises)
-
-  logger.logEvent({
-    event: "alfredUninstalled",
-    teamId,
-    userId,
-    functionName: "tokensRevoked",
-  })
 }
 
 // ---------- HELPER FUNCTIONS ----------

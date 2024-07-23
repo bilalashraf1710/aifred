@@ -137,7 +137,7 @@ class DynamoDBInstallationStore {
       // const id = isEnterpriseInstall ? installationQuery.enterpriseId : installationQuery.teamId
 
       if (!id) {
-        customLogger.warn("DynamoDBInstallationStore - Warning in deleting installation data:: \n", "Failed deleting installation")
+        customLogger.warn("DynamoDBInstallationStore - Warning in deleting installation data: \n", "Failed deleting installation")
         return
       }
 
@@ -148,7 +148,7 @@ class DynamoDBInstallationStore {
       })
       return await installationRepository.delete({ id, userId })
     } catch (e) {
-      customLogger.error("DynamoDBInstallationStore - Error in deleting installation data:: ", e)
+      customLogger.error("DynamoDBInstallationStore - Error in deleting installation data: ", e)
       throw e
     }
   }

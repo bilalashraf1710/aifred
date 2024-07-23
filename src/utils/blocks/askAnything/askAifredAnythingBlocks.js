@@ -21,7 +21,7 @@ const options = [
       type: "mrkdwn",
       text: ":wrench: *Custom Actions* - Choose from the tasks you've defined, and I'll handle them for you.",
     },
-    value: "custom_actions",
+    value: "customAction",
   },
   {
     text: {

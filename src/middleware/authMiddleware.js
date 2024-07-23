@@ -5,19 +5,18 @@ const { customLogger } = require("../services/customLogger.service")
 const { LOGGER_INVOKER } = require("../utils/enums/customLogger.enum")
 const { getTextFromBlocks } = require("../utils/slack")
 
-const authMiddlewareExecution = async (teamId, userId) => {
+const authMiddlewareExecution = async (teamId, userId, isHome = false) => {
   if (!userId) return false
 
   customLogger.info("", {
     message: `Checking for installation for teamId ${teamId} and userId: ${userId}`,
   })
-
   const items = await installationRepository.query({ id: teamId, userId })
 
   if (items.length) return true
+  if (isHome) return false
 
-  customLogger.warn(`Error: authMiddlewareExecution Middleware - user ${userId} installation not found`)
-  return false
+  throw new Error(`\nauthMiddlewareExecution Middleware - user ${userId} installation not found`)
 }
 
 /**
@@ -33,10 +32,16 @@ async function useAuthMiddlewareForCommandAndShortcut({ context, client, next, l
     await ack()
     teamId = context?.teamId
     userId = context?.userId || event?.message?.user
-    await authMiddlewareExecution(teamId, userId)
+    const isValidUser = await authMiddlewareExecution(teamId, userId)
+    if (!isValidUser) return
     await next()
   } catch (err) {
-    logger.error("Error Occurred - useAuthMiddlewareForCommandAndShortcut: ".err)
+    if (!err.message.includes("installation not found")) {
+      logger.error("Error Occurred - useAuthMiddlewareForCommandAndShortcut: ", err)
+      return
+    }
+
+    logger.warn("Warning Occurred - useAuthMiddlewareForCommandAndShortcut: ", err)
     logger.info("", {
       message: `opening authorize modal`,
     })
@@ -72,6 +77,11 @@ async function useAuthMiddlewareForChatAndMention({ context, client, next, logge
     if (!isValidUser) return
   } catch (err) {
     try {
+      if (!err.message.includes("installation not found")) {
+        logger.error("Error Occurred - useAuthMiddlewareForCommandAndShortcut: ", err)
+        return
+      }
+
       logger.warn("Warning Occurred - useAuthMiddlewareForChatAndMention: ", err)
 
       const { userId } = context

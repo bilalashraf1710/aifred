@@ -100,7 +100,7 @@ async function elaborateAgainAction({ ack, client, logger, body }) {
     })
 
     logger.logEvent({
-      event: "alfred" + pm.selectedOption.charAt(0).toUpperCase() + pm.selectedOption.slice(1),
+      event: "alfredElaborate",
       teamId,
       userId,
       functionName: "elaborateAgainAction",

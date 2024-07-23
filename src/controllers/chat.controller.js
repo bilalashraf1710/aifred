@@ -40,11 +40,22 @@ async function chatWithAIfred({ event, logger, context, client }) {
  */
 async function chatWithAIfredModify({ event, client, logger, context }) {
   try {
+    const { userId, teamId } = context
     logger.info("", {
       message: "chatWithAIfredModify - Updating a chat message",
       section: "message",
-      userId: context.userId,
+      userId,
     })
+
+    logger.logEvent({
+      event: "alfredChat",
+      teamId,
+      userId,
+      functionName: "chatWithAIfredModify",
+      invoker: LOGGER_INVOKER.IM,
+      action: LOGGER_ACTION.EDIT,
+    })
+
     const { channel } = event
     const { thread_ts, ts, text, subtype } = event.message
     const threadTS = thread_ts || ts
@@ -72,11 +83,22 @@ async function chatWithAIfredModify({ event, client, logger, context }) {
  */
 async function chatWithAIfredDelete({ event, client, context, logger }) {
   try {
+    const { teamId, userId } = context
     logger.info("", {
       message: "chatWithAIfredDelete - Deleting a chat message with bot",
       section: "message",
-      userId: context.userId,
+      userId,
     })
+
+    logger.logEvent({
+      event: "alfredChat",
+      teamId,
+      userId,
+      functionName: "chatWithAIfredDelete",
+      invoker: LOGGER_INVOKER.IM,
+      action: LOGGER_ACTION.DELETE,
+    })
+
     const { channel } = event
     const { thread_ts, ts } = event.previous_message
     const threadTS = thread_ts || ts
