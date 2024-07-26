@@ -29,6 +29,7 @@ const LOGGER_ACTION = Object.freeze({
   MANAGE_PLAN: "managePlan",
   FREE_TEXT: "freeText",
   RATE: "rate",
+  SUCCESS: "success",
 })
 
 const LOGGER_STEP = Object.freeze({
