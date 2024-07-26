@@ -3,6 +3,8 @@ const { User } = require("../models/user.model")
 const { userRepository } = require("../repositories/user.repository")
 const { teamRepository } = require("../repositories/team.repository")
 const { stripeService } = require("./stripe.service")
+const { LOGGER_ACTION } = require("../utils/enums/customLogger.enum")
+const { customLogger } = require("./customLogger.service")
 
 class UserService {
   /**
@@ -13,6 +15,17 @@ class UserService {
     const existing = await teamRepository.get({ id: teamId })
     // const existing = await userRepository.get({ id })
     if (existing) {
+      customLogger.logEvent({
+        event: "alfredAuthorize",
+        teamId,
+        enterpriseId,
+        distinct_id: id,
+        email,
+        functionName: "createUser",
+        params: { plan: "trial" },
+        action: LOGGER_ACTION.SUCCESS,
+      })
+
       await userRepository.put({ id, email, name, teamId, enterpriseId })
       console.log(`Team with slackId ${id} and stripeId ${existing.stripeId} already exists`)
       throw new Error(`Installation Already Exists`)

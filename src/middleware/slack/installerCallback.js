@@ -7,6 +7,7 @@ const { planService } = require("../../services/plan.service")
 const { onboardingBlock, onboardingText } = require("../../utils/blocks/onboardBlocks")
 const { customLogger } = require("../../services/customLogger.service")
 const { publishHomeView } = require("../../controllers/home.controller")
+const { LOGGER_ACTION } = require("../../utils/enums/customLogger.enum")
 
 /**
  * @param {Installation} installation
@@ -23,6 +24,7 @@ async function success(installation, _installOptions, _req, res) {
     section: "installationSuccess",
     userId,
   })
+
   let teamId
   try {
     const { user } = await client.users.info({ user: userId, token })
@@ -36,15 +38,19 @@ async function success(installation, _installOptions, _req, res) {
     const email = profile?.email
     const enterpriseId = enterprise_user?.enterprise_id
 
+    const newUser = await userService.createUser({ id, name, email, teamId, enterpriseId })
+
     customLogger.logEvent({
       event: "alfredInstalled",
       teamId,
-      userId,
+      enterpriseId,
+      distinct_id: userId,
+      email,
+      workspaceName: installation?.team?.name || installation?.enterprise?.name,
       functionName: "success",
-      params: [{ plan: "trial" }],
+      action: LOGGER_ACTION.SUCCESS,
+      params: { plan: "trial" },
     })
-
-    const newUser = await userService.createUser({ id, name, email, teamId, enterpriseId })
 
     const trialPeriod = Number(process.env.STRIPE_TRIAL_PERIOD_DAYS || 0) || undefined
     await planService.createTrialPlan(newUser.stripeId, teamId, trialPeriod)

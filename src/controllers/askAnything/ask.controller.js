@@ -17,20 +17,20 @@ async function askFlowSubmission({ ack, view, client, logger, context }) {
       section: "view",
       userId,
     })
-
+    const pm = JSON.parse(view.private_metadata)
     logger.logEvent({
       event: "alfredAsk",
+      operationId: pm.operationId,
       teamId,
-      userId,
+      distinct_id: userId,
       functionName: "askFlowSubmission",
-      invoker: LOGGER_INVOKER.MODALs,
+      invoker: LOGGER_INVOKER.MODAL,
       action: LOGGER_ACTION.EXECUTE,
       step: LOGGER_STEP.REQUEST,
     })
 
     const question = view.state.values.question_input.question_input_action.value
 
-    const pm = JSON.parse(view.private_metadata)
     pm.question = question
 
     const { external_id } = await performCommonExecution({
@@ -83,8 +83,9 @@ const askAgainActionDispatch = async ({ ack, body, client, logger, context }) =>
 
     logger.logEvent({
       event: "alfredAsk",
+      operationId: pm.operationId,
       teamId,
-      userId,
+      distinct_id: userId,
       functionName: "askAgainActionDispatch",
       invoker: LOGGER_INVOKER.MODAL,
       action: LOGGER_ACTION.BACK,
@@ -104,7 +105,7 @@ const askAgainActionDispatch = async ({ ack, body, client, logger, context }) =>
 /**
  * @param {SlackActionMiddlewareArgs & AllMiddlewareArgs} param
  */
-async function askChatActionDispatch({ ack, client, logger, context }) {
+async function askChatActionDispatch({ ack, client, logger, context, body }) {
   try {
     await ack()
     const { userId, teamId } = context
@@ -114,10 +115,12 @@ async function askChatActionDispatch({ ack, client, logger, context }) {
       userId,
     })
 
+    const pm = JSON.parse(body.view.private_metadata)
     logger.logEvent({
       event: "alfredAsk",
+      operationId: pm.operationId,
       teamId,
-      userId,
+      distinct_id: userId,
       functionName: "askChatActionDispatch",
       invoker: LOGGER_INVOKER.MODAL,
       action: LOGGER_ACTION.CHAT,

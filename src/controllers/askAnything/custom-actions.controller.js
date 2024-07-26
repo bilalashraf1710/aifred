@@ -20,18 +20,20 @@ const createNewAction = async ({ ack, body, client, logger, context }) => {
       section: "action",
       userId,
     })
+    const { external_id, private_metadata } = body.view
+    const pm = JSON.parse(private_metadata)
 
     logger.logEvent({
-      event: "alfredCustomAction",
+      event: "alfredDefineCustomAction",
+      operationId: pm.operationId,
       teamId,
-      userId,
+      distinct_id: userId,
       functionName: "createNewAction",
-      invoker: LOGGER_INVOKER.MODAL,
+      invoker: LOGGER_INVOKER.CUSTOM_ACTION,
       action: LOGGER_ACTION.CLICK,
       step: LOGGER_STEP.REQUEST,
     })
 
-    const external_id = body.view.external_id
     const view = getActionView()
 
     logger.info("", { message: "navigating to create action modal" })
@@ -56,8 +58,9 @@ const goBackFromCustomActionResult = async ({ ack, body, client, logger, context
 
     logger.logEvent({
       event: "alfredCustomAction",
+      operationId: pm.operationId,
       teamId,
-      userId,
+      distinct_id: userId,
       functionName: "goBackFromCustomActionResult",
       invoker: LOGGER_INVOKER.MODAL,
       action: LOGGER_ACTION.BACK,
@@ -102,12 +105,13 @@ const getCustomActionResult = async ({ ack, view, client, context, logger }) => 
     logger.logEvent({
       event: "alfredCustomAction",
       teamId,
-      userId,
+      operationId: pm.operationId,
+      distinct_id: userId,
       functionName: "getCustomActionResult",
       invoker: LOGGER_INVOKER.MODAL,
       action: LOGGER_ACTION.EXECUTE,
       step: LOGGER_STEP.REQUEST,
-      option: action,
+      option: actionId,
     })
 
     const result = await getMessagesFromContext({ client, token: context.userToken, private_metadata: pm })

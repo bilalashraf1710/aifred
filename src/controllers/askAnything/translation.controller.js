@@ -23,8 +23,9 @@ const goBackFromTranslationResult = async ({ ack, body, client, logger, context 
 
     logger.logEvent({
       event: "alfredTranslate",
+      operationId: pm.operationId,
       teamId,
-      userId,
+      distinct_id: userId,
       functionName: "goBackFromTranslationResult",
       invoker: LOGGER_INVOKER.MODAL,
       action: LOGGER_ACTION.BACK,
@@ -52,11 +53,13 @@ async function translationFreeTextActionDispatch({ ack, client, body, logger, co
       section: "action",
       userId,
     })
+    const pm = JSON.parse(body?.view?.private_metadata || "{}")
 
     logger.logEvent({
       event: "alfredTranslate",
       teamId,
-      userId,
+      operationId: pm.operationId,
+      distinct_id: userId,
       functionName: "translationFreeTextActionDispatch",
       invoker: LOGGER_INVOKER.MODAL,
       action: LOGGER_ACTION.FREE_TEXT,
@@ -65,7 +68,6 @@ async function translationFreeTextActionDispatch({ ack, client, body, logger, co
 
     const channel = body?.view?.state?.values?.channel_select?.channel_select_action?.selected_conversation
 
-    const pm = JSON.parse(body?.view?.private_metadata || "{}")
     const freeText = pm.freeText || " "
     const private_metadata = JSON.stringify({ ...pm, isFreeText: true, channel })
 
@@ -92,19 +94,21 @@ async function translationFreeTextSubmissionHandler({ view, ack, client, logger,
     const text = values.free_text?.plain_text_input_action?.value
     const language = values.language_to.language_to_select.selected_option.text.text
 
+    const pm = JSON.parse(view?.private_metadata)
+
     logger.logEvent({
       event: "alfredTranslate",
       teamId,
-      userId,
+      operationId: pm.operationId,
+      distinct_id: userId,
       functionName: "translationFreeTextSubmissionHandler",
       invoker: LOGGER_INVOKER.MODAL,
       action: LOGGER_ACTION.EXECUTE,
       step: LOGGER_STEP.REQUEST,
-      params: [{ language, source: LOGGER_ACTION.FREE_TEXT }],
+      params: { language, source: LOGGER_ACTION.FREE_TEXT, freeText: text },
     })
 
     const ts = getCurrentSlackTimestamp()
-    const pm = JSON.parse(view?.private_metadata)
     pm.freeText = text
     pm.language = language
 
@@ -148,12 +152,13 @@ async function generateTranslationResults({ view, ack, body, client, context, lo
     logger.logEvent({
       event: "alfredTranslate",
       teamId,
-      userId,
+      distinct_id: userId,
+      operationId: pm.operationId,
       functionName: "generateTranslationResults",
       invoker: LOGGER_INVOKER.MODAL,
       action: LOGGER_ACTION.EXECUTE,
       step: LOGGER_STEP.REQUEST,
-      params: [{ language }],
+      params: { language },
     })
 
     const { external_id } = await performCommonExecution({

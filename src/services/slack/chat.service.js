@@ -41,7 +41,7 @@ async function chatAIfred({ text, channel, threadTS, logger, context, client }) 
     logger.info(
       `chatAIfred - Getting messages in thread ${threadTS} in channel ${channel} for team ${context.teamId} and user ${context.userId} for context`
     )
-    const replies = await client.conversations.replies({ channel, ts: threadTS })
+    const replies = await client.conversations.replies({ channel, ts: threadTS, token: context.userToken })
     if (!replies.ok) {
       logger.error(
         `❌ chatAIfred - No messages found in thread ${threadTS} in channel ${channel} for team ${context.teamId} and user ${context.userId}`,

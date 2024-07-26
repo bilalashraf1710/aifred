@@ -25,7 +25,8 @@ async function elaborateOptionsView({ ack, view, client, logger, context }) {
     logger.logEvent({
       event: "alfredElaborate",
       teamId,
-      userId,
+      operationId: pm.operationId,
+      distinct_id: userId,
       functionName: "elaborateOptionsView",
       invoker: LOGGER_INVOKER.MODAL,
       action: LOGGER_ACTION.EXECUTE,
@@ -102,7 +103,8 @@ async function elaborateAgainAction({ ack, client, logger, body }) {
     logger.logEvent({
       event: "alfredElaborate",
       teamId,
-      userId,
+      operationId: pm.operationId,
+      distinct_id: userId,
       functionName: "elaborateAgainAction",
       invoker: LOGGER_INVOKER.MODAL,
       action: LOGGER_ACTION.BACK,
@@ -143,7 +145,8 @@ async function elaborateAskQuestionAction({ ack, client, body, logger, context }
     logger.logEvent({
       event: "alfredElaborate",
       teamId,
-      userId,
+      operationId: pm.operationId,
+      distinct_id: userId,
       functionName: "elaborateAskQuestionAction",
       invoker: LOGGER_INVOKER.MODAL,
       action: LOGGER_ACTION.ASK,
