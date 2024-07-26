@@ -37,8 +37,9 @@ async function refineAgainActionDispatch({ ack, body, client, logger, context })
 
     logger.logEvent({
       event: "alfredReply",
+      operationId: pm.operationId,
       teamId,
-      userId,
+      distinct_id: userId,
       functionName: "refineAgainActionDispatch",
       invoker: LOGGER_INVOKER.MODAL,
       action: LOGGER_ACTION.BACK,
@@ -75,11 +76,14 @@ async function refineAgainActionDispatch({ ack, body, client, logger, context })
 async function refineTextView({ ack, view, client, logger, context }) {
   try {
     const { userId, teamId } = context
+    const pm = JSON.parse(view.private_metadata)
+
     logger.info("", { message: "Text sent to be Refined", section: "view", userId })
     logger.logEvent({
       event: "alfredReply",
+      operationId: pm.operationId,
       teamId,
-      userId,
+      distinct_id: userId,
       functionName: "refineTextView",
       invoker: LOGGER_INVOKER.MODAL,
       action: LOGGER_ACTION.EXECUTE,
@@ -97,7 +101,6 @@ async function refineTextView({ ack, view, client, logger, context }) {
     const moreDetails = additionalContext
       ? `More Details/Context to help you better understand the requirements of the Refined Text: ${additionalContext}`
       : ""
-    const pm = JSON.parse(view.private_metadata)
     pm.aaaMeta.refine = JSON.stringify({ refineStyle, refineTone })
     pm.refineAdditionalContext = additionalContext
     const private_metadata = JSON.stringify(pm)
@@ -161,11 +164,12 @@ async function refineCommand({ client, body, logger, command, context }) {
     logger.info("", { message: "reply with alfred command triggered", section: "command", userId })
 
     const channel = command.channel_id
-    const pm = { type: AskAnythingType.COMMAND, channel, isRefineFlow: true, selectedOption: SelectedOption.REFINE }
+    const initialPm = { type: AskAnythingType.COMMAND, channel, isRefineFlow: true, selectedOption: SelectedOption.REFINE }
 
-    const { private_metadata } = await createMetaData({ userId, channel, pm })
+    const { private_metadata } = await createMetaData({ userId, channel, pm: initialPm })
 
-    const { initialScope, initialTone } = getRefineInitialValues(JSON.parse(private_metadata))
+    const pm = JSON.parse(private_metadata)
+    const { initialScope, initialTone } = getRefineInitialValues(pm)
 
     const updatedView = getRefineModal({ private_metadata, initialScope, initialTone, initialCommandText: body?.text || "" })
 
@@ -174,8 +178,9 @@ async function refineCommand({ client, body, logger, command, context }) {
 
     logger.logEvent({
       event: "alfredReply",
+      operationId: pm.operationId,
       teamId,
-      userId,
+      distinct_id: userId,
       functionName: "refineCommand",
       invoker: LOGGER_INVOKER.COMMAND,
       action: LOGGER_ACTION.CLICK,
@@ -209,8 +214,9 @@ async function refineShortcut({ client, body, shortcut, logger, context }) {
     }
 
     const { private_metadata } = await createMetaData({ userId, channel, pm })
+    const updatedPm = JSON.parse(private_metadata)
 
-    const { initialScope, initialTone } = getRefineInitialValues(JSON.parse(private_metadata))
+    const { initialScope, initialTone } = getRefineInitialValues(updatedPm)
     const updatedView = getRefineModal({ private_metadata, initialScope, initialTone })
 
     logger.info("", { message: "navigating to refine modal" })
@@ -219,7 +225,8 @@ async function refineShortcut({ client, body, shortcut, logger, context }) {
     logger.logEvent({
       event: "alfredReply",
       teamId,
-      userId,
+      operationId: updatedPm.operationId,
+      distinct_id: userId,
       functionName: "refineShortcut",
       invoker: isMessageShortcut ? LOGGER_INVOKER.MESSAGE_SHORTCUT : LOGGER_INVOKER.GLOBAL_SHORTCUT,
       action: LOGGER_ACTION.CLICK,

@@ -49,6 +49,7 @@ let SlackTimestamp
 const slackUserIdRegex = /<@([A-Z0-9]+)>/
 
 const getText = (elements) => {
+  if (!elements) return ""
   return elements.reduce((totalText, element) => {
     if (element.text) return totalText + element.text
 
@@ -56,6 +57,11 @@ const getText = (elements) => {
 
     return totalText
   }, "")
+}
+
+const getTextFromBlocks = (blocks) => {
+  if (!blocks) return ""
+  return blocks?.reduce((text, b) => text + (b?.text?.text || getText(b?.elements)), "")
 }
 
 const getExternalId = (id) => {
@@ -69,6 +75,6 @@ module.exports = {
   //   offsetSlackTimestamp,
   getCurrentSlackTimestamp,
   reverseOffsetSlackTimestamp,
-  getText,
   getExternalId,
+  getTextFromBlocks,
 }

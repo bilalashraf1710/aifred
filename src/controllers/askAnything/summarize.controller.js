@@ -41,13 +41,14 @@ const summarizeSubmissionHandler = async ({ ack, view, client, context, logger }
     logger.logEvent({
       event: "alfredSummarize",
       teamId,
-      userId,
+      distinct_id: userId,
+      operationId: pm.operationId,
       functionName: "summarizeSubmissionHandler",
       invoker: LOGGER_INVOKER.MODAL,
       action: LOGGER_ACTION.EXECUTE,
       step: LOGGER_STEP.REQUEST,
       option: summaryType,
-      params: [{ includeDates: isDateIncluded }],
+      params: { includeDates: isDateIncluded },
     })
 
     const summaryData = { summaryType, isDateIncluded }
@@ -87,8 +88,9 @@ const changeSummaryStyleHandler = async ({ ack, body, client, logger, context })
 
     logger.logEvent({
       event: "alfredSummarize",
+      operationId: pm.operationId,
       teamId,
-      userId,
+      distinct_id: userId,
       functionName: "changeSummaryStyleHandler",
       invoker: LOGGER_INVOKER.MODAL,
       action: LOGGER_ACTION.BACK,

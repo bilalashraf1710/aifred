@@ -1,7 +1,7 @@
 const { AllMiddlewareArgs, SlackCommandMiddlewareArgs, SlackShortcutMiddlewareArgs, SlackViewMiddlewareArgs } = require("@slack/bolt")
 const { getAskAnythingModal, chatMessageBlock, thinkingModal } = require("../../utils/blocks/askAnything/askAifredAnythingBlocks")
 const { getChannelSelectBlock } = require("../../utils/blocks/askAnything/channelBlocks")
-const { getCurrentSlackTimestamp, getText } = require("../../utils/slack")
+const { getCurrentSlackTimestamp, getTextFromBlocks } = require("../../utils/slack")
 const { AskAnythingType, SelectedOption, SendingOptions, Sentiments } = require("../../utils/enums/askAnything.enum")
 const { feedbackBlocks, getReportModal, mkdContextBlock } = require("../../utils/blocks/askAnything/askAifredResultBlocks")
 const { sentimentRepository } = require("../../repositories/sentiment.repository")
@@ -21,6 +21,7 @@ const { DynamoDBInstallationStore } = require("../../middleware")
 const { getMessageContext } = require("../../utils/askAifredAnything")
 const { LOGGER_INVOKER, LOGGER_ACTION, LOGGER_STEP } = require("../../utils/enums/customLogger.enum")
 const { userRepository } = require("../../repositories/user.repository")
+const { randomUUID } = require("crypto")
 
 function getRefineInitialValues(pm) {
   const previousData = JSON.parse(pm?.aaaMeta?.refine || "{}")
@@ -33,7 +34,7 @@ const createMetaData = async ({ userId, channel, pm }) => {
   const refineData = JSON.parse(aaaMeta?.refine || "{}")
   aaaMeta.refine = channel ? JSON.stringify(refineData[channel]) : "{}"
 
-  return { private_metadata: JSON.stringify({ ...pm, aaaMeta }), defaultOption: aaaMeta?.selectedOption }
+  return { private_metadata: JSON.stringify({ ...pm, aaaMeta, operationId: randomUUID() }), defaultOption: aaaMeta?.selectedOption }
 }
 
 const createMetaDataAndShowModal = async ({ userId, channel, pm, trigger_id, client }) => {
@@ -41,6 +42,8 @@ const createMetaDataAndShowModal = async ({ userId, channel, pm, trigger_id, cli
 
   const view = getAskAnythingModal({ private_metadata, defaultOption: defaultOption || "ask" })
   await client.views.open({ trigger_id, view })
+
+  return private_metadata
 }
 
 /**
@@ -57,7 +60,7 @@ async function aaaCommand({ client, body, logger, command, context }) {
 
     logger.info("", { message: "navigating to aaa select main option" })
 
-    await createMetaDataAndShowModal({
+    const private_metadata = await createMetaDataAndShowModal({
       pm,
       userId,
       client,
@@ -65,10 +68,12 @@ async function aaaCommand({ client, body, logger, command, context }) {
       trigger_id,
     })
 
+    const { operationId } = JSON.parse(private_metadata)
     logger.logEvent({
       event: "askAlfredAnything",
       teamId,
-      userId,
+      operationId,
+      distinct_id: userId,
       functionName: "aaaCommand",
       invoker: LOGGER_INVOKER.COMMAND,
       action: LOGGER_ACTION.CLICK,
@@ -104,7 +109,7 @@ async function aaaShortcut({ client, body, shortcut, logger, context }) {
 
     logger.info("", { message: "navigating to aaa select main option" })
 
-    await createMetaDataAndShowModal({
+    const private_metadata = await createMetaDataAndShowModal({
       pm,
       userId,
       client,
@@ -112,10 +117,12 @@ async function aaaShortcut({ client, body, shortcut, logger, context }) {
       trigger_id,
     })
 
+    const { operationId } = JSON.parse(private_metadata)
     logger.logEvent({
       event: "askAlfredAnything",
       teamId,
-      userId,
+      operationId,
+      distinct_id: userId,
       functionName: "aaaShortcut",
       invoker: isMessageShortcut ? LOGGER_INVOKER.MESSAGE_SHORTCUT : LOGGER_INVOKER.GLOBAL_SHORTCUT,
       action: LOGGER_ACTION.CLICK,
@@ -143,7 +150,7 @@ async function helpCommand({ client, logger, context }) {
     logger.logEvent({
       event: "alfredHelp",
       teamId,
-      userId,
+      distinct_id: userId,
       functionName: "helpCommand",
       invoker: LOGGER_INVOKER.COMMAND,
     })
@@ -165,19 +172,20 @@ async function aaaMainOptionSelected({ ack, view, logger, client, context }) {
     })
 
     const selectedOption = view.state.values.aifred_features.acknowledgeable_aaa_radio_button_select.selected_option.value
+    await aaaMetaRepository.update({ userId }, { selectedOption })
 
+    let pm = JSON.parse(view.private_metadata)
     logger.logEvent({
       event: "alfred" + selectedOption.charAt(0).toUpperCase() + selectedOption.slice(1),
+      operationId: pm.operationId,
       teamId,
-      userId,
+      distinct_id: userId,
       functionName: "aaaMainOptionSelected",
       invoker: LOGGER_INVOKER.MODAL,
       action: LOGGER_ACTION.CLICK,
       step: LOGGER_STEP.MAIN,
       option: selectedOption,
     })
-
-    let pm = JSON.parse(view.private_metadata)
 
     const metaLanguage = pm?.aaaMeta?.language
     const metaMessageContext = pm?.aaaMeta?.messageContext
@@ -188,7 +196,6 @@ async function aaaMainOptionSelected({ ack, view, logger, client, context }) {
 
     if (selectedOption === SelectedOption.CHAT) {
       await ack()
-      await aaaMetaRepository.update({ userId }, { selectedOption })
       logger.info("", { message: "posting an ephemeral message to initiate chat" })
 
       await client.chat.postEphemeral({ user: userId, blocks: [chatMessageBlock], channel: userId, text: chatMessageBlock.text.text })
@@ -198,7 +205,7 @@ async function aaaMainOptionSelected({ ack, view, logger, client, context }) {
     if (selectedOption === SelectedOption.REFINE) {
       const { initialScope, initialTone } = getRefineInitialValues(pm)
 
-      const updatedView = getRefineModal({ private_metadata, initialScope, initialTone})
+      const updatedView = getRefineModal({ private_metadata, initialScope, initialTone })
 
       logger.info("", { message: "navigating to refine modal" })
 
@@ -279,15 +286,16 @@ async function goBackToMainScreen({ ack, body, client, logger, context }) {
 
     const { userId, teamId } = context
 
-    const { private_metadata } = body.view
+    const { private_metadata, external_id } = body.view
     const pm = JSON.parse(private_metadata)
 
     logger.info("", { userId, section: "action", message: "Go back to select flow" })
 
     logger.logEvent({
       event: "alfred" + pm.selectedOption.charAt(0).toUpperCase() + pm.selectedOption.slice(1),
+      operationId: pm.operationId,
       teamId,
-      userId,
+      distinct_id: userId,
       functionName: "goBackToMainScreen",
       invoker: LOGGER_INVOKER.MODAL,
       action: LOGGER_ACTION.BACK,
@@ -298,7 +306,7 @@ async function goBackToMainScreen({ ack, body, client, logger, context }) {
 
     logger.info("", { message: "navigating to aaa select main option" })
 
-    await client.views.update({ external_id: body.view.external_id, view: updatedView })
+    await client.views.update({ external_id, view: updatedView })
   } catch (e) {
     logger.error("\n\n Error Occurred - aaa - goBackToMainScreen: ", e)
   }
@@ -322,10 +330,11 @@ async function processSentimentWrapper({ body, client, context, ack, logger }) {
   logger.logEvent({
     event: "alfred" + pm.selectedOption.charAt(0).toUpperCase() + pm.selectedOption.slice(1),
     teamId,
-    userId,
+    distinct_id: userId,
+    operationId: pm.operationId,
     functionName: "processSentimentWrapper",
     invoker: LOGGER_INVOKER.MODAL,
-    action: LOGGER_ACTION.CLICK,
+    action: LOGGER_ACTION.RATE,
     step: LOGGER_STEP.RESPONSE,
     feedback: sentiment,
   })
@@ -362,8 +371,9 @@ async function aaaSendAsMeAifred({ ack, view, client, context, logger }) {
 
     logger.logEvent({
       event: "alfred" + pm.selectedOption.charAt(0).toUpperCase() + pm.selectedOption.slice(1),
+      operationId: pm.operationId,
       teamId,
-      userId,
+      distinct_id: userId,
       functionName: "aaaSendAsMeAifred",
       invoker: LOGGER_INVOKER.MODAL,
       action: LOGGER_ACTION.CLICK,
@@ -396,11 +406,13 @@ async function aaaChannelSelectSubmission({ view, ack, logger, client, context }
     const values = view.state.values
     let channel = values.channel_select.channel_select_action.selected_conversation
     const messageContext = values.message_context.message_context_action.selected_option.value
+    await aaaMetaRepository.update({ userId }, { messageContext })
 
     logger.logEvent({
       event: "alfred" + pm.selectedOption.charAt(0).toUpperCase() + pm.selectedOption.slice(1),
+      operationId: pm.operationId,
       teamId,
-      userId,
+      distinct_id: userId,
       functionName: "aaaChannelSelectSubmission",
       invoker: LOGGER_INVOKER.MODAL,
       action: LOGGER_ACTION.CLICK,
@@ -446,15 +458,15 @@ async function aaaBugReportResponse({ ack, view, context, logger, client }) {
     })
 
     const private_metadata = JSON.parse(view.private_metadata) ?? {}
+    const { selectedOption, sentimentId } = private_metadata
 
     const values = view.state.values
     const message = values?.expected_result?.expected_result_input?.value
     const shouldShareTemporarilyFlag = values.should_share_temporarily.share_request_checkbox.selected_options.length > 0
-
     const reportEvent = {
       userId,
-      sentimentId: private_metadata.sentimentId,
-      selectedOption: private_metadata.selectedOption,
+      sentimentId,
+      selectedOption,
       message,
       temporary_flag: shouldShareTemporarilyFlag,
     }
@@ -462,17 +474,24 @@ async function aaaBugReportResponse({ ack, view, context, logger, client }) {
     if (shouldShareTemporarilyFlag)
       reportEvent.context = await getRequestContext({ private_metadata, client, token: context.userToken, userId })
 
+    const messageContext = shouldShareTemporarilyFlag
+      ? reportEvent?.context?.flat(3)?.reduce((totalText, element) => {
+          return totalText + element.text + "\n"
+        }, "")
+      : undefined
+
     const user = await userRepository.get({ id: userId })
 
     logger.logEvent({
-      event: "alfred" + private_metadata.selectedOption.charAt(0).toUpperCase() + private_metadata.selectedOption.slice(1),
+      event: "alfred" + selectedOption.charAt(0).toUpperCase() + selectedOption.slice(1),
+      operationId: private_metadata.operationId,
       teamId,
-      userId,
+      distinct_id: userId,
       functionName: "aaaBugReportResponse",
       invoker: LOGGER_INVOKER.MODAL,
       action: LOGGER_ACTION.CLICK,
       step: LOGGER_STEP.REPORT_BUG,
-      params: [{ issue: message, shouldShareTemporarilyFlag, context: reportEvent?.context, email: user.email }],
+      params: { issue: message, shouldShareTemporarilyFlag, context: messageContext, email: user.email, sentimentId },
     })
 
     logger.info("", { message: `sending bug report to cloud watch: ${JSON.stringify(reportEvent)}`, section: "bug", userId })
@@ -514,8 +533,9 @@ async function aaaBackToChannelSelect({ ack, body, client, logger, context }) {
 
     logger.logEvent({
       event: "alfred" + selectedOption.charAt(0).toUpperCase() + selectedOption.slice(1),
+      operationId: pm.operationId,
       teamId,
-      userId,
+      distinct_id: userId,
       functionName: "aaaBackToChannelSelect",
       invoker: LOGGER_INVOKER.MODAL,
       action: LOGGER_ACTION.BACK,
@@ -622,7 +642,7 @@ async function tokensRevoked({ logger, context, payload }) {
     logger.logEvent({
       event: "alfredUninstalled",
       teamId,
-      userId,
+      distinct_id: userId,
       functionName: "tokensRevoked",
     })
     return store.deleteInstallation(id, userId)
@@ -657,7 +677,7 @@ const processMessage = async ({ element, sendingOption, user, token, pm, client 
   if (!element || !sendingOption) return
 
   const blocks = [element]
-  const text = blocks?.reduce((text, b) => text + getText(b?.elements), "")
+  const text = getTextFromBlocks(blocks)
 
   const pmChannel = pm?.channel || user
   let channel = sendingOption === SendingOptions.REMINDER ? user : pmChannel
