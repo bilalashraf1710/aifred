@@ -100,7 +100,7 @@ async function translationFreeTextSubmissionHandler({ view, ack, client, logger,
       invoker: LOGGER_INVOKER.MODAL,
       action: LOGGER_ACTION.EXECUTE,
       step: LOGGER_STEP.REQUEST,
-      params: [{ language, source: LOGGER_ACTION.FREE_TEXT }],
+      params: { language, source: LOGGER_ACTION.FREE_TEXT, freeText: text },
     })
 
     const ts = getCurrentSlackTimestamp()
@@ -153,7 +153,7 @@ async function generateTranslationResults({ view, ack, body, client, context, lo
       invoker: LOGGER_INVOKER.MODAL,
       action: LOGGER_ACTION.EXECUTE,
       step: LOGGER_STEP.REQUEST,
-      params: [{ language }],
+      params: { language },
     })
 
     const { external_id } = await performCommonExecution({

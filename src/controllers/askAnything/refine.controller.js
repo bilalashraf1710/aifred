@@ -37,6 +37,7 @@ async function refineAgainActionDispatch({ ack, body, client, logger, context })
 
     logger.logEvent({
       event: "alfredReply",
+      operationId: pm.operationId,
       teamId,
       userId,
       functionName: "refineAgainActionDispatch",
@@ -75,9 +76,12 @@ async function refineAgainActionDispatch({ ack, body, client, logger, context })
 async function refineTextView({ ack, view, client, logger, context }) {
   try {
     const { userId, teamId } = context
+    const pm = JSON.parse(view.private_metadata)
+
     logger.info("", { message: "Text sent to be Refined", section: "view", userId })
     logger.logEvent({
       event: "alfredReply",
+      operationId: pm.operationId,
       teamId,
       userId,
       functionName: "refineTextView",
@@ -97,7 +101,6 @@ async function refineTextView({ ack, view, client, logger, context }) {
     const moreDetails = additionalContext
       ? `More Details/Context to help you better understand the requirements of the Refined Text: ${additionalContext}`
       : ""
-    const pm = JSON.parse(view.private_metadata)
     pm.aaaMeta.refine = JSON.stringify({ refineStyle, refineTone })
     pm.refineAdditionalContext = additionalContext
     const private_metadata = JSON.stringify(pm)
@@ -161,11 +164,11 @@ async function refineCommand({ client, body, logger, command, context }) {
     logger.info("", { message: "reply with alfred command triggered", section: "command", userId })
 
     const channel = command.channel_id
-    const pm = { type: AskAnythingType.COMMAND, channel, isRefineFlow: true, selectedOption: SelectedOption.REFINE }
+    const initialPm = { type: AskAnythingType.COMMAND, channel, isRefineFlow: true, selectedOption: SelectedOption.REFINE }
 
-    const { private_metadata } = await createMetaData({ userId, channel, pm })
-
-    const { initialScope, initialTone } = getRefineInitialValues(JSON.parse(private_metadata))
+    const { private_metadata } = await createMetaData({ userId, channel, pm: initialPm })
+    const pm = JSON.parse(private_metadata)
+    const { initialScope, initialTone } = getRefineInitialValues(pm)
 
     const updatedView = getRefineModal({ private_metadata, initialScope, initialTone, initialCommandText: body?.text || "" })
 
@@ -174,6 +177,7 @@ async function refineCommand({ client, body, logger, command, context }) {
 
     logger.logEvent({
       event: "alfredReply",
+      operationId: pm.operationId,
       teamId,
       userId,
       functionName: "refineCommand",

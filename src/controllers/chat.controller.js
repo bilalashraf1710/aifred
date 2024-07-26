@@ -15,7 +15,7 @@ async function chatWithAIfred({ event, logger, context, client }) {
     })
 
     logger.logEvent({
-      event: "alfredChat",
+      event: event.type === "message" ? "alfredChat" : "alfredChannelMention",
       teamId,
       userId,
       functionName: "chatWithAIfred",

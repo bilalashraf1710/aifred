@@ -21,6 +21,7 @@ const { DynamoDBInstallationStore } = require("../../middleware")
 const { getMessageContext } = require("../../utils/askAifredAnything")
 const { LOGGER_INVOKER, LOGGER_ACTION, LOGGER_STEP } = require("../../utils/enums/customLogger.enum")
 const { userRepository } = require("../../repositories/user.repository")
+const { randomUUID } = require("crypto")
 
 function getRefineInitialValues(pm) {
   const previousData = JSON.parse(pm?.aaaMeta?.refine || "{}")
@@ -33,7 +34,7 @@ const createMetaData = async ({ userId, channel, pm }) => {
   const refineData = JSON.parse(aaaMeta?.refine || "{}")
   aaaMeta.refine = channel ? JSON.stringify(refineData[channel]) : "{}"
 
-  return { private_metadata: JSON.stringify({ ...pm, aaaMeta }), defaultOption: aaaMeta?.selectedOption }
+  return { private_metadata: JSON.stringify({ ...pm, aaaMeta, operationId: randomUUID() }), defaultOption: aaaMeta?.selectedOption }
 }
 
 const createMetaDataAndShowModal = async ({ userId, channel, pm, trigger_id, client }) => {
@@ -198,7 +199,7 @@ async function aaaMainOptionSelected({ ack, view, logger, client, context }) {
     if (selectedOption === SelectedOption.REFINE) {
       const { initialScope, initialTone } = getRefineInitialValues(pm)
 
-      const updatedView = getRefineModal({ private_metadata, initialScope, initialTone})
+      const updatedView = getRefineModal({ private_metadata, initialScope, initialTone })
 
       logger.info("", { message: "navigating to refine modal" })
 
@@ -286,6 +287,7 @@ async function goBackToMainScreen({ ack, body, client, logger, context }) {
 
     logger.logEvent({
       event: "alfred" + pm.selectedOption.charAt(0).toUpperCase() + pm.selectedOption.slice(1),
+      operationId: pm.operationId,
       teamId,
       userId,
       functionName: "goBackToMainScreen",
@@ -325,7 +327,7 @@ async function processSentimentWrapper({ body, client, context, ack, logger }) {
     userId,
     functionName: "processSentimentWrapper",
     invoker: LOGGER_INVOKER.MODAL,
-    action: LOGGER_ACTION.CLICK,
+    action: LOGGER_ACTION.RATE,
     step: LOGGER_STEP.RESPONSE,
     feedback: sentiment,
   })
@@ -362,6 +364,7 @@ async function aaaSendAsMeAifred({ ack, view, client, context, logger }) {
 
     logger.logEvent({
       event: "alfred" + pm.selectedOption.charAt(0).toUpperCase() + pm.selectedOption.slice(1),
+      operationId: pm.operationId,
       teamId,
       userId,
       functionName: "aaaSendAsMeAifred",
@@ -446,15 +449,15 @@ async function aaaBugReportResponse({ ack, view, context, logger, client }) {
     })
 
     const private_metadata = JSON.parse(view.private_metadata) ?? {}
+    const { selectedOption, sentimentId } = private_metadata
 
     const values = view.state.values
     const message = values?.expected_result?.expected_result_input?.value
     const shouldShareTemporarilyFlag = values.should_share_temporarily.share_request_checkbox.selected_options.length > 0
-
     const reportEvent = {
       userId,
-      sentimentId: private_metadata.sentimentId,
-      selectedOption: private_metadata.selectedOption,
+      sentimentId,
+      selectedOption,
       message,
       temporary_flag: shouldShareTemporarilyFlag,
     }
@@ -462,17 +465,23 @@ async function aaaBugReportResponse({ ack, view, context, logger, client }) {
     if (shouldShareTemporarilyFlag)
       reportEvent.context = await getRequestContext({ private_metadata, client, token: context.userToken, userId })
 
+    const context = shouldShareTemporarilyFlag
+      ? reportEvent?.context?.flat(3)?.reduce((totalText, element) => {
+          return totalText + element.text + "\n"
+        }, "")
+      : undefined
+
     const user = await userRepository.get({ id: userId })
 
     logger.logEvent({
-      event: "alfred" + private_metadata.selectedOption.charAt(0).toUpperCase() + private_metadata.selectedOption.slice(1),
+      event: "alfred" + selectedOption.charAt(0).toUpperCase() + selectedOption.slice(1),
       teamId,
       userId,
       functionName: "aaaBugReportResponse",
       invoker: LOGGER_INVOKER.MODAL,
       action: LOGGER_ACTION.CLICK,
       step: LOGGER_STEP.REPORT_BUG,
-      params: [{ issue: message, shouldShareTemporarilyFlag, context: reportEvent?.context, email: user.email }],
+      params: { issue: message, shouldShareTemporarilyFlag, context, email: user.email, sentimentId },
     })
 
     logger.info("", { message: `sending bug report to cloud watch: ${JSON.stringify(reportEvent)}`, section: "bug", userId })

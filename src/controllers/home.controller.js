@@ -32,7 +32,7 @@ async function deleteCustomInstruction({ ack, view, context, client, logger }) {
     const { userId, teamId } = context
 
     logger.logEvent({
-      event: "alfredCustomInstruction",
+      event: "alfredDefineCustomInstruction",
       teamId,
       userId,
       functionName: "deleteCustomInstruction",
@@ -55,7 +55,7 @@ async function deleteCustomInstruction({ ack, view, context, client, logger }) {
     })
 
     logger.logEvent({
-      event: "alfredCustomInstruction",
+      event: "alfredDefineCustomInstruction",
       teamId,
       userId,
       functionName: "deleteCustomInstruction",
@@ -76,7 +76,7 @@ async function deleteCustomAction({ ack, context, view, client, logger }) {
     const { userId, teamId } = context
 
     logger.logEvent({
-      event: "alfredCustomAction",
+      event: "alfredDefineCustomAction",
       teamId,
       userId,
       functionName: "deleteCustomAction",
@@ -100,7 +100,7 @@ async function deleteCustomAction({ ack, context, view, client, logger }) {
     })
 
     logger.logEvent({
-      event: "alfredCustomAction",
+      event: "alfredDefineCustomAction",
       teamId,
       userId,
       functionName: "deleteCustomAction",
@@ -136,7 +136,7 @@ async function handleEditOrDeleteInstruction({ ack, body, client, action, logger
     await client.views.open({ trigger_id: body.trigger_id, view })
 
     logger.logEvent({
-      event: "alfredCustomInstruction",
+      event: "alfredDefineCustomInstruction",
       teamId,
       userId,
       functionName: "handleEditOrDeleteInstruction",
@@ -172,7 +172,7 @@ async function handleEditOrDeleteAction({ ack, body, client, action, logger, con
     await client.views.open({ trigger_id: body.trigger_id, view })
 
     logger.logEvent({
-      event: "alfredCustomAction",
+      event: "alfredDefineCustomAction",
       teamId,
       userId,
       functionName: "handleEditOrDeleteAction",
@@ -202,7 +202,7 @@ async function handleAddInstructionOrAction({ ack, body, action, client, logger,
     await client.views.open({ trigger_id: body.trigger_id, view })
 
     logger.logEvent({
-      event: isInstruction ? "alfredCustomInstruction" : "alfredCustomInstruction",
+      event: isInstruction ? "alfredDefineCustomInstruction" : "alfredDefineCustomInstruction",
       teamId,
       userId,
       functionName: "handleAddInstructionOrAction",
@@ -223,7 +223,7 @@ async function saveInstruction({ ack, view, context, client, logger }) {
     const { userId, teamId } = context
 
     logger.logEvent({
-      event: "alfredCustomInstruction",
+      event: "alfredDefineCustomInstruction",
       teamId,
       userId,
       functionName: "saveInstruction",
@@ -241,7 +241,7 @@ async function saveInstruction({ ack, view, context, client, logger }) {
     logger.info("", { message: "publishing new home view after saving custom instructions" })
 
     logger.logEvent({
-      event: "alfredCustomInstruction",
+      event: "alfredDefineCustomInstruction",
       teamId,
       userId,
       functionName: "saveInstruction",
@@ -270,13 +270,13 @@ async function saveAction({ ack, body, context, client, logger }) {
     const outputFormat = actionData.output_format.format_input?.value?.trim() || ""
 
     logger.logEvent({
-      event: "alfredCustomAction",
+      event: "alfredDefineCustomAction",
       teamId,
       userId,
       functionName: "saveAction",
       invoker: LOGGER_INVOKER.MODAL,
       action: LOGGER_ACTION.SAVE,
-      params: [{ name, description, prompt, outputFormat }],
+      params: { name, description, prompt, outputFormat },
     })
 
     await actionRepository.put({ userId, name, description, prompt, outputFormat })
@@ -285,13 +285,13 @@ async function saveAction({ ack, body, context, client, logger }) {
     logger.info("", { message: "publishing new home view after saving custom action" })
 
     logger.logEvent({
-      event: "alfredCustomAction",
+      event: "alfredDefineCustomAction",
       teamId,
       userId,
       functionName: "saveAction",
       invoker: LOGGER_INVOKER.MODAL,
       action: LOGGER_ACTION.SAVED,
-      params: [{ name, description, prompt, outputFormat }],
+      params: { name, description, prompt, outputFormat },
     })
   } catch (e) {
     logger.error("home - saveAction - Error: ", e)
@@ -307,7 +307,7 @@ async function updateInstruction({ ack, view, context, client, logger }) {
     const { userId, teamId } = context
 
     logger.logEvent({
-      event: "alfredCustomInstruction",
+      event: "alfredDefineCustomInstruction",
       teamId,
       userId,
       functionName: "updateInstruction",
@@ -326,7 +326,7 @@ async function updateInstruction({ ack, view, context, client, logger }) {
     logger.info("", { message: "publishing new home view after updating custom instructions" })
 
     logger.logEvent({
-      event: "alfredCustomInstruction",
+      event: "alfredDefineCustomInstruction",
       teamId,
       userId,
       functionName: "updateInstruction",
@@ -356,13 +356,13 @@ async function updateAction({ ack, view, context, client, logger }) {
     const outputFormat = actionData.output_format.format_input.value?.trim() || ""
 
     logger.logEvent({
-      event: "alfredCustomAction",
+      event: "alfredDefineCustomAction",
       teamId,
       userId,
       functionName: "updateAction",
       invoker: LOGGER_INVOKER.MODAL,
       action: LOGGER_ACTION.UPDATE,
-      params: [{ name, description, prompt, outputFormat }],
+      params: { name, description, prompt, outputFormat },
     })
 
     await actionRepository.update({ id: actionId, userId }, { name, description, prompt, outputFormat })
@@ -371,13 +371,13 @@ async function updateAction({ ack, view, context, client, logger }) {
     logger.info("", { message: "publishing new home view after updating custom action" })
 
     logger.logEvent({
-      event: "alfredCustomAction",
+      event: "alfredDefineCustomAction",
       teamId,
       userId,
       functionName: "updateAction",
       invoker: LOGGER_INVOKER.MODAL,
       action: LOGGER_ACTION.UPDATED,
-      params: [{ name, description, prompt, outputFormat }],
+      params: { name, description, prompt, outputFormat },
     })
   } catch (e) {
     logger.error("Home updateAction - Error: ", e)
@@ -427,6 +427,12 @@ async function publishHomeView(teamId, userId, client) {
     functionName: "publishHomeView",
     invoker: LOGGER_INVOKER.HOME_TAB,
     action: LOGGER_ACTION.CLICK,
+    params: {
+      name: plans[0]?.name,
+      status: plans[0]?.status,
+      interactions: plans[0]?.interactions,
+      interactionsLeft: plans[0]?.interactionsLeft,
+    },
   })
 }
 

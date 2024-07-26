@@ -47,7 +47,7 @@ const summarizeSubmissionHandler = async ({ ack, view, client, context, logger }
       action: LOGGER_ACTION.EXECUTE,
       step: LOGGER_STEP.REQUEST,
       option: summaryType,
-      params: [{ includeDates: isDateIncluded }],
+      params: { includeDates: isDateIncluded },
     })
 
     const summaryData = { summaryType, isDateIncluded }

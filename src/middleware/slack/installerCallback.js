@@ -23,6 +23,7 @@ async function success(installation, _installOptions, _req, res) {
     section: "installationSuccess",
     userId,
   })
+
   let teamId
   try {
     const { user } = await client.users.info({ user: userId, token })
@@ -41,7 +42,7 @@ async function success(installation, _installOptions, _req, res) {
       teamId,
       userId,
       functionName: "success",
-      params: [{ plan: "trial" }],
+      params: { plan: "trial" },
     })
 
     const newUser = await userService.createUser({ id, name, email, teamId, enterpriseId })

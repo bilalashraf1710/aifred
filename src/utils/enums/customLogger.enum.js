@@ -7,6 +7,7 @@ const LOGGER_INVOKER = Object.freeze({
   IM: "im",
   GROUP: "group",
   CHANNEL: "channel",
+  CUSTOM_ACTION: "alfredCustomAction",
 })
 
 const LOGGER_ACTION = Object.freeze({
@@ -27,6 +28,7 @@ const LOGGER_ACTION = Object.freeze({
   ASK: "ask",
   MANAGE_PLAN: "managePlan",
   FREE_TEXT: "freeText",
+  RATE: "rate",
 })
 
 const LOGGER_STEP = Object.freeze({

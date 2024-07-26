@@ -23,7 +23,7 @@ async function askFlowSubmission({ ack, view, client, logger, context }) {
       teamId,
       userId,
       functionName: "askFlowSubmission",
-      invoker: LOGGER_INVOKER.MODALs,
+      invoker: LOGGER_INVOKER.MODAL,
       action: LOGGER_ACTION.EXECUTE,
       step: LOGGER_STEP.REQUEST,
     })

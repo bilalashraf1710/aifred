@@ -22,11 +22,11 @@ const createNewAction = async ({ ack, body, client, logger, context }) => {
     })
 
     logger.logEvent({
-      event: "alfredCustomAction",
+      event: "alfredDefineCustomAction",
       teamId,
       userId,
       functionName: "createNewAction",
-      invoker: LOGGER_INVOKER.MODAL,
+      invoker: LOGGER_INVOKER.CUSTOM_ACTION,
       action: LOGGER_ACTION.CLICK,
       step: LOGGER_STEP.REQUEST,
     })
@@ -107,7 +107,7 @@ const getCustomActionResult = async ({ ack, view, client, context, logger }) => 
       invoker: LOGGER_INVOKER.MODAL,
       action: LOGGER_ACTION.EXECUTE,
       step: LOGGER_STEP.REQUEST,
-      option: action,
+      option: actionId,
     })
 
     const result = await getMessagesFromContext({ client, token: context.userToken, private_metadata: pm })
