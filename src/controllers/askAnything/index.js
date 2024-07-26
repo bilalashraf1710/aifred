@@ -1,7 +1,7 @@
 const { AllMiddlewareArgs, SlackCommandMiddlewareArgs, SlackShortcutMiddlewareArgs, SlackViewMiddlewareArgs } = require("@slack/bolt")
 const { getAskAnythingModal, chatMessageBlock, thinkingModal } = require("../../utils/blocks/askAnything/askAifredAnythingBlocks")
 const { getChannelSelectBlock } = require("../../utils/blocks/askAnything/channelBlocks")
-const { getCurrentSlackTimestamp, getText } = require("../../utils/slack")
+const { getCurrentSlackTimestamp, getTextFromBlocks } = require("../../utils/slack")
 const { AskAnythingType, SelectedOption, SendingOptions, Sentiments } = require("../../utils/enums/askAnything.enum")
 const { feedbackBlocks, getReportModal, mkdContextBlock } = require("../../utils/blocks/askAnything/askAifredResultBlocks")
 const { sentimentRepository } = require("../../repositories/sentiment.repository")
@@ -198,7 +198,7 @@ async function aaaMainOptionSelected({ ack, view, logger, client, context }) {
     if (selectedOption === SelectedOption.REFINE) {
       const { initialScope, initialTone } = getRefineInitialValues(pm)
 
-      const updatedView = getRefineModal({ private_metadata, initialScope, initialTone})
+      const updatedView = getRefineModal({ private_metadata, initialScope, initialTone })
 
       logger.info("", { message: "navigating to refine modal" })
 
@@ -657,7 +657,7 @@ const processMessage = async ({ element, sendingOption, user, token, pm, client 
   if (!element || !sendingOption) return
 
   const blocks = [element]
-  const text = blocks?.reduce((text, b) => text + getText(b?.elements), "")
+  const text = getTextFromBlocks(blocks)
 
   const pmChannel = pm?.channel || user
   let channel = sendingOption === SendingOptions.REMINDER ? user : pmChannel
