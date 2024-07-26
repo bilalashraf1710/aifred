@@ -86,7 +86,7 @@ async function getElaborateResponse(client, token, private_metadata) {
 /**
  * @param {SlackActionMiddlewareArgs & AllMiddlewareArgs} action
  */
-async function elaborateAgainAction({ ack, client, logger, body }) {
+async function elaborateAgainAction({ ack, client, logger, body, context }) {
   try {
     await ack()
 

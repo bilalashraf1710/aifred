@@ -172,6 +172,7 @@ async function aaaMainOptionSelected({ ack, view, logger, client, context }) {
     })
 
     const selectedOption = view.state.values.aifred_features.acknowledgeable_aaa_radio_button_select.selected_option.value
+    await aaaMetaRepository.update({ userId }, { selectedOption })
 
     let pm = JSON.parse(view.private_metadata)
     logger.logEvent({
@@ -195,7 +196,6 @@ async function aaaMainOptionSelected({ ack, view, logger, client, context }) {
 
     if (selectedOption === SelectedOption.CHAT) {
       await ack()
-      await aaaMetaRepository.update({ userId }, { selectedOption })
       logger.info("", { message: "posting an ephemeral message to initiate chat" })
 
       await client.chat.postEphemeral({ user: userId, blocks: [chatMessageBlock], channel: userId, text: chatMessageBlock.text.text })
@@ -406,6 +406,7 @@ async function aaaChannelSelectSubmission({ view, ack, logger, client, context }
     const values = view.state.values
     let channel = values.channel_select.channel_select_action.selected_conversation
     const messageContext = values.message_context.message_context_action.selected_option.value
+    await aaaMetaRepository.update({ userId }, { messageContext })
 
     logger.logEvent({
       event: "alfred" + pm.selectedOption.charAt(0).toUpperCase() + pm.selectedOption.slice(1),
