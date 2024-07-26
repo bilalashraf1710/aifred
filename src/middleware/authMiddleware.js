@@ -49,7 +49,7 @@ async function useAuthMiddlewareForCommandAndShortcut({ context, client, next, l
     customLogger.logEvent({
       event: "alfredAuthorize",
       teamId,
-      userId,
+      distinct_id: userId,
       functionName: "useAuthMiddlewareForCommandAndShortcut",
       invoker: body.command
         ? LOGGER_INVOKER.COMMAND
@@ -95,7 +95,7 @@ async function useAuthMiddlewareForChatAndMention({ context, client, next, logge
       customLogger.logEvent({
         event: "alfredAuthorize",
         teamId,
-        userId,
+        distinct_id: userId,
         functionName: "useAuthMiddlewareForChatAndMention",
         invoker: LOGGER_INVOKER.IM,
       })

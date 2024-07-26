@@ -17,7 +17,7 @@ async function chatWithAIfred({ event, logger, context, client }) {
     logger.logEvent({
       event: event.type === "message" ? "alfredChat" : "alfredChannelMention",
       teamId,
-      userId,
+      distinct_id: userId,
       functionName: "chatWithAIfred",
       invoker: event.type === "message" ? LOGGER_INVOKER.IM : LOGGER_INVOKER.CHANNEL,
       action: LOGGER_ACTION.EXECUTE,
@@ -40,7 +40,9 @@ async function chatWithAIfred({ event, logger, context, client }) {
  */
 async function chatWithAIfredModify({ event, client, logger, context }) {
   try {
-    const { userId, teamId } = context
+    const { teamId } = context
+    const userId = context?.userId || event?.message?.user
+
     logger.info("", {
       message: "chatWithAIfredModify - Updating a chat message",
       section: "message",
@@ -50,7 +52,7 @@ async function chatWithAIfredModify({ event, client, logger, context }) {
     logger.logEvent({
       event: "alfredChat",
       teamId,
-      userId,
+      distinct_id: userId,
       functionName: "chatWithAIfredModify",
       invoker: LOGGER_INVOKER.IM,
       action: LOGGER_ACTION.EDIT,
@@ -81,9 +83,11 @@ async function chatWithAIfredModify({ event, client, logger, context }) {
 /**
  * @param {SlackEventMiddlewareArgs<"message"> & AllMiddlewareArgs<StringIndexed>} message
  */
-async function chatWithAIfredDelete({ event, client, context, logger }) {
+async function chatWithAIfredDelete({ event, client, context, logger, body }) {
   try {
-    const { teamId, userId } = context
+    const { teamId } = context
+    const userId = body?.authorizations[0].user_id
+
     logger.info("", {
       message: "chatWithAIfredDelete - Deleting a chat message with bot",
       section: "message",
@@ -93,7 +97,7 @@ async function chatWithAIfredDelete({ event, client, context, logger }) {
     logger.logEvent({
       event: "alfredChat",
       teamId,
-      userId,
+      distinct_id: userId,
       functionName: "chatWithAIfredDelete",
       invoker: LOGGER_INVOKER.IM,
       action: LOGGER_ACTION.DELETE,

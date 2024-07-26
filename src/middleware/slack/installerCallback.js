@@ -40,7 +40,7 @@ async function success(installation, _installOptions, _req, res) {
     customLogger.logEvent({
       event: "alfredInstalled",
       teamId,
-      userId,
+      distinct_id: userId,
       functionName: "success",
       params: { plan: "trial" },
     })

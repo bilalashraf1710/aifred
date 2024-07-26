@@ -5,7 +5,7 @@ async function alfredInstallationAction({ logger, context, ack }) {
   logger.logEvent({
     event: "alfredAuthorize",
     teamId: context.teamId,
-    userId: context.userId,
+    distinct_id: context.userId,
     functionName: "alfredInstallationAction",
     invoker: LOGGER_INVOKER.MODAL,
     action: LOGGER_ACTION.CLICK,
@@ -17,7 +17,7 @@ async function alfredManagePlan({ logger, context, ack }) {
   logger.logEvent({
     event: "alfredHomeTab",
     teamId: context.teamId,
-    userId: context.userId,
+    distinct_id: context.userId,
     functionName: "alfredManagePlan",
     invoker: LOGGER_INVOKER.HOME_TAB,
     action: LOGGER_ACTION.MANAGE_PLAN,

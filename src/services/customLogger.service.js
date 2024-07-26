@@ -49,11 +49,11 @@ class CustomLogger {
   //     }
   //   }
 
-  logEvent({ event, teamId, userId = "", functionName, invoker = "", action = "", ...rest }) {
+  logEvent({ event, teamId, distinct_id = "", functionName, invoker = "", action = "", ...rest }) {
     //     const { event, ...rest } = data
-    //     SentryService.captureEventWrapper({ message, section, userId })
-    Mixpanel.track(event, { teamId, userId, functionName, invoker, action, ...rest })
-    this.consoleLogger.info("Mixpanel Log: ", { event }, { teamId, userId, functionName, invoker, action, ...rest })
+    //     SentryService.captureEventWrapper({ message, section,   distinct_id })
+    Mixpanel.track(event, { teamId, distinct_id, functionName, invoker, action, ...rest })
+    this.consoleLogger.info("Mixpanel Log: ", { event }, { teamId, distinct_id, functionName, invoker, action, ...rest })
   }
 
   logMessage(data) {

@@ -39,7 +39,7 @@ async function refineAgainActionDispatch({ ack, body, client, logger, context })
       event: "alfredReply",
       operationId: pm.operationId,
       teamId,
-      userId,
+      distinct_id: userId,
       functionName: "refineAgainActionDispatch",
       invoker: LOGGER_INVOKER.MODAL,
       action: LOGGER_ACTION.BACK,
@@ -83,7 +83,7 @@ async function refineTextView({ ack, view, client, logger, context }) {
       event: "alfredReply",
       operationId: pm.operationId,
       teamId,
-      userId,
+      distinct_id: userId,
       functionName: "refineTextView",
       invoker: LOGGER_INVOKER.MODAL,
       action: LOGGER_ACTION.EXECUTE,
@@ -167,6 +167,7 @@ async function refineCommand({ client, body, logger, command, context }) {
     const initialPm = { type: AskAnythingType.COMMAND, channel, isRefineFlow: true, selectedOption: SelectedOption.REFINE }
 
     const { private_metadata } = await createMetaData({ userId, channel, pm: initialPm })
+
     const pm = JSON.parse(private_metadata)
     const { initialScope, initialTone } = getRefineInitialValues(pm)
 
@@ -179,7 +180,7 @@ async function refineCommand({ client, body, logger, command, context }) {
       event: "alfredReply",
       operationId: pm.operationId,
       teamId,
-      userId,
+      distinct_id: userId,
       functionName: "refineCommand",
       invoker: LOGGER_INVOKER.COMMAND,
       action: LOGGER_ACTION.CLICK,
@@ -213,8 +214,9 @@ async function refineShortcut({ client, body, shortcut, logger, context }) {
     }
 
     const { private_metadata } = await createMetaData({ userId, channel, pm })
+    const updatedPm = JSON.parse(private_metadata)
 
-    const { initialScope, initialTone } = getRefineInitialValues(JSON.parse(private_metadata))
+    const { initialScope, initialTone } = getRefineInitialValues(updatedPm)
     const updatedView = getRefineModal({ private_metadata, initialScope, initialTone })
 
     logger.info("", { message: "navigating to refine modal" })
@@ -223,7 +225,8 @@ async function refineShortcut({ client, body, shortcut, logger, context }) {
     logger.logEvent({
       event: "alfredReply",
       teamId,
-      userId,
+      operationId: updatedPm.operationId,
+      distinct_id: userId,
       functionName: "refineShortcut",
       invoker: isMessageShortcut ? LOGGER_INVOKER.MESSAGE_SHORTCUT : LOGGER_INVOKER.GLOBAL_SHORTCUT,
       action: LOGGER_ACTION.CLICK,

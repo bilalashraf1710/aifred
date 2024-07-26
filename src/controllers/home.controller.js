@@ -34,7 +34,7 @@ async function deleteCustomInstruction({ ack, view, context, client, logger }) {
     logger.logEvent({
       event: "alfredDefineCustomInstruction",
       teamId,
-      userId,
+      distinct_id: userId,
       functionName: "deleteCustomInstruction",
       invoker: LOGGER_INVOKER.MODAL,
       action: LOGGER_ACTION.DELETE_CONFIRMED,
@@ -57,7 +57,7 @@ async function deleteCustomInstruction({ ack, view, context, client, logger }) {
     logger.logEvent({
       event: "alfredDefineCustomInstruction",
       teamId,
-      userId,
+      distinct_id: userId,
       functionName: "deleteCustomInstruction",
       invoker: LOGGER_INVOKER.HOME_TAB,
       action: LOGGER_ACTION.DELETED,
@@ -78,7 +78,7 @@ async function deleteCustomAction({ ack, context, view, client, logger }) {
     logger.logEvent({
       event: "alfredDefineCustomAction",
       teamId,
-      userId,
+      distinct_id: userId,
       functionName: "deleteCustomAction",
       invoker: LOGGER_INVOKER.MODAL,
       action: LOGGER_ACTION.DELETE_CONFIRMED,
@@ -102,7 +102,7 @@ async function deleteCustomAction({ ack, context, view, client, logger }) {
     logger.logEvent({
       event: "alfredDefineCustomAction",
       teamId,
-      userId,
+      distinct_id: userId,
       functionName: "deleteCustomAction",
       invoker: LOGGER_INVOKER.MODAL,
       action: LOGGER_ACTION.DELETED,
@@ -138,7 +138,7 @@ async function handleEditOrDeleteInstruction({ ack, body, client, action, logger
     logger.logEvent({
       event: "alfredDefineCustomInstruction",
       teamId,
-      userId,
+      distinct_id: userId,
       functionName: "handleEditOrDeleteInstruction",
       invoker: LOGGER_INVOKER.HOME_TAB,
       action: isEdit ? LOGGER_ACTION.EDIT : LOGGER_ACTION.DELETE,
@@ -174,7 +174,7 @@ async function handleEditOrDeleteAction({ ack, body, client, action, logger, con
     logger.logEvent({
       event: "alfredDefineCustomAction",
       teamId,
-      userId,
+      distinct_id: userId,
       functionName: "handleEditOrDeleteAction",
       invoker: LOGGER_INVOKER.HOME_TAB,
       action: isEdit ? LOGGER_ACTION.EDIT : LOGGER_ACTION.DELETE,
@@ -204,7 +204,7 @@ async function handleAddInstructionOrAction({ ack, body, action, client, logger,
     logger.logEvent({
       event: isInstruction ? "alfredDefineCustomInstruction" : "alfredDefineCustomInstruction",
       teamId,
-      userId,
+      distinct_id: userId,
       functionName: "handleAddInstructionOrAction",
       invoker: LOGGER_INVOKER.HOME_TAB,
       action: LOGGER_ACTION.ADD,
@@ -225,7 +225,7 @@ async function saveInstruction({ ack, view, context, client, logger }) {
     logger.logEvent({
       event: "alfredDefineCustomInstruction",
       teamId,
-      userId,
+      distinct_id: userId,
       functionName: "saveInstruction",
       invoker: LOGGER_INVOKER.MODAL,
       action: LOGGER_ACTION.SAVE,
@@ -243,7 +243,7 @@ async function saveInstruction({ ack, view, context, client, logger }) {
     logger.logEvent({
       event: "alfredDefineCustomInstruction",
       teamId,
-      userId,
+      distinct_id: userId,
       functionName: "saveInstruction",
       invoker: LOGGER_INVOKER.MODAL,
       action: LOGGER_ACTION.SAVED,
@@ -272,7 +272,7 @@ async function saveAction({ ack, body, context, client, logger }) {
     logger.logEvent({
       event: "alfredDefineCustomAction",
       teamId,
-      userId,
+      distinct_id: userId,
       functionName: "saveAction",
       invoker: LOGGER_INVOKER.MODAL,
       action: LOGGER_ACTION.SAVE,
@@ -287,7 +287,7 @@ async function saveAction({ ack, body, context, client, logger }) {
     logger.logEvent({
       event: "alfredDefineCustomAction",
       teamId,
-      userId,
+      distinct_id: userId,
       functionName: "saveAction",
       invoker: LOGGER_INVOKER.MODAL,
       action: LOGGER_ACTION.SAVED,
@@ -309,7 +309,7 @@ async function updateInstruction({ ack, view, context, client, logger }) {
     logger.logEvent({
       event: "alfredDefineCustomInstruction",
       teamId,
-      userId,
+      distinct_id: userId,
       functionName: "updateInstruction",
       invoker: LOGGER_INVOKER.MODAL,
       action: LOGGER_ACTION.UPDATE,
@@ -328,7 +328,7 @@ async function updateInstruction({ ack, view, context, client, logger }) {
     logger.logEvent({
       event: "alfredDefineCustomInstruction",
       teamId,
-      userId,
+      distinct_id: userId,
       functionName: "updateInstruction",
       invoker: LOGGER_INVOKER.MODAL,
       action: LOGGER_ACTION.UPDATED,
@@ -358,7 +358,7 @@ async function updateAction({ ack, view, context, client, logger }) {
     logger.logEvent({
       event: "alfredDefineCustomAction",
       teamId,
-      userId,
+      distinct_id: userId,
       functionName: "updateAction",
       invoker: LOGGER_INVOKER.MODAL,
       action: LOGGER_ACTION.UPDATE,
@@ -373,7 +373,7 @@ async function updateAction({ ack, view, context, client, logger }) {
     logger.logEvent({
       event: "alfredDefineCustomAction",
       teamId,
-      userId,
+      distinct_id: userId,
       functionName: "updateAction",
       invoker: LOGGER_INVOKER.MODAL,
       action: LOGGER_ACTION.UPDATED,
@@ -423,7 +423,7 @@ async function publishHomeView(teamId, userId, client) {
   customLogger.logEvent({
     event: "alfredHomeTab",
     teamId,
-    userId,
+    distinct_id: userId,
     functionName: "publishHomeView",
     invoker: LOGGER_INVOKER.HOME_TAB,
     action: LOGGER_ACTION.CLICK,
