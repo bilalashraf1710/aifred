@@ -471,14 +471,16 @@ async function aaaBugReportResponse({ ack, view, context, logger, client }) {
       temporary_flag: shouldShareTemporarilyFlag,
     }
 
-    if (shouldShareTemporarilyFlag)
-      reportEvent.context = await getRequestContext({ private_metadata, client, token: context.userToken, userId })
+    const isRefineFlow = private_metadata.selectedOption === SelectedOption.REFINE
+    let messageContext
 
-    const messageContext = shouldShareTemporarilyFlag
-      ? reportEvent?.context?.flat(3)?.reduce((totalText, element) => {
-          return totalText + element.text + "\n"
-        }, "")
-      : undefined
+    if (shouldShareTemporarilyFlag) {
+      reportEvent.context = isRefineFlow
+        ? private_metadata.refineText
+        : await getRequestContext({ private_metadata, client, token: context.userToken, userId })
+
+      messageContext = isRefineFlow ? private_metadata.refineText : getTextFromBlocks(reportEvent?.context)
+    }
 
     const user = await userRepository.get({ id: userId })
 
@@ -598,6 +600,11 @@ async function performCommonExecution({ ack, userId, pm, metaPayload }) {
   })
   return { external_id }
 }
+
+const getTextFromBlocks = (context) =>
+  context?.flat(3)?.reduce((totalText, element) => {
+    return totalText + element.text + "\n"
+  }, "")
 
 // const replaceIdsWithNames = async (response, client) => {
 //   const regex = /<@(\w+)>/g

@@ -7,6 +7,7 @@ const requireText = require("require-text")
 const { goingBackModal } = require("../../utils/blocks/askAnything/askAifredAnythingBlocks")
 const { AskAnythingType, SelectedOption } = require("../../utils/enums/askAnything.enum")
 const { LOGGER_INVOKER, LOGGER_ACTION, LOGGER_STEP } = require("../../utils/enums/customLogger.enum")
+const { getText } = require("../../utils/slack")
 const refinePrompt = requireText("../../assets/prompts/ask/refinePrompt1.txt", require)
 
 function extractValueAndText(obj) {
@@ -92,8 +93,8 @@ async function refineTextView({ ack, view, client, logger, context }) {
     const values = view.state.values
     //     const refineText = " values.text_input_refine.plain_text_input_action.value"
     //     const refineText = values.text_input_refine.plain_text_input_action.value
-
-    const refineText = JSON.stringify(values.rich_text_block.rich_text_input_action.rich_text_value.elements)
+    const refineTextObj = values.rich_text_block.rich_text_input_action.rich_text_value.elements
+    const refineText = JSON.stringify(refineTextObj)
     const { value: refineStyle, text: refineStyleText } = extractValueAndText(values.style_selection.scope.selected_option)
     const { value: refineTone, text: refineToneText } = extractValueAndText(values.tone_selection.tone.selected_option)
 
@@ -103,6 +104,7 @@ async function refineTextView({ ack, view, client, logger, context }) {
       : ""
     pm.aaaMeta.refine = JSON.stringify({ refineStyle, refineTone })
     pm.refineAdditionalContext = additionalContext
+    pm.refineText = refineTextObj?.reduce((text, b) => text + getText(b?.elements), "")
     const private_metadata = JSON.stringify(pm)
 
     const metaPayload = {}
