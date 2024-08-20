@@ -45,11 +45,13 @@ async function success(installation, _installOptions, _req, res) {
       teamId,
       enterpriseId,
       distinct_id: userId,
-      email,
-      workspaceName: installation?.team?.name || installation?.enterprise?.name,
       functionName: "success",
       action: LOGGER_ACTION.SUCCESS,
-      params: { plan: "trial" },
+      params: {
+        plan: "trial",
+        workspaceName: installation?.team?.name || installation?.enterprise?.name,
+        email,
+      },
     })
 
     const trialPeriod = Number(process.env.STRIPE_TRIAL_PERIOD_DAYS || 0) || undefined

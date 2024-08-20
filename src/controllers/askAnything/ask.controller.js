@@ -18,6 +18,9 @@ async function askFlowSubmission({ ack, view, client, logger, context }) {
       userId,
     })
     const pm = JSON.parse(view.private_metadata)
+    const question = view.state.values.question_input.question_input_action.value
+    pm.question = question
+
     logger.logEvent({
       event: "alfredAsk",
       operationId: pm.operationId,
@@ -27,11 +30,8 @@ async function askFlowSubmission({ ack, view, client, logger, context }) {
       invoker: LOGGER_INVOKER.MODAL,
       action: LOGGER_ACTION.EXECUTE,
       step: LOGGER_STEP.REQUEST,
+      params: { question },
     })
-
-    const question = view.state.values.question_input.question_input_action.value
-
-    pm.question = question
 
     const { external_id } = await performCommonExecution({
       ack,
