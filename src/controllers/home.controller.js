@@ -202,7 +202,7 @@ async function handleAddInstructionOrAction({ ack, body, action, client, logger,
     await client.views.open({ trigger_id: body.trigger_id, view })
 
     logger.logEvent({
-      event: isInstruction ? "alfredDefineCustomInstruction" : "alfredDefineCustomInstruction",
+      event: isInstruction ? "alfredDefineCustomInstruction" : "alfredDefineCustomAction",
       teamId,
       distinct_id: userId,
       functionName: "handleAddInstructionOrAction",

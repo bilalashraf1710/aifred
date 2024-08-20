@@ -20,10 +20,10 @@ class UserService {
         teamId,
         enterpriseId,
         distinct_id: id,
-        email,
         functionName: "createUser",
         params: { plan: "trial" },
         action: LOGGER_ACTION.SUCCESS,
+        params: { email },
       })
 
       await userRepository.put({ id, email, name, teamId, enterpriseId })

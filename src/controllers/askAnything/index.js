@@ -472,15 +472,12 @@ async function aaaBugReportResponse({ ack, view, context, logger, client }) {
     }
 
     const isRefineFlow = private_metadata.selectedOption === SelectedOption.REFINE
-    let messageContext
 
-    if (shouldShareTemporarilyFlag) {
-      reportEvent.context = isRefineFlow
-        ? private_metadata.refineText
-        : await getRequestContext({ private_metadata, client, token: context.userToken, userId })
+    reportEvent.context = isRefineFlow
+      ? private_metadata.refineText
+      : await getRequestContext({ private_metadata, client, token: context.userToken, userId })
 
-      messageContext = isRefineFlow ? private_metadata.refineText : getTextFromContext(reportEvent?.context)
-    }
+    const messageContext = isRefineFlow ? private_metadata.refineText : getTextFromContext(reportEvent?.context)
 
     const user = await userRepository.get({ id: userId })
 
@@ -498,7 +495,7 @@ async function aaaBugReportResponse({ ack, view, context, logger, client }) {
 
     logger.info("", { message: `sending bug report to cloud watch: ${JSON.stringify(reportEvent)}`, section: "bug", userId })
 
-    await cloudWatch.sendEvent("bugs", reportEvent)
+    //     await cloudWatch.sendEvent("bugs", reportEvent)
   } catch (e) {
     logger.error("  Error Occurred - aaa - aaaBugReportResponse: ", e)
   }

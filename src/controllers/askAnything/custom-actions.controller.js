@@ -29,8 +29,8 @@ const createNewAction = async ({ ack, body, client, logger, context }) => {
       teamId,
       distinct_id: userId,
       functionName: "createNewAction",
-      invoker: LOGGER_INVOKER.CUSTOM_ACTION,
-      action: LOGGER_ACTION.CLICK,
+      invoker: LOGGER_INVOKER.MODAL,
+      action: LOGGER_ACTION.ADD,
       step: LOGGER_STEP.REQUEST,
     })
 
