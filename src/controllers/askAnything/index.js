@@ -479,7 +479,7 @@ async function aaaBugReportResponse({ ack, view, context, logger, client }) {
         ? private_metadata.refineText
         : await getRequestContext({ private_metadata, client, token: context.userToken, userId })
 
-      messageContext = isRefineFlow ? private_metadata.refineText : getTextFromBlocks(reportEvent?.context)
+      messageContext = isRefineFlow ? private_metadata.refineText : getTextFromContext(reportEvent?.context)
     }
 
     const user = await userRepository.get({ id: userId })
@@ -601,7 +601,7 @@ async function performCommonExecution({ ack, userId, pm, metaPayload }) {
   return { external_id }
 }
 
-const getTextFromBlocks = (context) =>
+const getTextFromContext = (context) =>
   context?.flat(3)?.reduce((totalText, element) => {
     return totalText + element.text + "\n"
   }, "")
