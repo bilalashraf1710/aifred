@@ -62,6 +62,14 @@ const ModelConfigs = Object.freeze({
       modelName: "gpt-4o",
     })
   },
+  "gpt-4o-mini-2024-07-18": (config = {}) => {
+    return new OpenAI({
+      openAIApiKey: process.env.OPENAI_API_KEY,
+      temperature: 0.4,
+      ...config,
+      modelName: "gpt-4o-mini-2024-07-18",
+    })
+  },
   /**
    *
    * ------------------------------------------------------------
