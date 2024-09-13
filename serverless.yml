@@ -171,6 +171,13 @@ resources: # CloudFormation template syntax
           - AttributeName: id
             KeyType: HASH
         BillingMode: PAY_PER_REQUEST
+        GlobalSecondaryIndexes:
+          - IndexName: stripeId-index
+            KeySchema:
+              - AttributeName: stripeId
+                KeyType: HASH
+            Projection:
+              ProjectionType: ALL
 
     Plans:
       Type: AWS::DynamoDB::Table
