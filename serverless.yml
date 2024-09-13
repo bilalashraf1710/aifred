@@ -167,6 +167,8 @@ resources: # CloudFormation template syntax
         AttributeDefinitions:
           - AttributeName: id
             AttributeType: S
+          - AttributeName: stripeId
+            AttributeType: S
         KeySchema:
           - AttributeName: id
             KeyType: HASH
