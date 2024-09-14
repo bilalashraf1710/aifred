@@ -42,7 +42,7 @@ class DynamoDB {
    * @example
    * await query("TableName", { entityType: "USER", id: "U06M832AP7G" })
    */
-  query(TableName = "", Key = {}) {
+  query(TableName = "", Key = {}, indexName = null) {
     const keys = Object.keys(Key)
 
     const KeyConditionExpression = keys.map((k) => `${k} = :${k}`).join(" AND ")
@@ -52,6 +52,9 @@ class DynamoDB {
     }, {})
 
     const params = { TableName, KeyConditionExpression, ExpressionAttributeValues }
+    if (indexName) {
+      params.IndexName = indexName
+    }
     return this.client.send(new QueryCommand(params))
   }
 

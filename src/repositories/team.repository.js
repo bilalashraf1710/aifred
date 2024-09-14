@@ -11,8 +11,8 @@ class TeamRepository {
     return item.Item
   }
 
-  async query(key) {
-    const item = await dynamoDB.query(this._tableName, key)
+  async query(key, indexName = null) {
+    const item = await dynamoDB.query(this._tableName, key, indexName)
     return item.Items ?? []
   }
 
