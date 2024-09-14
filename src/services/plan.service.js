@@ -84,7 +84,7 @@ class PlanService {
    */
   async cancelPlanFromStripe(event) {
     try {
-      const customerId = subscription.customer
+      const customerId = event.customer
       // const customerId = "cus_QKkQzOJuz4Btmm"
       const teams = await teamRepository.query({ stripeId: customerId }, "stripeId-index")
       const teamId = teams.length > 0 ? teams[0].id : null
