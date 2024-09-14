@@ -1,5 +1,6 @@
 const { Plan } = require("../models/plan.model")
 const { planRepository } = require("../repositories/plan.repository")
+const { teamRepository } = require("../repositories/team.repository")
 const { getDateFromSeconds } = require("../utils/utils")
 const { customLogger } = require("./customLogger.service")
 const { stripeService } = require("./stripe.service")
@@ -83,7 +84,10 @@ class PlanService {
    */
   async cancelPlanFromStripe(event) {
     try {
-      const teamId = event.metadata?.slackId || event.subscription_details?.metadata.user //TODO teamId
+      const customerId = subscription.customer
+      // const customerId = "cus_QKkQzOJuz4Btmm"
+      const teams = await teamRepository.query({ stripeId: customerId }, "stripeId-index")
+      const teamId = teams.length > 0 ? teams[0].id : null
       if (!teamId) {
         customLogger.warn(
           "❌ [Stripe Webhook] - Warning: \n",
@@ -113,13 +117,16 @@ class PlanService {
     try {
       const subscriptionId = event.subscription
       const subscription = await stripeService.getSubscription(subscriptionId)
+      const customerId = subscription.customer
+      // const customerId = "cus_QKkQzOJ uz4Btmm"
+      const teams = await teamRepository.query({ stripeId: customerId }, "stripeId-index")
+      const teamId = teams.length > 0 ? teams[0].id : null
 
-      const teamId = subscription.metadata.slackId
       if (!teamId) {
         customLogger.warn(
           "❌ [Stripe Webhook] - Warning: \n",
           `❌ [PlanService] invoicePaymentSucceededFromStripe - Warning: \n`,
-          "No userId in metadata"
+          "No teamId in metadata"
         )
         return false
       }
