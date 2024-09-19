@@ -48,7 +48,7 @@ async function success(installation, _installOptions, _req, res) {
       functionName: "success",
       action: LOGGER_ACTION.SUCCESS,
       params: {
-        plan: "trial",
+        plan: "free",
         workspaceName: installation?.team?.name || installation?.enterprise?.name,
         email,
       },

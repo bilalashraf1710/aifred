@@ -377,7 +377,7 @@ async function updateAction({ ack, view, context, client, logger }) {
       functionName: "updateAction",
       invoker: LOGGER_INVOKER.MODAL,
       action: LOGGER_ACTION.UPDATED,
-      params: { name, description, prompt, outputFormat },
+      params: { id: actionId, name, description, prompt, outputFormat },
     })
   } catch (e) {
     logger.error("Home updateAction - Error: ", e)
