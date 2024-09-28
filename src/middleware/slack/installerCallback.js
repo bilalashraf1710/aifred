@@ -26,6 +26,8 @@ async function success(installation, _installOptions, _req, res) {
   })
 
   let teamId
+  let email
+  let enterpriseId
   try {
     const { user } = await client.users.info({ user: userId, token })
     if (!user) {
@@ -35,8 +37,8 @@ async function success(installation, _installOptions, _req, res) {
 
     const { id, enterprise_user, name, profile } = user
     teamId = user.team_id
-    const email = profile?.email
-    const enterpriseId = enterprise_user?.enterprise_id
+    email = profile?.email
+    enterpriseId = enterprise_user?.enterprise_id
 
     const newUser = await userService.createUser({ id, name, email, teamId, enterpriseId })
 
@@ -69,15 +71,19 @@ async function success(installation, _installOptions, _req, res) {
     // return res.send("successful!")
   } catch (error) {
     if (error.message === "Installation Already Exists") {
-      //       await client.chat.postMessage({
-      //         channel: userId,
-      //         blocks: onboardingBlock,
-      //         text: onboardingText,
-      //       })
-      //       if (teamId) await publishHomeView(teamId, userId, client)
-
-      //       customLogger.warn("Error Occurred - Installation success Message", error)
-      //       return defaultCallbackSuccess(installation, _installOptions, _req, res)
+      customLogger.logEvent({
+        event: "alfredInstalled",
+        teamId,
+        enterpriseId,
+        distinct_id: userId,
+        functionName: "success",
+        action: LOGGER_ACTION.SUCCESS,
+        params: {
+          plan: "free",
+          workspaceName: installation?.team?.name || installation?.enterprise?.name,
+          email,
+        },
+      })
 
       await publishHomeAfterPostingMessage({ client, userId, teamId, error })
       return defaultCallbackSuccess(installation, _installOptions, _req, res)
