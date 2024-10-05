@@ -80,7 +80,7 @@ class StripeService {
    * @returns {Promise<any>}
    */
   async createBillingSession(id) {
-    const returnUrl = "https://google.com/"
+    const returnUrl = "https://aifred.bot/"
     return stripe.billingPortal.sessions.create({ customer: id, return_url: returnUrl })
   }
 
