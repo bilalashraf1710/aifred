@@ -77,4 +77,5 @@ module.exports = {
   reverseOffsetSlackTimestamp,
   getExternalId,
   getTextFromBlocks,
+  getText,
 }
